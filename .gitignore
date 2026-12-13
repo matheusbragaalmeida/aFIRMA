@@ -57,3 +57,10 @@ scripts/nostr/node_modules/
 
 # Dependências para reconstruir o editor de e-mail
 /frontend/email/node_modules/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Registros e rascunhos de trabalho local
+/work/
