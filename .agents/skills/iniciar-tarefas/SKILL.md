@@ -50,6 +50,8 @@ Se houver dúvida sobre a intenção do usuário, mais de uma interpretação co
 
 Preserve os comportamentos existentes fora do que foi acordado. Em interfaces, confira o antes e o depois para verificar cabeçalhos, espaçamento e navegação entre etapas. Se o acordo alterar uma regra do PRD, atualize o PRD na mesma branch.
 
+Em telas, preserve os textos existentes fora do pedido. Acrescente texto apenas quando solicitado ou necessário para identificar um controle, executar uma ação ou explicar um erro concreto. Antes de entregar, remova frases que repetem o que os controles ou estados já mostram.
+
 Se houver dúvida sobre quem serve uma rota, rode `scripts/qual-rota.sh <clone> <fragmento>` antes de duplicar backend. Pergunte só o que não puder descobrir no código. Bloqueio externo fica fora da fila de implementação, com motivo e próximo responsável registrados.
 
 ## Fase 2: código
