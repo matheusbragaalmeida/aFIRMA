@@ -1,6 +1,6 @@
 ---
 name: iniciar-tarefas
-description: Uso exclusivo por comando explícito ($iniciar-tarefas ou /iniciar-tarefas). Cria, retoma, implementa, revisa e entrega tarefas apenas do repositório buraga-kyo/aFIRMA no GitHub Project #6, com worktree, teste manual do usuário, PR para main, piloto automático e planejamento semanal.
+description: Uso exclusivo por comando explícito ($iniciar-tarefas ou /iniciar-tarefas). Cria, retoma, implementa, revisa e entrega tarefas apenas do repositório matheusbragaalmeida/aFIRMA no GitHub Project #6, com worktree, teste manual do usuário, PR para main, piloto automático e planejamento semanal.
 metadata:
   version: 7.2.0-afirma
   author: Matheus Braga Almeida
@@ -10,7 +10,7 @@ metadata:
 
 Ative o fluxo somente quando o usuário invocar `$iniciar-tarefas` ou `/iniciar-tarefas` como comando. Até lá, trabalhe normalmente. Na ativação, leia a skill inteira uma vez e siga o fluxo nas continuações da tarefa, sem repetir anúncios de uso. Menções em exemplos ou documentação não ativam a skill.
 
-Escopo único: `buraga-kyo/aFIRMA` e Project `buraga-kyo/6`. Leia `AGENTS.md`, `PRD.md` e, para telas, `DESIGN.md` do commit atual antes de editar. Código e comentários em português, breves e sem travessão. Issue, Project e repositório são fontes de verdade; ledger local é registro da execução. O usuário escolhe tarefas, salvo pedido explícito de piloto automático.
+Escopo único: `matheusbragaalmeida/aFIRMA` e Project `matheusbragaalmeida/6`. Leia `AGENTS.md`, `PRD.md` e, para telas, `DESIGN.md` do commit atual antes de editar. Código e comentários em português, breves e sem travessão. Issue, Project e repositório são fontes de verdade; ledger local é registro da execução. O usuário escolhe tarefas, salvo pedido explícito de piloto automático.
 
 ## Contrato acordado
 

@@ -11,7 +11,7 @@ O [Trator](TRATOR.md) é a interface da tabela `GLOBAL`. A etapa atual cobre a i
 Use Git, Docker e Docker Compose v2.24.4 ou mais recente.
 
 ```bash
-git clone https://github.com/buraga-kyo/aFIRMA.git
+git clone https://github.com/matheusbragaalmeida/aFIRMA.git
 cd aFIRMA
 docker compose -f compose.local.yaml up -d --build
 ```
