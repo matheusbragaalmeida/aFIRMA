@@ -5,7 +5,7 @@ tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
 if [[ "$mode" == --pr ]]; then
   pr="${2:-}"
   [[ "$pr" =~ ^[0-9]+$ ]] || { echo 'uso: pr-size-guard.sh --pr <n>' >&2; exit 2; }
-  gh pr view "$pr" --repo buraga-kyo/aFIRMA --json files --jq '.files[] | "\(.additions)\t\(.deletions)\t\(.path)"' > "$tmp" || { echo 'Arquivos do PR indisponíveis' >&2; exit 3; }
+  gh pr view "$pr" --repo matheusbragaalmeida/aFIRMA --json files --jq '.files[] | "\(.additions)\t\(.deletions)\t\(.path)"' > "$tmp" || { echo 'Arquivos do PR indisponíveis' >&2; exit 3; }
 else
   repo="${1:-}" base="${2:-}" head="${3:-HEAD}"
   [[ -n "$repo" && -n "$base" ]] || { echo 'uso: pr-size-guard.sh <repo> <base-sha> [head]' >&2; exit 2; }

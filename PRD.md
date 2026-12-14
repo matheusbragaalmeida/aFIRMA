@@ -66,7 +66,7 @@ A sessão do navegador expira 24 horas após a autenticação, mesmo com ativida
 
 As telas administrativas exigem sessão por passkey. A entrada por chave de API, JWT ou senha foi retirada dessas telas. As integrações continuam com suas credenciais próprias. Os convites públicos e a verificação de documentos seguem as regras de acesso da assinatura digital.
 
-A liberação exige cadastro e login com Bitwarden em ambiente de teste, expiração, saída e revogação verificadas, regressão das integrações e execução do fluxo de assinatura com convite público. O [épico de acesso por passkey](https://github.com/buraga-kyo/aFIRMA/issues/259) organiza a entrega.
+A liberação exige cadastro e login com Bitwarden em ambiente de teste, expiração, saída e revogação verificadas, regressão das integrações e execução do fluxo de assinatura com convite público. O [épico de acesso por passkey](https://github.com/matheusbragaalmeida/aFIRMA/issues/259) organiza a entrega.
 
 ## Primeira entrega funcional: assinatura digital
 
