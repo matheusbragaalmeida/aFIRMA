@@ -35,8 +35,8 @@ grep -q 'small.txt' "$tmp/review.md"
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
-if [[ "$1 $2" == 'issue view' ]]; then printf '%s\n' '{"number":123,"url":"https://github.com/buraga-kyo/aFIRMA/issues/123","assignees":[{"login":"buraga-kyo"}],"labels":[{"name":"enhancement"}],"milestone":{"title":"Entrega de teste"}}'; exit; fi
-if [[ "$1 $2" == 'project item-list' ]]; then printf '%s\n' '{"items":[{"id":"item","status":"EM ANDAMENTO","content":{"url":"https://github.com/buraga-kyo/aFIRMA/issues/123"}}]}'; exit; fi
+if [[ "$1 $2" == 'issue view' ]]; then printf '%s\n' '{"number":123,"url":"https://github.com/matheusbragaalmeida/aFIRMA/issues/123","assignees":[{"login":"matheusbragaalmeida"}],"labels":[{"name":"enhancement"}],"milestone":{"title":"Entrega de teste"}}'; exit; fi
+if [[ "$1 $2" == 'project item-list' ]]; then printf '%s\n' '{"items":[{"id":"item","status":"EM ANDAMENTO","content":{"url":"https://github.com/matheusbragaalmeida/aFIRMA/issues/123"}}]}'; exit; fi
 if [[ "$1 $2" == 'pr list' ]]; then printf '%s\n' '[]'; exit; fi
 if [[ "$1 $2" == 'pr view' && "$*" == *mergeable* ]]; then
   printf '%s\n' '{"state":"OPEN","baseRefName":"main","headRefOid":"sha","isDraft":false,"mergeable":"MERGEABLE","title":"feat: teste"}'; exit
@@ -57,8 +57,8 @@ fi
 if [[ "$1 $2" == 'pr view' && "$*" == *mergeCommit* ]]; then
   printf '%s\n' '{"state":"MERGED","baseRefName":"main","mergedAt":"2026-01-01T00:00:00Z","mergeCommit":{"oid":"sha"}}'; exit
 fi
-if [[ "$1 $2" == 'api repos/buraga-kyo/aFIRMA/commits/sha' ]]; then echo sha; exit; fi
-if [[ "$1 $2" == 'api repos/buraga-kyo/aFIRMA/compare/sha...main' ]]; then echo identical; exit; fi
+if [[ "$1 $2" == 'api repos/matheusbragaalmeida/aFIRMA/commits/sha' ]]; then echo sha; exit; fi
+if [[ "$1 $2" == 'api repos/matheusbragaalmeida/aFIRMA/compare/sha...main' ]]; then echo identical; exit; fi
 echo 'chamada gh inesperada' >&2; exit 1
 GH
 chmod +x "$tmp/bin/gh"

@@ -1,6 +1,6 @@
 # GitHub Project do aFIRMA
 
-Repositório `buraga-kyo/aFIRMA`, Project do usuário `buraga-kyo`, número 6. Antes de escrever, releia Project, campos, item e issue. Resolva item pelo `content.url`, não pelo título. Status atuais: `A FAZER`, `EM ANDAMENTO`, `EM REVISÃO`, `INVALIDADO PELO QA`, `EM TESTES`, `EM PRODUÇÂO`; verifique os nomes a cada preflight. O campo `Pontos` fica vazio.
+Repositório `matheusbragaalmeida/aFIRMA`, Project do usuário `matheusbragaalmeida`, número 6. Antes de escrever, releia Project, campos, item e issue. Resolva item pelo `content.url`, não pelo título. Status atuais: `A FAZER`, `EM ANDAMENTO`, `EM REVISÃO`, `INVALIDADO PELO QA`, `EM TESTES`, `EM PRODUÇÂO`; verifique os nomes a cada preflight. O campo `Pontos` fica vazio.
 
 `projeto.py scan` lista issues do repositório no Project. `get <n>` lê issue e item. `create --title ... --body-file ... --label ... --milestone ... --dry-run` faz prévia; sem `--dry-run` pesquisa título idêntico, cria issue já com assignee, label, milestone e Project e verifica cada campo. Antes de criar, pesquise também assunto equivalente e issue pai, pois igualdade de título não prova ausência de duplicata. Se a issue foi criada e o vínculo falhou, use `ensure-project <n>` após leitura, não repita `create`. `move <n> --to <status> --dry-run` prevê a transição; sem `--dry-run`, revalida opções e relê o item. Status renomeado bloqueia escrita.
 

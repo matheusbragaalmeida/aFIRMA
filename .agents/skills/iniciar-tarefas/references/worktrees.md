@@ -1,10 +1,10 @@
 # Worktrees e ambiente local
 
-Localize o clone de `buraga-kyo/aFIRMA`, confirme remoto e status, busque `origin/main`. Reuse branch/PR existente após a triagem; não crie nova branch para correção de QA sem motivo. Para issue nova: `git worktree add -b <numero>-<assunto> <diretorio> origin/main`. Registre SHA inicial, instale hooks com `install-worktree-hooks.sh` no worktree e confira `core.hooksPath`. Antes do PR, integre `origin/main`, preserve a intenção da issue e repita gates que o conflito afeta. Não altere checkout principal nem outro worktree.
+Localize o clone de `matheusbragaalmeida/aFIRMA`, confirme remoto e status, busque `origin/main`. Reuse branch/PR existente após a triagem; não crie nova branch para correção de QA sem motivo. Para issue nova: `git worktree add -b <numero>-<assunto> <diretorio> origin/main`. Registre SHA inicial, instale hooks com `install-worktree-hooks.sh` no worktree e confira `core.hooksPath`. Antes do PR, integre `origin/main`, preserve a intenção da issue e repita gates que o conflito afeta. Não altere checkout principal nem outro worktree.
 
 ## Autoria dos commits
 
-Use o nome e o e-mail associados à conta GitHub do humano como autor. Confira com `git var GIT_AUTHOR_IDENT` e use `git commit --author="Nome <e-mail>"` quando a configuração do clone apontar para outra identidade. Para Codex, use o trailer do [commit de referência](https://github.com/buraga-kyo/aFIRMA/commit/24d7fbd6cb53544f07a45d6d42c04a2849bd9e8b). Para outro agente, use a identidade oficial dele.
+Use o nome e o e-mail associados à conta GitHub do humano como autor. Confira com `git var GIT_AUTHOR_IDENT` e use `git commit --author="Nome <e-mail>"` quando a configuração do clone apontar para outra identidade. Para Codex, use o trailer do [commit de referência](https://github.com/matheusbragaalmeida/aFIRMA/commit/24d7fbd6cb53544f07a45d6d42c04a2849bd9e8b). Para outro agente, use a identidade oficial dele.
 
 Deixe uma linha em branco antes do bloco final de coautoria para que o Git reconheça o trailer. Exemplo de mensagem:
 

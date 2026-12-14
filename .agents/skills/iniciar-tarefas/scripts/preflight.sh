@@ -11,16 +11,16 @@ for bin in git gh jq docker curl; do
 done
 remote="$(git -C "$repo" remote get-url origin)"
 case "$remote" in
-  *github.com:buraga-kyo/aFIRMA.git|*github.com/buraga-kyo/aFIRMA.git|*github.com/buraga-kyo/aFIRMA)
+  *github.com:matheusbragaalmeida/aFIRMA.git|*github.com/matheusbragaalmeida/aFIRMA.git|*github.com/matheusbragaalmeida/aFIRMA)
     ;;
   *) echo "REMOTO INESPERADO: $remote" >&2; exit 2 ;;
 esac
 gh auth status >/dev/null
-default="$(gh repo view buraga-kyo/aFIRMA --json defaultBranchRef --jq '.defaultBranchRef.name')"
+default="$(gh repo view matheusbragaalmeida/aFIRMA --json defaultBranchRef --jq '.defaultBranchRef.name')"
 [[ "$default" == main ]] || { echo "BASE INESPERADA: $default" >&2; exit 2; }
 git -C "$repo" rev-parse --verify refs/remotes/origin/main >/dev/null || { echo 'FALTA: origin/main local; faça git fetch origin main' >&2; exit 2; }
-project="$(gh project view 6 --owner buraga-kyo --format json)"
-fields="$(gh project field-list 6 --owner buraga-kyo --format json)"
+project="$(gh project view 6 --owner matheusbragaalmeida --format json)"
+fields="$(gh project field-list 6 --owner matheusbragaalmeida --format json)"
 jq -e '.title == "aFIRMA | Engenharia de Software"' <<<"$project" >/dev/null || { echo 'PROJECT #6 inesperado' >&2; exit 2; }
 for status in 'A FAZER' 'EM ANDAMENTO' 'EM REVISÃO' 'INVALIDADO PELO QA' 'EM TESTES' 'EM PRODUÇÂO'; do
   jq -e --arg s "$status" '.fields[] | select(.name == "Status") | .options[] | select(.name == $s)' <<<"$fields" >/dev/null || { echo "STATUS AUSENTE: $status" >&2; exit 2; }

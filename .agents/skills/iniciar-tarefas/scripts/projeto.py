@@ -8,8 +8,8 @@ import sys
 import time
 from pathlib import Path
 
-REPO = 'buraga-kyo/aFIRMA'
-OWNER = 'buraga-kyo'
+REPO = 'matheusbragaalmeida/aFIRMA'
+OWNER = 'matheusbragaalmeida'
 NUMBER = '6'
 PROJECT_TITLE = 'aFIRMA | Engenharia de Software'
 STATUSES = {'A FAZER', 'EM ANDAMENTO', 'EM REVISÃO', 'INVALIDADO PELO QA', 'EM TESTES', 'EM PRODUÇÂO'}
@@ -116,7 +116,7 @@ def do_create(args):
         return
     url = gh('issue', 'create', '--repo', REPO, '--title', title, '--body-file', args.body_file,
              '--assignee', args.assignee, '--label', args.label, '--milestone', args.milestone, '--project', PROJECT_TITLE)
-    if not re.fullmatch(r'https://github\.com/buraga-kyo/aFIRMA/issues/\d+', url):
+    if not re.fullmatch(r'https://github\.com/matheusbragaalmeida/aFIRMA/issues/\d+', url):
         raise SystemExit(f'Criação inconclusiva: {url}; consulte issues antes de repetir')
     for attempt in range(4):
         try:

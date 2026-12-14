@@ -12,7 +12,7 @@ import projeto
 import publicar
 import metadados
 
-URL = 'https://github.com/buraga-kyo/aFIRMA/issues/123'
+URL = 'https://github.com/matheusbragaalmeida/aFIRMA/issues/123'
 
 class ProjetoTests(unittest.TestCase):
     def test_create_dry_run_does_not_write(self):
@@ -62,16 +62,16 @@ class PublicacaoTests(unittest.TestCase):
 
 class MetadadosTests(unittest.TestCase):
     def test_project_item_propagation_does_not_add_duplicate(self):
-        item={'id':'pr-item','content':{'url':'https://github.com/buraga-kyo/aFIRMA/pull/240'}}
+        item={'id':'pr-item','content':{'url':'https://github.com/matheusbragaalmeida/aFIRMA/pull/240'}}
         with patch.object(metadados,'items',side_effect=[[],[],[item]]), patch.object(metadados.time,'sleep'), patch.object(metadados,'gh') as gh:
             self.assertEqual(metadados.ensure_item(item['content']['url']),item)
             gh.assert_not_called()
 
     def test_claim_preserves_advanced_project_status(self):
         args=SimpleNamespace(issue=123,label='enhancement',milestone='Entrega de teste',execute=True)
-        issue={'url':URL,'assignees':[{'login':'buraga-kyo'}],'labels':[{'name':'enhancement'}],'milestone':{'title':'Entrega de teste'}}
+        issue={'url':URL,'assignees':[{'login':'matheusbragaalmeida'}],'labels':[{'name':'enhancement'}],'milestone':{'title':'Entrega de teste'}}
         statuses=[{'status':'EM REVISÃO'},{'status':'EM ANDAMENTO'}]
-        with patch.object(metadados,'project'), patch.object(metadados,'issue',return_value=issue), patch.object(metadados,'item_for',side_effect=statuses), patch.object(metadados,'known_labels',return_value={'enhancement'}), patch.object(metadados,'milestone_names',return_value={'Entrega de teste'}), patch.object(metadados,'gh',return_value='buraga-kyo'), patch.object(metadados,'ensure_item'), patch.object(metadados,'set_item_status') as move:
+        with patch.object(metadados,'project'), patch.object(metadados,'issue',return_value=issue), patch.object(metadados,'item_for',side_effect=statuses), patch.object(metadados,'known_labels',return_value={'enhancement'}), patch.object(metadados,'milestone_names',return_value={'Entrega de teste'}), patch.object(metadados,'gh',return_value='matheusbragaalmeida'), patch.object(metadados,'ensure_item'), patch.object(metadados,'set_item_status') as move:
             metadados.claim(args)
             move.assert_called_once_with(URL,'EM REVISÃO')
 

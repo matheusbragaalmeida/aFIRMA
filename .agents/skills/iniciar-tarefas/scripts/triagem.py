@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from projeto import item_for
 
-REPO = 'buraga-kyo/aFIRMA'
+REPO = 'matheusbragaalmeida/aFIRMA'
 
 def gh(*args):
     p = subprocess.run(['gh', *args], text=True, capture_output=True)
