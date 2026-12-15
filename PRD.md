@@ -18,7 +18,7 @@ A FIRMA atende nutricionistas, advogados, médicos, pequenas empresas e artistas
 
 O operador abre o guia pelo botão **Entrar** no Docker local. Ao abrir o guia, o primeiro passo exibe os dados do administrador para revisão, inclusive ao retomar. O guia coleta os dados do primeiro administrador, recebe uma senha comum para DocuSeal, Chatwoot e Mathesar e cadastra a primeira passkey no Bitwarden. A FIRMA abre a sessão administrativa e encaminha o operador ao Trator quando todos os serviços obrigatórios estiverem prontos.
 
-A FIRMA provisiona ou confirma as contas de DocuSeal, Chatwoot e Mathesar. O Maily local usa o playground de edição. O passo Android pode ser pulado. Nesse caso, o SMS fica sem configuração e a instalação pode terminar. O passo exibe o endereço HTTPS e o token do servidor privado de SMS e recebe o Username e o Password gerados pelo aplicativo. A FIRMA confirma o dispositivo pela API e cifra a senha de SMS antes de gravar. A senha do passo seguinte é usada nos demais serviços. Em caso de falha, o guia indica o serviço.
+A FIRMA provisiona ou confirma as contas de DocuSeal, Chatwoot e Mathesar. O Maily local usa o playground de edição. As etapas de SMS e WhatsApp são separadas e podem ser puladas individualmente. Nesse caso, o SMS fica sem configuração e a instalação pode terminar. A etapa **Configurar SMS** exibe o endereço HTTPS e o token do servidor privado de SMS e recebe o Username e o Password gerados pelo aplicativo. A FIRMA confirma o dispositivo pela API e cifra a senha de SMS antes de gravar. A senha da etapa **Senha dos serviços** é usada nos demais serviços. Em caso de falha, o guia indica o serviço.
 
 Em uma instância vazia do Chatwoot, a preparação local habilita o formulário nativo de primeiro cadastro. O guia informa e verifica os requisitos de composição da senha antes de solicitar a criação. Quando esse formulário não estiver disponível e o login falhar, o guia informa as duas condições. Essa resposta não confirma a existência de conta. Nova tentativa conserva o progresso dos demais serviços.
 
@@ -36,9 +36,9 @@ O ambiente local pode disponibilizar o gateway privado no Wi-Fi com `compose.sms
 
 Para habilitar o botão, execute `scripts/reiniciar-instalacao-local.py` no host com o projeto dedicado, os mesmos arquivos Compose e arquivos de ambiente, e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. Inclua `compose.reinicio-instalacao.yaml` nos arquivos do Compose e use um diretório local privado em `AFIRMA_INSTALACAO_CANAL`. O Java acessa só o canal de limpeza.
 
-Em **Vincular o Android**, o botão **Testar conexão** verifica as credenciais do SMS Gateway e se o servidor reconhece o aparelho antes de avançar. O teste não envia SMS nem grava dados.
+Em **Configurar SMS**, o botão **Testar conexão** verifica as credenciais do SMS Gateway e se o servidor reconhece o aparelho antes de avançar. O teste não envia SMS nem grava dados.
 
-A etapa **Vincular o Android** oferece também **Conectar WhatsApp** por QR code na ponte Baileys. O guia confirma a conexão com a ponte ou permite **Pular WhatsApp**. Pular o WhatsApp e pular o SMS são decisões independentes. A GLOBAL guarda o estado e a referência à sessão pareada. Os arquivos da Baileys ficam no volume da ponte.
+A etapa **Conectar WhatsApp** oferece pareamento por QR code na ponte Baileys. O guia confirma a conexão com a ponte ou permite **Pular WhatsApp**. Pular o WhatsApp e pular o SMS são decisões independentes. A GLOBAL guarda o estado e a referência à sessão pareada. Os arquivos da Baileys ficam no volume da ponte.
 
 A `GLOBAL` registra os dados cadastrais, o identificador da conta em cada serviço e o estado da configuração. Senhas usadas no cadastro ficam fora da `GLOBAL`. Quando uma integração precisa reter uma credencial técnica, o cofre cifra o segredo antes de persistir o valor.
 

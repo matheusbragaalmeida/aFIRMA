@@ -104,3 +104,11 @@
 .instalacao-whatsapp img[hidden] {
   display: none;
 }
+
+.navegacao-instalacao .modulos-wizard {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.navegacao-instalacao .modulo-texto {
+  overflow-wrap: anywhere;
+}
