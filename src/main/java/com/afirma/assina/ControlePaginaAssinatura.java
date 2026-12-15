@@ -72,13 +72,14 @@ public class ControlePaginaAssinatura {
   @GetMapping("/afirma/regras-de-negocio")
   public String regrasNegocio() { return "paginas/regras-de-negocio/regras-negocio"; }
 
-  @GetMapping({"/assineai/trator", "/assinatura/documentos"})
+  @GetMapping("/assinatura/documentos")
   public String documentos(Model modeloPagina) {
     return "paginas/assinaturas/documentos-assinatura";
   }
 
   @GetMapping("/preparar-assinaturas")
-  public String prepararAssinaturas() {
+  public String prepararAssinaturas(Model modeloPagina) {
+    modeloPagina.addAttribute("preparacaoAssineAi", true);
     return "paginas/assinaturas/preparar-assinaturas";
   }
 

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trator de Assinatura Digital | aFIRMA</title>
+  <link rel="icon" href="/css/favicon-afirma.png">
+  <link rel="stylesheet" href="/css/assinatura.css">
+  <link rel="stylesheet" href="/css/tabela-core.css">
+  <link rel="stylesheet" href="/css/documentos-assinatura.css">
+  <link rel="stylesheet" href="/css/trator-firma.css">
+  <link rel="stylesheet" href="/js/vendor/bpmn-js/diagram-js.css">
+  <link rel="stylesheet" href="/js/vendor/bpmn-js/bpmn-js.css">
+  <script src="/js/vendor/bpmn-js/bpmn-navigated-viewer.production.min.js" defer></script>
+  <script src="/js/assinatura-bpmn.js" defer></script>
+  <script src="/js/tabela-core.js" defer></script>
+  <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/trator-assineai.js" defer></script>
+</head>
+<body class="sistema-trator">
+  <header class="topo topo-marca">
+    <a class="marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span class="marca-ponto">.</span></a>
+  </header>
+  <main th:replace="~{fragmentos/modelos/trator :: estrutura('pagina-assineai', '', ~{::conteudoTrator})}">
+    <th:block th:fragment="conteudoTrator">
+      <div id="tabela-assineai"></div>
+      <template id="colunas-assineai">
+        <span th:each="coluna : ${colunas}"
+              th:attr="data-id=${coluna.id},data-nome=${coluna.nome},data-visivel=${coluna.visivel},data-tipo=${coluna.tipo}"></span>
+      </template>
+      <template id="registros-assineai">
+        <div th:each="registro : ${registros}" th:attr="data-id=${registro.id}">
+          <span th:each="campo : ${registro.campos}" th:attr="data-coluna=${campo.key}" th:text="${campo.value}"></span>
+        </div>
+      </template>
+      <template id="comandos-assineai">
+        <nav class="trator-firma" aria-label="Módulos do Trator">
+          <a class="trator-aba" href="/afirma/trator">GLOBAL</a>
+          <a class="trator-aba" href="/assineai/trator" aria-current="page">AssineAi</a>
+        </nav>
+      </template>
+      <template id="rodape-assineai">
+        <h1 class="titulo-trator">
+          <button id="alternar-largura-assineai" type="button" class="titulo-trator-largura">TRATOR DE <em>ASSINATURA DIGITAL</em></button>
+        </h1>
+        <a class="acao nova-assinatura-rodape" href="/preparar-assinaturas">Nova Assinatura</a>
+      </template>
+      <p id="lista-toast" class="lista-toast" role="alert" hidden></p>
+    </th:block>
+  </main>
+</body>
+</html>

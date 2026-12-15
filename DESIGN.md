@@ -4,6 +4,21 @@ O Trator GLOBAL, em `/afirma/trator`, usa a estrutura visual do Trator de assina
 
 O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/guia-de-estilo.html`, reúne exemplos interativos.
 
+## Aprovação de telas
+
+Ao propor uma tela nova ou um redesenho, localize a tela anterior no código e indique o que será reaproveitado. Se for inédita, indique o componente de referência do guia de estilo. Use `grill-me` para decidir navegação, conteúdo, ações e estados. Apresente o desenho e aguarde o aceite explícito do mantenedor antes de implementá-lo. Confira no navegador se a tela corresponde ao que foi aprovado.
+
+Registre cada alvo aprovado no quadro, com a referência anterior, o acordo de interface e a evidência do aceite. Use `template:` com o caminho completo do HTML e `rota:` com o caminho da página. Para um redesenho no mesmo caminho, registre também o novo acordo. O hook e o CI identificam novos HTMLs de página e rotas Spring declaradas em controladores de tela. A revisão confere redesenhos no mesmo caminho e a fidelidade visual.
+
+| Alvo | Referência anterior | Desenho aprovado | Aceite do mantenedor |
+| --- | --- | --- | --- |
+| `rota:/assineai/convite/{token}` | Convite anterior em `paginas/assinaturas/convite.html` | Reaproveitar o template, estilos, etapas, leitura, marcas, aceite, recusa e confirmação. Restaurar o código por e-mail antes do PDF. | matheusbragaalmeida autorizou prosseguir nesta conversa após a proposta de reaproveitamento e restauração do código. |
+| `rota:/assineai/convite` | Entrada sem token do convite anterior | Abrir o mesmo convite com orientação para usar o link completo, sem acesso ao PDF. | Mesmo aceite do fluxo do convite nesta conversa. |
+| `rota:/assineai/trator` | Detalhes do AssineAi (`EnvelopeDetalhe.vue` e `transacoes/assinaturas/[detalhe].vue`) e visualizador BPMN da FIRMA | Visualizar expande a linha com detalhes, signatários, documentos, evidências e ações em blocos empilhados na largura visível do Trator. Histórico troca o conteúdo pelo BPMN interativo. Uma linha por vez. O botão superior direito amplia e restaura o diagrama sem perder o contexto. | matheusbragaalmeida aprovou o fluxo após o grill-me e pediu os blocos empilhados. |
+| `template:src/main/resources/templates/paginas/assinaturas/trator-assineai.html` | Trator de assinaturas e Guia de estilo HTML | Implementa o Trator de Assinatura Digital aprovado em `/assineai/trator`, com expansão na linha para Visualizar e Histórico. | Mesmo aceite do fluxo e do layout de `/assineai/trator` nesta conversa. |
+| Seletor **Colunas** do Trator | Checklist existente de `FirmaTabela` e guia de estilo | Painel junto à aba, com busca, contagem, lista de caixas alinhadas e rodapé fixo para aplicar. | matheusbragaalmeida aprovou a proposta e pediu refinamento visual do checklist. |
+| Filtros do cabeçalho do Trator | Filtros por coluna do WorkWithPlus e seletor Colunas da FIRMA | Menu compacto ancorado ao cabeçalho. Ordenação e fixação lateral vêm primeiro, seguidas de limpar, buscar e escolher valores com clique direto. Filtros salvos ficam recolhidos. Use a superfície, a borda e as linhas do seletor Colunas. O indicador pequeno fica no lado direito do cabeçalho. No AssineAi, data e hora em linhas distintas e atalhos de período. | matheusbragaalmeida confirmou data e hora na grade e forneceu o print filtro_de_titulo.png como referência visual. |
+
 ## Fundamentos visuais
 
 As variáveis abaixo vêm de [assinatura.css](src/main/resources/static/css/assinatura.css). Reaproveite as variáveis e classes do sistema ao compor uma tela.
@@ -43,7 +58,7 @@ Monte cada tabela com [`FirmaTrator.montar`](src/main/resources/static/js/trator
 | --- | --- |
 | Barra de comandos | Navegação e ações ficam na mesma faixa, com abas curvas e sobrepostas. A sequência é **aFIRMA.**, **AssineAI**, **Zapiou** e **ADVai**. A marca abre a página inicial. O perfil da empresa tem um link próprio. O Trator de assinaturas reúne ali **+ Assinatura**, **Exportar**, **Importar** e **Colunas**. |
 | Cabeçalhos e linhas | Filtros e ordenação pertencem ao cabeçalho. Seleção, ações por linha, largura e ordem das colunas seguem os controles compartilhados. |
-| Barra inferior | Reúne a paginação, a quantidade de registros e o controle de largura à direita. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
+| Barra inferior | Reúne a paginação e a quantidade de registros. No AssineAi, o título **TRATOR DE ASSINATURA DIGITAL** alterna a largura e **Nova Assinatura** ocupa a direita com o estilo de botão secundário. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
 
 Os comandos se reorganizam conforme a largura disponível. A tabela pode rolar na horizontal para acomodar colunas. Em telas estreitas, mantenha campos e ações acessíveis e respeite a preferência por movimento reduzido.
 

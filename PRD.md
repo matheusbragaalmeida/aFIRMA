@@ -70,7 +70,15 @@ A liberação exige cadastro e login com Bitwarden em ambiente de teste, expira�
 
 ## Primeira entrega funcional: assinatura digital
 
-A entrada é **+ Assinatura** no Trator. O wizard atual já prepara documentos, envia convites, oferece uma tela de assinatura e guarda histórico. A validação manual feita até aqui investigou o envio de e-mail. O fluxo completo e as demais opções do wizard ainda precisam de revisão.
+A tabela principal `"AssineAi"` guarda os processos de assinatura. O fluxo segue o que a FIRMA já usava para preparar, enviar e acompanhar assinaturas. Os nomes físicos das tabelas e colunas do módulo seguem o padrão do AssineAi legado. A criação de cada tabela depende de aprovação individual registrada no [DATABASE.md](DATABASE.md).
+
+No Trator de Assinatura, o seletor **Colunas** lista todos os campos consultáveis da tabela em uso. O operador escolhe quais exibir e pode preservar sua configuração. Arquivos são consultados por link conforme as permissões. Senhas, tokens e códigos de verificação ficam fora da grade.
+
+No cabeçalho, clicar em um valor aplica o filtro. Campos de texto ou período são aplicados após confirmação. Datas na grade do AssineAi mostram dia e hora em formato brasileiro. O filtro de data aceita atalhos e períodos com o último dia incluído por inteiro.
+
+O caminho por link manual usa o convite anterior. O signatário confirma o e-mail por código antes de abrir o PDF, percorre as páginas, registra assinatura desenhada ou rubrica e aceita o documento. O histórico aparece no Trator e o PDF final fica disponível quando todos terminarem. O aceite e os resumos dos documentos ficam no histórico. O selo ICP-Brasil e os outros meios de autenticação e entrega fazem parte das validações seguintes.
+
+A entrada é **Nova Assinatura** no Trator. O wizard atual já prepara documentos, envia convites, oferece uma tela de assinatura e guarda histórico. A validação manual feita até aqui investigou o envio de e-mail. O fluxo completo e as demais opções do wizard ainda precisam de revisão.
 
 1. Mapear o fluxo atual no BPMN, incluindo as etapas já implementadas, os canais de notificação, os métodos de assinatura e os pontos que ainda precisam de revisão.
 2. Revisar as telas do wizard e validar primeiro o caminho por e-mail, da preparação do documento até a disponibilização do PDF final, do histórico e das evidências.
@@ -108,7 +116,7 @@ A aceitação final exige que o responsável pelo produto percorra pessoalmente 
 O ambiente local usa Mailpit para e-mail. Para testar convites e códigos por WhatsApp, configure a ponte Baileys e informe o UUID da sessão pareada em `APP_ASSINATURAS_WHATSAPP_SESSAO`. Para SMS, configure o gateway com as variáveis de `.env.example`. Para abrir os convites em outro aparelho, use um ambiente de teste com endereço acessível ao aparelho.
 
 1. No Trator Regras de Negócio, abra **+ Assinatura**, salve o rascunho, publique e confira a versão.
-2. No Trator de Assinatura, abra **+ Assinatura**. Prepare um PDF e passe por todos os passos do wizard. Use destinatários de teste e confirme a entrega por e-mail, WhatsApp e SMS quando selecionar cada canal.
+2. No Trator de Assinatura, abra **Nova Assinatura**. Prepare um PDF e passe por todos os passos do wizard. Use destinatários de teste e confirme a entrega por e-mail, WhatsApp e SMS quando selecionar cada canal.
 3. Abra o convite como signatário e conclua os caminhos de sucesso da assinatura na tela, dos códigos por e-mail, WhatsApp e SMS e da selfie. Selecione também os caminhos de assinatura da empresa previstos no wizard.
 4. Quando todos terminarem, confira o estado do envelope, o PDF final e as evidências. Abra o BPMN nos detalhes, compare as etapas com o histórico e confira a versão publicada usada pelo envelope.
 5. Registre os caminhos aprovados e as pendências. A entrega fecha quando todos os passos tiverem sido validados pelo responsável pelo produto e os testes de regressão estiverem aprovados.
@@ -132,6 +140,8 @@ O Trator lista processos de negócio e abre seus diagramas BPMN para edição. *
 O Trator de Assinatura continua sendo o local para criar, consultar e acompanhar envelopes, inclusive os criados antes da existência do Trator Regras de Negócio. O Trator Regras de Negócio é o local para construir, revisar e publicar os diagramas. A publicação de uma regra mantém os envelopes no Trator de Assinatura.
 
 Nos detalhes do envelope, o Trator de Assinatura exibe o BPMN em modo de consulta visual e interativa, junto ao histórico. Ao passar o mouse ou focar uma etapa pelo teclado, a pessoa vê um resumo com estado, responsável, horários e campos úteis para entender o que ocorreu. Ao selecionar a etapa, abre os detalhes completos que tem permissão para consultar. Tokens, códigos de verificação e senhas ficam fora de ambas as visualizações. A interface segue o design do Trator e toma como referência funcional o acompanhamento de processos do [GeneXus GXflow](https://training.genexus.com/en/learning/pdf/first-steps-to-automate-processes-with-genexus#page=41).
+
+No AssineAi, **Visualizar** e **Histórico** alternam o conteúdo abaixo da própria linha. Apenas uma linha fica aberta. O BPMN pode ocupar a área do navegador e voltar à linha sem perder a seleção ou o zoom. O acompanhamento vale para assinaturas criadas a partir desta entrega. Enquanto o editor de regras estiver indisponível na instalação, cada criação registra uma cópia da versão incluída na aplicação.
 
 Quando uma etapa se repetir por signatário ou por tentativa, mantenha uma única etapa no diagrama com um resumo, como **2 enviados, 1 pendente**. Nos detalhes, mostre os eventos em ordem cronológica com o signatário e a tentativa associados.
 
@@ -157,7 +167,7 @@ No Docker local, o Mathesar consulta a `GLOBAL` no banco real da FIRMA. O papel 
 
 ## Tabela GLOBAL
 
-Cada item de negócio dos sistemas integrados terá um registro próprio na tabela `GLOBAL` e poderá se relacionar com outros registros. Um cliente pode ter vários atendimentos, e cada atendimento pode se vincular aos documentos que gerou. A tabela também deve comportar tipos como paciente e faixa musical. O esquema físico, os campos comuns e os campos específicos de cada tipo ainda estão em aberto.
+A `GLOBAL` guarda a identidade e a instalação. Os processos de assinatura têm tabela própria. Os demais itens de negócio poderão se relacionar com registros da FIRMA conforme o esquema aprovado. Um cliente pode ter vários atendimentos, e cada atendimento pode se vincular aos documentos que gerou. A tabela também deve comportar tipos como paciente e faixa musical. O esquema físico, os campos comuns e os campos específicos de cada tipo ainda estão em aberto.
 
 ## Produção musical independente
 

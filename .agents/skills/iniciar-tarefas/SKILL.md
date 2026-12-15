@@ -50,11 +50,15 @@ Se houver dúvida sobre a intenção do usuário, mais de uma interpretação co
 
 Preserve os comportamentos existentes fora do que foi acordado. Em interfaces, confira o antes e o depois para verificar cabeçalhos, espaçamento e navegação entre etapas. Se o acordo alterar uma regra do PRD, atualize o PRD na mesma branch.
 
+Para toda tela nova ou redesenho, localize no código a tela anterior e indique o que será reaproveitado. Se for inédita, use um componente do guia HTML como referência. Consulte o `DESIGN.md` e use `grill-me` mesmo quando a tarefa já estiver no PRD. Resolva uma decisão por vez sobre navegação, conteúdo, ações e estados. Apresente o desenho acordado e aguarde autorização explícita antes de implementar. Registre no [DESIGN.md](../../../DESIGN.md) a referência, o desenho aprovado e a evidência do aceite para cada template ou rota. O hook e o CI cobram o registro para novas páginas detectadas. Confira o resultado no navegador. Mudanças pontuais já especificadas pelo usuário seguem o escopo aprovado.
+
 Em telas, preserve os textos existentes fora do pedido. Acrescente texto apenas quando solicitado ou necessário para identificar um controle, executar uma ação ou explicar um erro concreto. Antes de entregar, remova frases que repetem o que os controles ou estados já mostram.
 
 Se houver dúvida sobre quem serve uma rota, rode `scripts/qual-rota.sh <clone> <fragmento>` antes de duplicar backend. Pergunte só o que não puder descobrir no código. Bloqueio externo fica fora da fila de implementação, com motivo e próximo responsável registrados.
 
 ## Fase 2: código
+
+Antes de criar qualquer tabela, inclusive técnica, de migração ou gerada por ferramenta, apresente no chat o nome físico e um quadro com **Grupo** e **Colunas propostas**. Liste todas as colunas e indique chaves, tipos e restrições relevantes. Aguarde o aceite explícito para aquela tabela e registre-o no [DATABASE.md](../../../DATABASE.md) junto ao SHA-256 do DDL. Uma alteração na proposta exige novo aceite. O hook e o CI conferem o registro para DDL detectado.
 
 Crie ou retome worktree a partir de `origin/main`, registre SHA inicial, sincronize base e instale `scripts/install-worktree-hooks.sh <wt>`. Cada commit: uma responsabilidade, até 200 linhas revisáveis, título curto Conventional Commits em português, corpo com motivo/efeito, `Modelo: <id exato>`, `Esforço: <nível exato>`, `Refs: #<n>` e coautoria do agente. Use a identidade GitHub do humano como autor e preserve a descrição e os trailers no squash. Não use fechamento automático da issue. [worktrees.md](references/worktrees.md).
 

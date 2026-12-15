@@ -2,6 +2,21 @@
 (() => {
   let sequencia = 0;
   const montadas = new WeakMap();
+  const dataCivil = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const dataLegivel = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const horaLegivel = new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', minute: '2-digit' });
+  const diaIso = /^\d{4}-\d{2}-\d{2}$/;
+  const instante = valor => new Date(typeof valor === 'string' && /^\d{4}-\d{2}-\d{2} /.test(valor)
+    ? valor.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00') : valor).getTime();
+  const diaDaData = valor => {
+    if (!valor) return '';
+    if (diaIso.test(valor)) return valor;
+    const data = new Date(valor);
+    return Number.isFinite(data.getTime()) ? dataCivil.format(data) : '';
+  };
+  const exibirDia = valor => valor ? dataLegivel.format(new Date(valor + 'T12:00:00')).replaceAll('.', '').replaceAll(' de ', ' ') : '';
+  const normalizarBusca = texto => texto.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
+
   const padroes = Object.freeze({
     selecao: false,
     acoes: false,
@@ -68,6 +83,7 @@
         todos: [],
         visiveis: this.colunas.filter(itemAtual => itemAtual.visivel !== false || itemAtual.ocultavel === false).map(itemAtual => itemAtual.id),
         filtros: {},
+        fixadas: new Map(),
         ordem: null,
         pagina: 1,
         tamanho: this.tamanhoValido(configuracao.tamanhoPagina ?? 10),
@@ -81,6 +97,7 @@
       };
       this.estado.larguras.selecao = 34;
       this.estado.larguras.acoes = configuracao.larguraAcoes ?? 96;
+      if (this.config.acoesFixas && this.recursos.acoes) this.estado.fixadas.set('acoes', 'direita');
       this.restaurar();
       this.raiz.classList.add('af-tabela');
       this.raiz.dataset.tabelaInstancia = this.id;
@@ -164,7 +181,7 @@
       }
       barraFerramentas.append(faixa);
       if (this.recursos.selecionarColunas) {
-        const menu = this.parte('div', 'menu-colunas', 'menu toolbar-menu');
+        const menu = this.parte('div', 'menu-colunas', 'menu toolbar-menu seletor-colunas');
         menu.hidden = true;
         barraFerramentas.append(menu);
       }
@@ -219,6 +236,10 @@
             if (!this.estado.visiveis.includes(itemAtual.id)) this.estado.visiveis.push(itemAtual.id);
           });
         }
+        if (disposicao?.fixadas) this.estado.fixadas.clear();
+        for (const [id, lado] of Object.entries(disposicao?.fixadas ?? {})) {
+          if (this.podeFixar(id) && ['esquerda', 'direita'].includes(lado)) this.estado.fixadas.set(id, lado);
+        }
         if (this.recursos.filtrosSalvos) this.estado.salvos = JSON.parse(localStorage.getItem(`${this.storageId}-filtros`) || '[]').filter(itemDoRegistro => this.coluna(itemDoRegistro.coluna)).map(itemDoRegistro => ({
           ...itemDoRegistro,
           filtro: itemDoRegistro.filtro ?? itemDoRegistro.filtros?.[itemDoRegistro.coluna]
@@ -230,7 +251,8 @@
       try {
         localStorage.setItem(`${this.storageId}-layout`, JSON.stringify({
           larguras: this.estado.larguras,
-          visiveis: this.estado.visiveis
+          visiveis: this.estado.visiveis,
+          fixadas: Object.fromEntries(this.estado.fixadas)
         }));
         localStorage.setItem(`${this.storageId}-larguras`, JSON.stringify(this.estado.larguras));
         if (this.recursos.filtrosSalvos) localStorage.setItem(`${this.storageId}-filtros`, JSON.stringify(this.estado.salvos));
@@ -257,15 +279,22 @@
         const itemAtual = this.coluna(id);
         if (!itemAtual || filtro == null) return true;
         const valor = String(this.formatado(item, id) ?? '');
-        if (Array.isArray(filtro)) return !filtro.length || filtro.includes(valor);
+        if (Array.isArray(filtro)) {
+          if (!filtro.length || filtro.includes(valor)) return true;
+          if (itemAtual.tipo !== 'data') return false;
+          const bruto = this.valor(item, itemAtual);
+          return Boolean(bruto) && filtro.some(selecionado => selecionado && instante(selecionado) === instante(bruto));
+        }
         if (typeof filtro === 'object') {
-          const converter = valorAtual => itemAtual.tipo === 'data' ? new Date(valorAtual).getTime() : Number(valorAtual);
-          const atual = converter(this.valor(item, itemAtual));
-          const inicio = filtro.from !== '' && filtro.from != null,
-            fim = filtro.to !== '' && filtro.to != null;
-          // Datas finais incluem o dia inteiro, sem depender do nome do campo.
-          const ate = converter(filtro.to) + (itemAtual.tipo === 'data' && /^\d{4}-\d{2}-\d{2}$/.test(filtro.to) ? 86399999 : 0);
-          return (!inicio || atual >= converter(filtro.from)) && (!fim || atual <= ate);
+          if (itemAtual.tipo === 'data') {
+            const dia = diaDaData(this.valor(item, itemAtual));
+            return Boolean(dia) && (!filtro.from || dia >= filtro.from) && (!filtro.to || dia <= filtro.to);
+          }
+          const bruto = this.valor(item, itemAtual);
+          if (bruto === '' || bruto == null) return false;
+          const atual = Number(bruto);
+          return (filtro.from == null || filtro.from === '' || atual >= Number(filtro.from))
+            && (filtro.to == null || filtro.to === '' || atual <= Number(filtro.to));
         }
         return valor.toLocaleLowerCase('pt-BR').includes(String(filtro).toLocaleLowerCase('pt-BR'));
       });
@@ -290,12 +319,32 @@
       }
       return itens;
     }
+    ordenarColunasVisiveis() {
+      const { fixadas } = this.estado;
+      const visiveis = this.recursos.acoes ? ['acoes', ...this.estado.visiveis] : this.estado.visiveis;
+      return [
+        ...visiveis.filter(id => fixadas.get(id) === 'esquerda'),
+        ...visiveis.filter(id => !fixadas.has(id)),
+        ...visiveis.filter(id => fixadas.get(id) === 'direita')
+      ];
+    }
     idsVisiveis() {
-      return [...(this.recursos.selecao ? ['selecao'] : []), ...(this.recursos.acoes ? ['acoes'] : []), ...this.estado.visiveis];
+      return [...(this.recursos.selecao ? ['selecao'] : []), ...this.ordenarColunasVisiveis()];
+    }
+    podeFixar(id) {
+      return id === 'acoes' ? this.recursos.acoes && this.recursos.reordenacao : this.permitido('reordenacao', id);
+    }
+    marcarColunaFixada(celula, id) {
+      const lado = this.estado.fixadas.get(id);
+      if (!lado) return;
+      celula.classList.add(`coluna-fixada-${lado}`);
+      if (this.limitesFixados?.[lado] === id) celula.classList.add('coluna-fixada-limite');
+      celula.style.setProperty('--af-recuo-fixada', `var(--af-fixada-${this.colunas.indexOf(this.coluna(id))})`);
     }
     aplicarLarguras() {
-      const grupo = this.no('colunas'),
-        ids = this.idsVisiveis();
+      const grupo = this.no('colunas');
+      const ids = this.idsVisiveis();
+      const tabela = this.no('tabela');
       grupo.replaceChildren();
       ids.forEach(id => {
         const colunaAtual = criar('col');
@@ -303,10 +352,22 @@
         colunaAtual.style.width = `${this.estado.larguras[id]}px`;
         grupo.append(colunaAtual);
       });
-      this.no('tabela').style.width = `${ids.reduce((itemDoRegistro, id) => itemDoRegistro + this.estado.larguras[id], 0)}px`;
+      tabela.style.width = `${ids.reduce((total, id) => total + this.estado.larguras[id], 0)}px`;
+      if (!this.estado.fixadas.size) return;
+      const esquerda = this.config.acoesFixas && this.recursos.selecao ? this.estado.larguras.selecao : 0;
+      for (const [lado, ordem, inicial] of [['esquerda', ids, esquerda], ['direita', [...ids].reverse(), 0]]) {
+        let recuo = inicial;
+        for (const id of ordem) {
+          if (this.estado.fixadas.get(id) !== lado) continue;
+          tabela.style.setProperty(`--af-fixada-${this.colunas.indexOf(this.coluna(id))}`, `${recuo}px`);
+          recuo += this.estado.larguras[id];
+        }
+      }
     }
     alca(id, nome) {
-      const alca = criar('span', 'alca-coluna');
+      const alcaEsquerda = this.estado.fixadas.get(id) === 'direita';
+      const sentido = alcaEsquerda ? -1 : 1;
+      const alca = criar('span', alcaEsquerda ? 'alca-coluna alca-coluna-esquerda' : 'alca-coluna');
       alca.tabIndex = 0;
       alca.setAttribute('role', 'separator');
       alca.setAttribute('aria-orientation', 'vertical');
@@ -327,7 +388,7 @@
         alca.setPointerCapture(evento.pointerId);
         const inicio = evento.clientX,
           largura = this.estado.larguras[id];
-        const mover = eventoAtual => mudar(largura + eventoAtual.clientX - inicio);
+        const mover = eventoAtual => mudar(largura + sentido * (eventoAtual.clientX - inicio));
         const parar = () => {
           alca.removeEventListener('pointermove', mover);
           alca.removeEventListener('pointerup', parar);
@@ -341,14 +402,14 @@
       alca.addEventListener('keydown', eventoAtual => {
         if (!['ArrowLeft', 'ArrowRight'].includes(eventoAtual.key)) return;
         eventoAtual.preventDefault();
-        mudar(this.estado.larguras[id] + (eventoAtual.key === 'ArrowRight' ? 10 : -10));
+        mudar(this.estado.larguras[id] + sentido * (eventoAtual.key === 'ArrowRight' ? 10 : -10));
         this.persistir();
       });
       return alca;
     }
     fecharMenus() {
       this.raiz.querySelectorAll('.menu').forEach(itemDaTela => itemDaTela.hidden = true);
-      this.raiz.querySelectorAll('[aria-expanded]').forEach(botaoAtual => botaoAtual.setAttribute('aria-expanded', 'false'));
+      this.raiz.querySelectorAll('[aria-expanded]:not([data-expansao-linha])').forEach(botaoAtual => botaoAtual.setAttribute('aria-expanded', 'false'));
       if (this.menuHeader) {
         this.menuHeader.ancora.setAttribute('aria-expanded', 'false');
         this.menuHeader.menu.remove();
@@ -366,9 +427,29 @@
         zIndex: '1000'
       });
       const caixa = ancora.getBoundingClientRect();
+      if (menu.classList.contains('filtro-coluna')) {
+        const area = ancora.closest('.tabela-scroll')?.getBoundingClientRect() ?? caixa;
+        const texto = ancora.querySelector('.titulo-coluna-texto')?.getBoundingClientRect() ?? caixa;
+        const inicioVisivel = Math.max(12, area.left, Math.min(texto.left, area.right));
+        const esquerda = Math.max(12, Math.min(inicioVisivel, innerWidth - menu.offsetWidth - 12));
+        menu.style.left = `${esquerda}px`;
+
+        const abaixo = Math.max(0, innerHeight - caixa.bottom - 18);
+        const acima = Math.max(0, caixa.top - 18);
+        const altura = menu.querySelector('.filtro-coluna-conteudo').scrollHeight + 2;
+        const abrirAcima = altura > abaixo && acima > abaixo;
+        menu.style.top = abrirAcima ? 'auto' : `${caixa.bottom + 6}px`;
+        menu.style.bottom = abrirAcima ? `${innerHeight - caixa.top + 6}px` : 'auto';
+        menu.style.maxHeight = `${abrirAcima ? acima : abaixo}px`;
+        menu.style.overflowY = 'hidden';
+        return;
+      }
       menu.style.left = `${Math.max(12, Math.min(caixa.left, innerWidth - menu.offsetWidth - 12))}px`;
-      menu.style.top = `${caixa.bottom + 6}px`;
-      menu.style.maxHeight = `${Math.max(60, innerHeight - caixa.bottom - 18)}px`;
+      const seletor = menu.classList.contains('seletor-colunas');
+      const topo = seletor ? Math.max(12, Math.min(caixa.bottom + 6, innerHeight - 290)) : caixa.bottom + 6;
+      menu.style.top = `${topo}px`;
+      menu.style.maxHeight = `${Math.max(60, innerHeight - topo - 12)}px`;
+      if (seletor) menu.style.overflowY = 'hidden';
     }
     reposicionar() {
       for (const [menu, botao] of [['menu-colunas', 'colunas-botao'], ['menu-pagina', 'pagina-texto']]) this.posicionar(this.no(menu), this.no(botao));
@@ -380,135 +461,236 @@
         aberto = !menu.hidden;
       this.fecharMenus();
       if (aberto) return;
-      const rascunho = new Set(this.estado.visiveis),
-        busca = criar('input'),
-        lista = criar('div');
+      const rascunho = new Set(this.estado.visiveis);
+      const topo = criar('header', 'seletor-colunas-topo');
+      const titulo = criar('div', 'seletor-colunas-titulo');
+      const contagem = criar('span', 'seletor-colunas-total');
+      contagem.setAttribute('aria-live', 'polite');
+      const contar = () => contagem.textContent = `${rascunho.size} de ${this.colunas.length} visíveis`;
+      titulo.append(criar('strong', '', 'Colunas'), contagem);
+      const busca = criar('input', 'seletor-colunas-busca');
+      busca.type = 'search';
       busca.placeholder = 'Buscar colunas';
       busca.setAttribute('aria-label', 'Buscar colunas');
+      topo.append(titulo, busca);
+      const lista = criar('div', 'seletor-colunas-lista');
+      lista.setAttribute('role', 'group');
+      lista.setAttribute('aria-label', 'Colunas disponíveis');
       const preencher = () => {
         lista.replaceChildren();
-        this.colunas.filter(itemAtual => itemAtual.nome.toLocaleLowerCase().includes(busca.value.toLocaleLowerCase())).forEach(itemAtual => {
-          const rotuloAtual = criar('label'),
-            marcador = criar('input');
+        const filtro = normalizarBusca(busca.value.trim());
+        const encontradas = this.colunas.filter(coluna => normalizarBusca(coluna.nome).includes(filtro));
+        for (const coluna of encontradas) {
+          const rotulo = criar('label', 'seletor-colunas-item');
+          const marcador = criar('input', 'seletor-colunas-marcador');
           marcador.type = 'checkbox';
-          marcador.checked = rascunho.has(itemAtual.id);
-          marcador.disabled = itemAtual.ocultavel === false;
-          marcador.addEventListener('change', () => marcador.checked ? rascunho.add(itemAtual.id) : rascunho.delete(itemAtual.id));
-          rotuloAtual.append(marcador, criar('span', '', itemAtual.nome));
-          lista.append(rotuloAtual);
-        });
+          marcador.checked = rascunho.has(coluna.id);
+          marcador.disabled = coluna.ocultavel === false;
+          marcador.addEventListener('change', () => {
+            marcador.checked ? rascunho.add(coluna.id) : rascunho.delete(coluna.id);
+            contar();
+          });
+          rotulo.append(marcador, criar('span', 'seletor-colunas-nome', coluna.nome));
+          if (marcador.disabled) rotulo.append(criar('small', '', 'Fixa'));
+          lista.append(rotulo);
+        }
+        if (!encontradas.length) lista.append(criar('p', 'seletor-colunas-vazio', 'Nenhuma coluna encontrada.'));
+        contar();
       };
       busca.addEventListener('input', preencher);
       preencher();
-      menu.replaceChildren(busca, lista, this.botao('Selecionar todas', () => {
-        this.colunas.forEach(itemAtual => rascunho.add(itemAtual.id));
-        preencher();
-      }), this.botao('Desmarcar opcionais', () => {
-        rascunho.clear();
-        this.colunas.filter(itemAtual => itemAtual.ocultavel === false).forEach(itemAtual => rascunho.add(itemAtual.id));
-        preencher();
-      }), this.botao('Restaurar', () => {
-        rascunho.clear();
-        this.colunas.filter(itemAtual => itemAtual.visivel !== false || itemAtual.ocultavel === false).forEach(itemAtual => rascunho.add(itemAtual.id));
-        preencher();
-      }), this.botao('Aplicar', () => this.definirColunas([...rascunho]), 'primaria'));
+      const rodape = criar('footer', 'seletor-colunas-rodape');
+      rodape.append(this.botao('Aplicar colunas', () => this.definirColunas([...rascunho]), 'acao seletor-colunas-aplicar'));
+      menu.replaceChildren(topo, lista, rodape);
       menu.hidden = false;
       botaoAtual.setAttribute('aria-expanded', 'true');
       this.posicionar(menu, botaoAtual);
+      busca.focus({ preventScroll: true });
     }
-    abrirHeader(itemAtual, ancora) {
+    montarTituloInterativo(titulo, rotulo, nome) {
+      const icone = criar('span', 'titulo-coluna-icone');
+      icone.setAttribute('aria-hidden', 'true');
+      titulo.replaceChildren(criar('span', 'titulo-coluna-texto', rotulo), icone);
+      titulo.setAttribute('aria-label', `Opções da coluna ${nome}`);
+      titulo.setAttribute('aria-expanded', 'false');
+    }
+    abrirHeader(coluna, ancora) {
       const aberto = this.menuHeader?.ancora === ancora;
       this.fecharMenus();
       if (aberto) return;
-      const menu = criar('div', 'menu coluna-menu');
+      const menu = criar('div', 'menu coluna-menu filtro-coluna');
       menu.dataset.tabelaInstancia = this.id;
       menu.setAttribute('role', 'dialog');
-      menu.setAttribute('aria-label', `Opções da coluna ${itemAtual.nome}`);
-      if (this.permitido('ordenacao', itemAtual.id)) {
-        menu.append(this.botao('Ordenar crescente', () => this.ordenar(itemAtual.id, 'asc')), this.botao('Ordenar decrescente', () => this.ordenar(itemAtual.id, 'desc')));
+      menu.setAttribute('aria-label', `Opções da coluna ${coluna.nome}`);
+      const conteudo = criar('div', 'filtro-coluna-conteudo');
+      const atual = this.estado.filtros[coluna.id];
+      const filtra = coluna.id !== 'acoes' && this.permitido('filtrosHeader', coluna.id);
+      const comando = (icone, texto, acao, classe = '') => {
+        const botao = this.botao('', acao, `filtro-coluna-comando ${classe}`);
+        const simbolo = criar('span', `filtro-coluna-simbolo filtro-coluna-simbolo-${icone}`);
+        simbolo.setAttribute('aria-hidden', 'true');
+        botao.append(simbolo, criar('span', '', texto));
+        return botao;
+      };
+      if (coluna.id !== 'acoes' && this.permitido('ordenacao', coluna.id)) {
+        const rotulos = coluna.tipo === 'data' ? ['Mais antigas primeiro', 'Mais recentes primeiro']
+          : coluna.tipo === 'numero' ? ['Do menor ao maior', 'Do maior ao menor'] : ['Ordenar de A a Z', 'Ordenar de Z a A'];
+        conteudo.append(comando('crescente', rotulos[0], () => this.ordenar(coluna.id, 'asc')),
+          comando('decrescente', rotulos[1], () => this.ordenar(coluna.id, 'desc')));
       }
-      if (this.permitido('reordenacao', itemAtual.id)) {
-        for (const [rotulo, inicio] of [['Mover para o início', true], ['Mover para o fim', false]]) menu.append(this.botao(rotulo, () => {
-          const ids = this.estado.visiveis.filter(id => id !== itemAtual.id);
-          inicio ? ids.unshift(itemAtual.id) : ids.push(itemAtual.id);
-          this.estado.visiveis = ids;
+      if (this.podeFixar(coluna.id)) {
+        const ladoAtual = this.estado.fixadas.get(coluna.id);
+        for (const [lado, rotulo] of [['esquerda', 'Fixar à esquerda'], ['direita', 'Fixar à direita']]) {
+          const botao = comando(lado, rotulo, () => {
+            this.estado.fixadas.set(coluna.id, lado);
+            this.persistir();
+            this.render();
+          });
+          botao.disabled = lado === ladoAtual;
+          conteudo.append(botao);
+        }
+        if (ladoAtual) conteudo.append(comando('limpar', 'Desafixar coluna', () => {
+          this.estado.fixadas.delete(coluna.id);
           this.persistir();
           this.render();
         }));
       }
-      if (this.permitido('filtrosHeader', itemAtual.id)) {
-        menu.append(criar('hr'));
-        if (this.recursos.filtrosSalvos) {
-          menu.append(criar('p', '', 'FILTROS SALVOS'));
-          this.estado.salvos.filter(itemDoRegistro => itemDoRegistro.coluna === itemAtual.id).forEach(itemDoRegistro => menu.append(this.botao(itemDoRegistro.nome, () => this.filtrar(itemAtual.id, copiar(itemDoRegistro.filtro)))));
-          menu.append(this.botao('Salvar filtro atual', () => {
-            if (!this.estado.filtros[itemAtual.id]) return;
-            const nome = prompt('Nome do filtro:');
-            if (!nome?.trim()) return;
-            this.estado.salvos.push({
-              nome: nome.trim().slice(0, 80),
-              coluna: itemAtual.id,
-              filtro: copiar(this.estado.filtros[itemAtual.id])
-            });
+      if (filtra) {
+        const limpar = comando('limpar', 'Limpar filtro', () => this.filtrar(coluna.id, null), 'filtro-coluna-limpar');
+        limpar.disabled = atual == null;
+        conteudo.append(limpar);
+        this.montarFiltroColuna(conteudo, coluna, atual);
+      }
+      if (this.recursos.filtrosSalvos && this.permitido('filtrosHeader', coluna.id)) {
+        const salvos = criar('details', 'filtro-coluna-salvos');
+        salvos.append(criar('summary', '', 'Filtros salvos'));
+        const filtros = this.estado.salvos.filter(registro => registro.coluna === coluna.id);
+        for (const registro of filtros) salvos.append(this.botao(registro.nome, () => this.filtrar(coluna.id, registro.filtro)));
+        if (!filtros.length) salvos.append(criar('p', '', 'Nenhum filtro salvo.'));
+        if (atual != null) {
+          const formulario = criar('form', 'filtro-coluna-salvar');
+          const nome = criar('input');
+          nome.placeholder = 'Nome do filtro atual';
+          nome.setAttribute('aria-label', nome.placeholder);
+          nome.maxLength = 80;
+          nome.required = true;
+          const salvar = criar('button', '', 'Salvar filtro atual');
+          salvar.type = 'submit';
+          formulario.append(nome, salvar);
+          formulario.addEventListener('submit', evento => {
+            evento.preventDefault();
+            if (!nome.value.trim()) return;
+            this.estado.salvos.push({ nome: nome.value.trim(), coluna: coluna.id, filtro: copiar(atual) });
             this.persistir();
             this.fecharMenus();
-          }));
+            this.abrirHeader(coluna, ancora);
+            const painel = this.menuHeader.menu.querySelector('.filtro-coluna-salvar').closest('details');
+            painel.open = true;
+            painel.querySelector('input').focus();
+          });
+          salvos.append(formulario);
         }
-        if (this.config.modo === 'servidor' || ['numero', 'data'].includes(itemAtual.tipo)) {
-          const de = criar('input'),
-            ate = criar('input');
-          if (['numero', 'data'].includes(itemAtual.tipo)) {
-            de.type = ate.type = itemAtual.tipo === 'data' ? 'date' : 'number';
-            de.setAttribute('aria-label', 'De');
-            ate.setAttribute('aria-label', 'Até');
-            de.value = this.estado.filtros[itemAtual.id]?.from ?? '';
-            ate.value = this.estado.filtros[itemAtual.id]?.to ?? '';
-            menu.append(de, ate, this.botao('Filtrar', () => this.filtrar(itemAtual.id, {
-              from: de.value,
-              to: ate.value
-            })));
-          } else {
-            de.setAttribute('aria-label', `Filtrar ${itemAtual.nome}`);
-            de.placeholder = 'Contém...';
-            de.value = typeof this.estado.filtros[itemAtual.id] === 'string' ? this.estado.filtros[itemAtual.id] : '';
-            menu.append(de, this.botao('Filtrar', () => this.filtrar(itemAtual.id, de.value)));
-          }
-        } else {
-          const busca = criar('input'),
-            lista = criar('div', 'valor-lista');
-          busca.placeholder = 'Buscar valores';
-          busca.setAttribute('aria-label', `Buscar valores de ${itemAtual.nome}`);
-          const selecionados = new Set(Array.isArray(this.estado.filtros[itemAtual.id]) ? this.estado.filtros[itemAtual.id] : []);
-          const preencher = () => {
-            lista.replaceChildren();
-            const contagens = new Map();
-            this.estado.todos.forEach(item => {
-              const valorAtual = String(this.formatado(item, itemAtual.id) ?? '');
-              contagens.set(valorAtual, (contagens.get(valorAtual) || 0) + 1);
-            });
-            [...contagens].filter(([valorAtual]) => valorAtual.toLocaleLowerCase().includes(busca.value.toLocaleLowerCase())).sort(([primeiro], [segundo]) => primeiro.localeCompare(segundo)).forEach(([valorAtual, valorDoRegistro]) => {
-              const rotuloAtual = criar('label'),
-                marcador = criar('input');
-              marcador.type = 'checkbox';
-              marcador.checked = selecionados.has(valorAtual);
-              marcador.addEventListener('change', () => marcador.checked ? selecionados.add(valorAtual) : selecionados.delete(valorAtual));
-              rotuloAtual.append(marcador, criar('span', '', `${valorAtual} (${valorDoRegistro})`));
-              lista.append(rotuloAtual);
-            });
-          };
-          busca.addEventListener('input', preencher);
-          preencher();
-          menu.append(busca, lista, this.botao('Aplicar filtro', () => this.filtrar(itemAtual.id, [...selecionados])));
-        }
-        menu.append(this.botao('Limpar filtro desta coluna', () => this.filtrar(itemAtual.id, null)), this.botao('Limpar todos os filtros', () => this.limparFiltros()));
+        conteudo.append(salvos);
       }
+      menu.append(conteudo);
       document.body.append(menu);
-      this.menuHeader = {
-        menu,
-        ancora
-      };
+      this.menuHeader = { menu, ancora };
       ancora.setAttribute('aria-expanded', 'true');
       this.posicionar(menu, ancora);
+      menu.querySelector('input, button:not(:disabled), summary')?.focus({ preventScroll: true });
+    }
+    montarFiltroColuna(conteudo, coluna, atual) {
+      const formulario = criar('form', 'filtro-coluna-form');
+      let obter;
+      if (['numero', 'data'].includes(coluna.tipo)) {
+        const data = coluna.tipo === 'data';
+        const periodo = criar('div', 'filtro-coluna-periodo');
+        const campos = (data ? ['Data inicial', 'Data final'] : ['De', 'Até']).map((texto, indice) => {
+          const rotulo = criar('label', '', texto);
+          const campo = criar('input');
+          campo.type = data ? 'date' : 'number';
+          campo.lang = 'pt-BR';
+          if (!data) campo.step = 'any';
+          campo.value = atual?.[indice ? 'to' : 'from'] ?? '';
+          rotulo.append(campo);
+          periodo.append(rotulo);
+          campo.addEventListener('input', () => campos[1].setCustomValidity(''));
+          return campo;
+        });
+        const [inicio, fim] = campos;
+        if (data) {
+          const atalhos = criar('div', 'filtro-coluna-atalhos');
+          for (const [nome, dias] of [['Hoje', 0], ['Últimos 7 dias', 6], ['Este mês', null]]) {
+            atalhos.append(this.botao(nome, () => {
+              const hoje = new Date();
+              const primeiro = new Date(hoje.getFullYear(), hoje.getMonth(), dias == null ? 1 : hoje.getDate() - dias);
+              const ultimo = dias == null ? new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0) : hoje;
+              inicio.value = dataCivil.format(primeiro);
+              fim.value = dataCivil.format(ultimo);
+              fim.setCustomValidity('');
+            }));
+          }
+          formulario.append(atalhos, criar('p', 'filtro-coluna-ajuda', 'Escolher período'));
+        }
+        formulario.append(periodo);
+        obter = () => {
+          const invertido = inicio.value && fim.value && (data ? inicio.value > fim.value : inicio.valueAsNumber > fim.valueAsNumber);
+          fim.setCustomValidity(invertido ? 'Informe um fim igual ou posterior ao início.' : '');
+          return inicio.value || fim.value ? { from: inicio.value, to: fim.value } : null;
+        };
+      } else if (this.config.modo === 'servidor') {
+        const campo = criar('input');
+        campo.type = 'search';
+        campo.placeholder = 'Contém…';
+        campo.setAttribute('aria-label', `Texto em ${coluna.nome}`);
+        campo.value = typeof atual === 'string' ? atual : '';
+        formulario.append(campo);
+        obter = () => campo.value.trim();
+      } else {
+        const busca = criar('input');
+        busca.type = 'search';
+        busca.placeholder = 'Buscar valores';
+        busca.setAttribute('aria-label', `Buscar valores de ${coluna.nome}`);
+        const lista = criar('div', 'filtro-coluna-valores');
+        const selecionados = Array.isArray(atual) ? atual : [];
+        const contagens = new Map();
+        for (const item of this.estado.todos) {
+          const valor = String(this.formatado(item, coluna.id) ?? '');
+          contagens.set(valor, (contagens.get(valor) || 0) + 1);
+        }
+        for (const valor of selecionados) if (!contagens.has(valor)) contagens.set(valor, 0);
+        const valores = [...contagens].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
+        const preencher = () => {
+          lista.replaceChildren();
+          const filtro = normalizarBusca(busca.value.trim());
+          for (const [valor, quantidade] of valores) {
+            const texto = valor || 'Em branco';
+            if (!normalizarBusca(texto).includes(filtro)) continue;
+            const selecionado = selecionados.includes(valor);
+            const opcao = this.botao('', () => this.filtrar(coluna.id,
+              selecionado ? selecionados.filter(item => item !== valor) : [...selecionados, valor]), 'filtro-coluna-valor');
+            opcao.setAttribute('aria-pressed', String(selecionado));
+            const icone = criar('span', 'filtro-coluna-icone');
+            icone.setAttribute('aria-hidden', 'true');
+            opcao.append(icone, criar('span', '', `${texto} (${quantidade})`));
+            lista.append(opcao);
+          }
+          if (!lista.children.length) lista.append(criar('p', '', 'Nenhum valor encontrado.'));
+        };
+        busca.addEventListener('input', preencher);
+        preencher();
+        formulario.append(busca, lista);
+        formulario.addEventListener('submit', evento => evento.preventDefault());
+        conteudo.append(formulario);
+        return;
+      }
+      formulario.addEventListener('submit', evento => {
+        evento.preventDefault();
+        const filtro = obter();
+        if (formulario.reportValidity()) this.filtrar(coluna.id, filtro);
+      });
+      formulario.append(this.botao('Aplicar filtro', () => formulario.requestSubmit(), 'filtro-coluna-aplicar'));
+      conteudo.append(formulario);
     }
     linha(item) {
       const linhaAtual = criar('tr');
@@ -526,14 +708,17 @@
         celula.append(marcador);
         linhaAtual.append(celula);
       }
-      if (this.recursos.acoes) {
-        const celula = criar('td', this.config.acoesFixas ? 'coluna-acoes-fixa' : '');
-        this.config.renderAcoes?.(item, celula, this.estado, () => this.render(), this.api.bind(this), this);
-        linhaAtual.append(celula);
-      }
-      this.estado.visiveis.forEach(id => {
+      this.ordenarColunasVisiveis().forEach(id => {
+        if (id === 'acoes') {
+          const celula = criar('td');
+          this.marcarColunaFixada(celula, id);
+          this.config.renderAcoes?.(item, celula, this.estado, () => this.render(), this.api.bind(this), this);
+          linhaAtual.append(celula);
+          return;
+        }
         const itemAtual = this.coluna(id),
           celula = criar('td');
+        this.marcarColunaFixada(celula, id);
         celula.title = String(this.formatado(item, id) ?? '');
         if (itemAtual.render) itemAtual.render(item, celula, this);else if (this.config.renderCelula) this.config.renderCelula(item, id, celula, this.estado, () => this.render(), this.api.bind(this), this);else celula.textContent = String(this.formatado(item, id) ?? '');
         if (this.permitido('edicao', id) && itemAtual.editavel !== false && this.config.edicaoInline !== false) {
@@ -644,6 +829,11 @@
       const focoAnterior = this.raiz.contains(document.activeElement) ? document.activeElement : null;
       this.fecharMenus();
       this.aplicarLarguras();
+      const visiveis = this.ordenarColunasVisiveis();
+      this.limitesFixados = {
+        esquerda: visiveis.findLast(id => this.estado.fixadas.get(id) === 'esquerda'),
+        direita: visiveis.find(id => this.estado.fixadas.get(id) === 'direita')
+      };
       const itens = this.dados();
       if (this.config.modo !== 'servidor') this.estado.total = itens.length;
       const totalPaginas = this.recursos.paginacao ? Math.max(1, Math.ceil(this.estado.total / this.estado.tamanho)) : 1;
@@ -667,30 +857,40 @@
         tituloColuna.append(marcador);
         cabecalho.append(tituloColuna);
       }
-      if (this.recursos.acoes) {
-        const tituloColuna = criar('th', this.config.acoesFixas ? 'coluna-acoes-fixa' : '');
-        tituloColuna.append(criar('span', 'titulo-coluna titulo-coluna-fixa', this.textos.acoes));
-        if (this.recursos.redimensionamento) tituloColuna.append(this.alca('acoes', this.textos.acoes));
-        cabecalho.append(tituloColuna);
-      }
-      this.estado.visiveis.forEach(id => {
+      this.ordenarColunasVisiveis().forEach(id => {
+        if (id === 'acoes') {
+          const tituloColuna = criar('th');
+          tituloColuna.scope = 'col';
+          this.marcarColunaFixada(tituloColuna, id);
+          const nome = this.textos.acoes;
+          const titulo = this.podeFixar(id)
+            ? this.botao('', () => this.abrirHeader({ id, nome }, titulo), 'titulo-coluna')
+            : criar('span', 'titulo-coluna titulo-coluna-fixa', nome);
+          if (this.podeFixar(id)) this.montarTituloInterativo(titulo, nome, nome);
+          tituloColuna.append(titulo);
+          if (this.recursos.redimensionamento) tituloColuna.append(this.alca(id, nome));
+          cabecalho.append(tituloColuna);
+          return;
+        }
         const itemAtual = this.coluna(id),
           tituloColuna = criar('th');
+        this.marcarColunaFixada(tituloColuna, id);
         tituloColuna.scope = 'col';
         tituloColuna.dataset.coluna = id;
         const interativo = ['ordenacao', 'filtrosHeader', 'reordenacao'].some(registro => this.permitido(registro, id));
         const rotulo = `${itemAtual.nome}${this.estado.ordem?.id === id ? this.estado.ordem.dir === 'asc' ? ' ▲' : ' ▼' : ''}`;
         const titulo = interativo ? this.botao(rotulo, () => this.abrirHeader(itemAtual, titulo), 'titulo-coluna') : criar('span', 'titulo-coluna titulo-coluna-fixa', rotulo);
-        if (interativo) {
-          titulo.setAttribute('aria-label', `Opções da coluna ${itemAtual.nome}`);
-          titulo.setAttribute('aria-expanded', 'false');
+        if (interativo) this.montarTituloInterativo(titulo, rotulo, itemAtual.nome);
+        if (this.estado.filtros[id] != null) {
+          titulo.classList.add('filtrada');
+          titulo.setAttribute('aria-label', `Opções da coluna ${itemAtual.nome}, filtro ativo`);
         }
-        if (this.estado.filtros[id] != null) titulo.classList.add('filtrada');
         tituloColuna.append(titulo);
         if (this.permitido('redimensionamento', id)) tituloColuna.append(this.alca(id, itemAtual.nome));
         cabecalho.append(tituloColuna);
       });
       const pagina = this.config.modo === 'servidor' || !this.recursos.paginacao ? itens : itens.slice((this.estado.pagina - 1) * this.estado.tamanho, this.estado.pagina * this.estado.tamanho);
+      this.config.antesDeRenderizarLinhas?.();
       this.no('corpo').replaceChildren(...pagina.map(item => this.linha(item)));
       const status = this.no('estado');
       if (status) status.textContent = this.estado.carregando ? this.textos.carregando : !this.estado.todos.length ? this.textos.vazio : !itens.length ? this.textos.semResultados : '';
@@ -710,7 +910,7 @@
         const botoes = [];
         const inicio = Math.max(1, Math.min(this.estado.pagina - 2, totalPaginas - 4));
         for (let paragrafo = inicio; paragrafo <= Math.min(totalPaginas, inicio + 4); paragrafo++) {
-          const botaoAtual = this.botao(paragrafo, () => this.irParaPagina(paragrafo), paragrafo === this.estado.pagina ? 'atual' : '');
+          const botaoAtual = this.botao(paragrafo, () => this.irParaPagina(paragrafo), 'botao-secundario pagina-numero');
           if (paragrafo === this.estado.pagina) botaoAtual.setAttribute('aria-current', 'page');
           botoes.push(botaoAtual);
         }
@@ -720,11 +920,17 @@
       if (etiquetas) {
         etiquetas.replaceChildren();
         Object.entries(this.estado.filtros).forEach(([id, filtro]) => {
-          const valor = Array.isArray(filtro) ? filtro.join(', ') : typeof filtro === 'object' ? `${filtro.from ?? '…'} a ${filtro.to ?? '…'}` : filtro;
+          const data = this.coluna(id)?.tipo === 'data';
+          const exibir = valor => data ? exibirDia(diaDaData(valor)) : valor;
+          const valor = Array.isArray(filtro) ? filtro.map(item => item || 'Em branco').join(', ')
+            : typeof filtro === 'object' ? (filtro.from && filtro.to ? `${exibir(filtro.from)} a ${exibir(filtro.to)}`
+              : filtro.from ? `a partir de ${exibir(filtro.from)}` : `até ${exibir(filtro.to)}`) : filtro;
           const etiqueta = criar('span', 'chip', `${this.coluna(id)?.nome}: ${valor}`);
           etiqueta.append(this.botao('✕', () => this.filtrar(id, null), 'icone'));
           etiquetas.append(etiqueta);
         });
+        if (etiquetas.childElementCount) etiquetas.append(this.botao('Limpar todos os filtros', () => this.limparFiltros(), 'acao'));
+
       }
       this.config.onRender?.(this);
       // Campos reutilizados no cabeçalho preservam o foco após a atualização.
@@ -839,8 +1045,16 @@
         });
       });
       this.ouvir(document, 'keydown', eventoAtual => {
-        if (eventoAtual.key === 'Escape' && (this.raiz.contains(eventoAtual.target) || this.menuHeader?.menu.contains(eventoAtual.target))) this.fecharMenus();
+        if (eventoAtual.key === 'Escape' && (this.raiz.contains(eventoAtual.target) || this.menuHeader?.menu.contains(eventoAtual.target))) {
+          const ancora = this.menuHeader?.ancora;
+          this.fecharMenus();
+          ancora?.focus({ preventScroll: true });
+        }
       });
+      this.observadorLargura = new ResizeObserver(() => {
+        if (this.menuHeader) this.reposicionar();
+      });
+      this.observadorLargura.observe(this.raiz);
       this.ouvir(window, 'resize', () => this.reposicionar());
       this.ouvir(window, 'scroll', () => this.reposicionar(), {
         capture: true
@@ -1084,6 +1298,7 @@
       this.requisicao?.abort();
       this.requisicaoBusca?.abort();
       this.eventos.abort();
+      this.observadorLargura?.disconnect();
       this.fecharMenus();
       this.dialogo?.remove();
       montadas.delete(this.raiz);
@@ -1092,6 +1307,13 @@
     }
   }
   // Ações básicas compartilham os ícones e as classes do Trator de assinaturas.
+  FirmaTabela.exibirData = (celula, valor, vazio) => {
+    const dia = diaDaData(valor);
+    celula.replaceChildren(criar('span', 'af-data-dia', dia ? exibirDia(dia) : vazio));
+    if (dia && !diaIso.test(valor)) {
+      celula.append(criar('small', 'af-data-hora', horaLegivel.format(new Date(valor)).replace(':', 'h')));
+    }
+  };
   FirmaTabela.botaoAcao = (tipo, rotulo, executar) => {
     const tipos = {
       visualizar: ['👁', 'Visualizar detalhes', 'btn-ver-linha'],
