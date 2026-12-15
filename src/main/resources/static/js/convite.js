@@ -1,4 +1,7 @@
 const tokenConvite = location.pathname.split("/").filter(Boolean).at(-1);
+const conviteAssineAi = document.body.dataset.conviteAssineai === "true";
+const baseConvite = conviteAssineAi ? "/api/assineai-convites" : "/api/convites";
+
 const mensagemErro = document.getElementById("erro");
 const visualizador = document.getElementById("visualizador");
 const imagemPagina = document.getElementById("imagem-pagina");
@@ -119,7 +122,7 @@ async function mostrarPagina() {
   const paginaSolicitada = paginaAtual;
   const resposta = await verificar(
     await fetch(
-      `/api/convites/${tokenConvite}/paginas/${paginaSolicitada}?resumoDocumento=${dadosConvite.resumoDocumento}`,
+      `${baseConvite}/${tokenConvite}/paginas/${paginaSolicitada}?resumoDocumento=${dadosConvite.resumoDocumento}`,
       {
         cache: "no-store",
       },
@@ -156,7 +159,7 @@ async function mostrarPagina() {
 async function atualizarDocumento() {
   const resposta = await verificar(
     await fetch(
-      `/api/convites/${tokenConvite}/pdf?resumoDocumento=${dadosConvite.resumoDocumento}`,
+      `${baseConvite}/${tokenConvite}/pdf?resumoDocumento=${dadosConvite.resumoDocumento}`,
       { cache: "no-store" },
     ),
   );
@@ -262,7 +265,7 @@ document
         throw new Error("Envie sua selfie.");
       const dados = envioPendente || new FormData();
       if (!envioPendente) {
-        const coleta = await coletarDadosAssinatura(`/api/convites/${tokenConvite}/coleta`);
+        const coleta = await coletarDadosAssinatura(`${baseConvite}/${tokenConvite}/coleta`);
         dados.append("localizacao", JSON.stringify(coleta.localizacao));
         dados.append("ipNavegador", coleta.ipNavegador);
         dados.append("aceite", "true");
@@ -306,7 +309,7 @@ document
         envioPendente = dados;
       }
       const respostaEnvio = await fetch(
-        `/api/convites/${tokenConvite}/assinar`,
+        `${baseConvite}/${tokenConvite}/assinar`,
         {
           method: "POST",
           body: dados,
@@ -401,7 +404,7 @@ function prepararPreenchimento() {
 }
 function tiposSolicitados() {
   const tipos = new Set(dadosConvite.campos.map((campo) => campo.tipo));
-  if (dadosConvite.formaDeAutenticacao?.includes("tela"))
+  if (!conviteAssineAi && dadosConvite.formaDeAutenticacao?.includes("tela"))
     tipos.add("ASSINATURA");
   if (dadosConvite.formaDeAutenticacao?.includes("selfie")) tipos.add("SELFIE");
   return tipos;
@@ -434,7 +437,7 @@ function prepararAutenticacao() {
       enviar.disabled = true;
       try {
         await verificar(
-          await fetch(`/api/convites/${tokenConvite}/codigos/${canal}`, {
+          await fetch(`${baseConvite}/${tokenConvite}/codigos/${canal}`, {
             method: "POST",
           }),
         );
@@ -458,7 +461,7 @@ function prepararAutenticacao() {
       try {
         await verificar(
           await fetch(
-            `/api/convites/${tokenConvite}/codigos/${canal}/verificar`,
+            `${baseConvite}/${tokenConvite}/codigos/${canal}/verificar`,
             {
               method: "POST",
               headers: {
@@ -502,7 +505,7 @@ function prepararDocumentos() {
 async function carregar() {
   const jaEstavaAssinado = !!dadosConvite?.assinado;
   const resposta = await verificar(
-    await fetch(`/api/convites/${tokenConvite}`, {
+    await fetch(`${baseConvite}/${tokenConvite}`, {
       cache: "no-store",
     }),
   );
@@ -516,10 +519,7 @@ async function carregar() {
     documentoDisponivelParaAceite = false;
     return;
   }
-  document.getElementById("marca-empresa").firstChild.textContent =
-    dadosConvite.nomeEmpresa;
-  document.getElementById("rodape-empresa").textContent =
-    dadosConvite.nomeEmpresa;
+  atualizarEmpresaConvite(dadosConvite.nomeEmpresa);
   document.getElementById("saudacao").textContent =
     `${dadosConvite.nomeSignatario}, leia ${dadosConvite.nomeDocumento} antes de assinar.`;
   for (const aviso of document.querySelectorAll("[data-aviso-privacidade]")) {
@@ -544,7 +544,9 @@ async function carregar() {
         : "Atuação declarada: em nome próprio."
     }`;
   document.getElementById("versao-documento").textContent =
-    `SHA-256 da versão apresentada: ${dadosConvite.resumoDocumento}`;
+    conviteAssineAi
+      ? `Identificador SHA-256 da versão: ${dadosConvite.resumoDocumento}`
+      : `SHA-256 da versão apresentada: ${dadosConvite.resumoDocumento}`;
   atualizarLeitura();
   prepararAutenticacao();
   prepararDocumentos();
@@ -560,9 +562,14 @@ async function carregar() {
     dadosConvite.assinado ||
     dadosConvite.finalizado ||
     !!dadosConvite.recusadoEm;
-  if (dadosConvite.recusadoEm)
+  if (dadosConvite.recusadoEm) {
     document.getElementById("saudacao").textContent =
       "Sua recusa foi registrada. Procure a empresa para tratar de uma nova versão.";
+    if (conviteAssineAi) {
+      document.getElementById("documento-para-assinar").hidden = true;
+      return;
+    }
+  }
   document.getElementById("resultado").hidden = !dadosConvite.assinado;
   document.getElementById('baixar-final').hidden = !dadosConvite.assinado;
   document.getElementById('baixar-final').textContent = dadosConvite.finalizado ? 'BAIXAR PDF FINAL' : 'BAIXAR PDF ASSINADO (PARCIAL)';
@@ -573,9 +580,9 @@ async function carregar() {
   await atualizarDocumento();
   documentoDisponivelParaAceite = true;
   atualizarLeitura();
-  if (dadosConvite.finalizado) {
+  if (dadosConvite.finalizado && !conviteAssineAi) {
     await assinaturasDigitais.conferirEndereco(
-      `/api/convites/${tokenConvite}/verificacao`,
+      `${baseConvite}/${tokenConvite}/verificacao`,
       {},
       document.getElementById("verificacao-assinatura"),
     );
@@ -587,7 +594,7 @@ document
     evento.preventDefault();
     try {
       const resposta = await verificar(
-        await fetch(`/api/convites/${tokenConvite}/final`, {
+        await fetch(`${baseConvite}/${tokenConvite}/final`, {
           cache: "no-store",
         }),
       );
@@ -625,8 +632,7 @@ async function atualizarConvite() {
   }
 }
 if (tokenConvite === "convite") {
-  document.getElementById("marca-empresa").firstChild.textContent = "aFIRMA";
-  document.getElementById("rodape-empresa").textContent = "aFIRMA";
+  atualizarEmpresaConvite("aFIRMA");
   document.getElementById("destino-codigo").textContent = "Abra o link completo recebido por e-mail para identificar a empresa e acessar seu documento.";
   document.getElementById("solicitar-codigo").disabled = true;
   document.getElementById("confirmar-codigo").disabled = true;
@@ -646,7 +652,7 @@ window.addEventListener("pageshow", (evento) => {
 
 async function consultarAcesso() {
   const resposta = await verificar(
-    await fetch(`/api/convites/${tokenConvite}/acesso`, { cache: "no-store" }),
+    await fetch(`${baseConvite}/${tokenConvite}/acesso`, { cache: "no-store" }),
   );
   const acesso = await resposta.json();
   atualizarEmpresaConvite(acesso.nomeEmpresa);
@@ -693,7 +699,7 @@ document
     );
     try {
       const respostaEnvioCodigo = await verificar(
-        await fetch(`/api/convites/${tokenConvite}/codigo`, {
+        await fetch(`${baseConvite}/${tokenConvite}/codigo`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: "{}",
@@ -709,7 +715,7 @@ document
       erro(falha.message);
       // Se outra aba enviou o código, recupero o prazo que a API está cobrando.
       try {
-        const respostaAcessoConvite = await verificar(await fetch(`/api/convites/${tokenConvite}/acesso`, { cache: "no-store" }));
+        const respostaAcessoConvite = await verificar(await fetch(`${baseConvite}/${tokenConvite}/acesso`, { cache: "no-store" }));
         sincronizarReenvioCodigo(await respostaAcessoConvite.json());
       } catch {
         envioCodigoDisponivel = false;
@@ -732,7 +738,7 @@ document
       if (!/^[0-9]{8}$/.test(codigo))
         throw new Error("Informe os oito dígitos recebidos por e-mail.");
       await verificar(
-        await fetch(`/api/convites/${tokenConvite}/autenticar`, {
+        await fetch(`${baseConvite}/${tokenConvite}/autenticar`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ codigo }),
@@ -752,7 +758,7 @@ document
   .addEventListener("click", async () => {
     try {
       await verificar(
-        await fetch(`/api/convites/${tokenConvite}/sair`, {
+        await fetch(`${baseConvite}/${tokenConvite}/sair`, {
           method: "POST",
           cache: "no-store",
         }),
@@ -770,7 +776,7 @@ document
     botao.disabled = true;
     try {
       await verificar(
-        await fetch(`/api/convites/${tokenConvite}/recusar`, {
+        await fetch(`${baseConvite}/${tokenConvite}/recusar`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -793,7 +799,7 @@ async function acompanharConviteAssinado() {
       || consultandoAndamento || carregandoDocumento || carregandoPagina || enviandoAssinatura) return;
   consultandoAndamento = true;
   try {
-    const resposta = await verificar(await fetch(`/api/convites/${tokenConvite}`, { cache: 'no-store' }));
+    const resposta = await verificar(await fetch(`${baseConvite}/${tokenConvite}`, { cache: 'no-store' }));
     const estado = await resposta.json();
     if (estado.resumoDocumento !== dadosConvite.resumoDocumento || estado.finalizado !== dadosConvite.finalizado)
       await atualizarConvite();
@@ -809,7 +815,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) acom
 
 // O nome vem do envelope deste convite, inclusive antes de confirmar o e-mail.
 function atualizarEmpresaConvite(nomeEmpresa) {
-  document.getElementById("marca-empresa").firstChild.textContent = nomeEmpresa;
+  const marcaEmpresa = document.getElementById("marca-empresa");
+  if (marcaEmpresa) marcaEmpresa.firstChild.textContent = nomeEmpresa;
   document.getElementById("rodape-empresa").textContent = nomeEmpresa;
 }
 
@@ -836,7 +843,8 @@ observadorEtapasConvite.observe(document.getElementById("documentos-convite").cl
 function atualizarPaginaDocumentoAssinado(documentoJaAssinado) {
   document.body.classList.toggle("documento-assinado", documentoJaAssinado);
   document.title = documentoJaAssinado ? "Documento assinado com sucesso" : "Convite para assinar";
-  document.querySelector(".topo-selo").textContent = documentoJaAssinado ? "DOCUMENTO ASSINADO" : "CONVITE PARA ASSINAR";
+  const selo = document.querySelector(".topo-selo");
+  if (selo) selo.textContent = documentoJaAssinado ? "DOCUMENTO ASSINADO" : "CONVITE PARA ASSINAR";
   document.querySelector(".passos-convite").hidden = documentoJaAssinado;
   document.getElementById("resultado").hidden = !documentoJaAssinado;
   document.getElementById("encerrar-sessao").hidden = documentoJaAssinado;
