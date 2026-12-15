@@ -184,7 +184,7 @@
           selecao.className = 'trator-selecao';
           selecao.hidden = true;
           selecao.setAttribute('aria-live', 'polite');
-          destino.insertBefore(selecao, destino.querySelector('.titulo-trator'));
+          destino.insertBefore(selecao, destino.querySelector(':scope > .titulo-trator'));
         }
       },
       onRender: instancia => {
@@ -199,12 +199,18 @@
       }
     });
   }
-  function configurarLargura(conteudoPrincipal, botao, storageId) {
+  function configurarLargura(conteudoPrincipal, botao, storageId, rotuloFixo) {
     const modos = [['total', 'TELA INTEIRA'], ['largo', '80% DA TELA'], ['centro', 'CENTRO']];
     const aplicar = modo => {
       const escolhido = modos.find(item => item[0] === modo) || modos[0];
       conteudoPrincipal.dataset.largura = escolhido[0];
-      botao.textContent = '▤ ' + escolhido[1];
+      if (rotuloFixo) {
+        const descricao = `Alternar largura de ${rotuloFixo}. Largura atual: ${escolhido[1].toLocaleLowerCase('pt-BR')}`;
+        botao.setAttribute('aria-label', descricao);
+        botao.title = descricao;
+      } else {
+        botao.textContent = '▤ ' + escolhido[1];
+      }
       try {
         localStorage.setItem(storageId, escolhido[0]);
       } catch {}

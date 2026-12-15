@@ -7,5 +7,7 @@ if (( count > limit )); then
   echo "Commit com $count linhas revisáveis; teto $limit. Divida por responsabilidade." >&2
   exit 1
 fi
+python3 "$(dirname "$0")/../tabelas-guard.py"
+python3 "$(dirname "$0")/../telas-guard.py"
 old="$(git config --worktree --get afirma.originalHooksPath || true)"
 if [[ -n "$old" && -x "$old/pre-commit" ]]; then "$old/pre-commit" "$@"; fi

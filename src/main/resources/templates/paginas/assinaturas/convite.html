@@ -24,18 +24,23 @@
     <script defer="" src="/js/convite.js" th:src="@{/js/convite.js}"></script>
     <script
       defer=""
+      th:unless="${conviteAssineAi}"
       src="/js/politica-assinatura.js"
       th:src="@{/js/politica-assinatura.js}"
     ></script>
     <script
       defer=""
+      th:unless="${conviteAssineAi}"
       src="/js/conferencia-assinatura.js"
       th:src="@{/js/conferencia-assinatura.js}"
     ></script>
   <link href="/css/convite.css" rel="stylesheet" />
   </head>
-  <body class="pagina-convite">
-    <header class="topo">
+  <body class="pagina-convite" th:attr="data-convite-assineai=${conviteAssineAi == true}">
+    <header class="topo topo-marca" th:if="${conviteAssineAi}">
+      <a class="marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span class="marca-ponto">.</span></a>
+    </header>
+    <header class="topo" th:unless="${conviteAssineAi}">
       <span class="marca" id="marca-empresa"
         >Consultando empresa<span class="marca-ponto">.</span></span
       ><span class="topo-selo">CONVITE PARA ASSINAR</span>
@@ -73,7 +78,7 @@
         <details>
           <summary>Como tratamos seus dados</summary>
           <p data-aviso-privacidade=""></p>
-          <p>A localização do navegador e o IP são obrigatórios e serão registrados no PDF. Ao confirmar a assinatura, autorize o acesso à localização.</p>
+          <p th:unless="${conviteAssineAi}">A localização do navegador e o IP são obrigatórios e serão registrados no PDF. Ao confirmar a assinatura, autorize o acesso à localização.</p>
         </details>
       </section>
       <div hidden="True" id="conteudo-autenticado">
@@ -83,9 +88,7 @@
             <span class="sobretitulo">TUDO CERTO</span>
             <h2>SEU DOCUMENTO FOI ASSINADO COM SUCESSO.</h2>
             <p id="documento-assinado-nome"></p>
-            <p id="estado-final">
-              A empresa finalizará documento com certificado digital.
-            </p>
+            <p id="estado-final" th:text="${conviteAssineAi} ? '' : 'A empresa finalizará documento com certificado digital.'"></p>
           </div>
           <a class="botao-baixar" hidden="" href="#" id="baixar-final"
             >BAIXAR PDF FINAL ↗</a

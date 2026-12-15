@@ -12,7 +12,6 @@
   <script src="/js/tabela-core.js" defer></script>
   <script src="/js/trator-firma.js" defer></script>
   <script src="/js/trator-global.js" defer></script>
-  <script src="/js/sair-passkey.js" defer></script>
 </head>
 <body class="sistema-trator">
   <header class="topo topo-marca">
@@ -29,14 +28,13 @@
       <template id="comandos-global">
         <nav class="trator-firma" aria-label="Módulos do Trator">
           <a class="trator-aba" href="/afirma/trator" aria-current="page">GLOBAL</a>
+          <a class="trator-aba" href="/assineai/trator">AssineAi</a>
         </nav>
       </template>
       <template id="rodape-global">
         <h1 class="titulo-trator">TRATOR <em>GLOBAL.</em></h1>
-        <button id="sair-passkey" class="botao-carteira" type="button">Sair</button>
         <button id="alternar-largura" type="button" class="acao">▤ TELA INTEIRA</button>
       </template>
-      <p id="situacao-saida" role="status" hidden></p>
     </th:block>
   </main>
 </body>

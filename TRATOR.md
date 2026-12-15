@@ -8,7 +8,7 @@ Na página inicial, abra **ENTRAR** e autentique com a passkey cadastrada. A rot
 
 1. Use os menus dos cabeçalhos para filtrar, ordenar e salvar filtros. Use **Colunas** para escolher o que aparece ou restaurar a configuração.
 2. Selecione registros pelos checkboxes e confira a contagem no rodapé. Use **ÁREA** e **Sementes** para navegar e alterar a quantidade de linhas por página.
-3. Use o controle de largura para alternar entre tela inteira, 80% e conteúdo centralizado. Use **Sair** para encerrar a sessão.
+3. Use o controle de largura para alternar entre tela inteira, 80% e conteúdo centralizado.
 
 ## Como montar
 

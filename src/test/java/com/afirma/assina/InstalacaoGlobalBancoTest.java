@@ -27,11 +27,16 @@ class InstalacaoGlobalBancoTest {
     void persisteERevogaPasskeyDentroDoUsuario() {
         var origem = new DriverManagerDataSource(System.getenv("AFIRMA_GLOBAL_TEST_URL"),
                 "postgres", "senha-isolada-testes");
-        var estrutura = new ResourceDatabasePopulator(new ClassPathResource("db/estrutura-global.sql"));
+        var estrutura = new ResourceDatabasePopulator(new ClassPathResource("db/estrutura-global.sql"),
+                new ClassPathResource("db/estrutura-assineai.sql"));
         estrutura.setSeparator("@@");
         estrutura.execute(origem);
         estrutura.execute(origem);
         var banco = new JdbcTemplate(origem);
+        banco.queryForObject("SELECT count(*) FROM \"AssineAi\"", Long.class);
+        banco.queryForObject("SELECT count(*) FROM \"AssineAiDocumentos\"", Long.class);
+        banco.queryForObject("SELECT count(*) FROM \"AssineAiSignatarios\"", Long.class);
+        banco.queryForObject("SELECT count(*) FROM \"AssineAiHistoricos\"", Long.class);
         int usuario = banco.queryForObject("""
             INSERT INTO "GLOBAL" ("GlobalNomeUsuario", "GlobalSobrenomeUsuario", "GlobalEmailUsuario")
             VALUES ('Ana', 'Teste', 'regressao-global@example.test') RETURNING "GlobalId"

@@ -1,5 +1,6 @@
 (() => {
   const requisitar = window.fetch.bind(window);
+  const mostrarSaida = !document.currentScript?.hasAttribute('data-sem-sair');
   let expiraEm = 0;
   let temporizador;
   let confirmacao;
@@ -47,17 +48,19 @@
   }
   if (location.pathname !== '/') {
     document.addEventListener('DOMContentLoaded', () => {
-      const comandos = document.querySelector('.lista-toolbar .toolbar-grupo');
-      const navegacao = document.querySelector('main > .trator-firma');
-      const sair = document.createElement('button');
-      sair.type = 'button';
-      sair.className = comandos ? 'acao' : navegacao ? 'trator-aba' : 'botao-carteira';
-      sair.id = 'sair-passkey';
-      sair.textContent = 'Sair';
-      sair.onclick = desconectar;
-      const destino = comandos || navegacao || document.querySelector('[data-acoes-sessao]');
-      if (destino) destino.append(sair);
-      else (document.querySelector('header, main') || document.body).prepend(sair);
+      if (mostrarSaida) {
+        const comandos = document.querySelector('.lista-toolbar .toolbar-grupo');
+        const navegacao = document.querySelector('main > .trator-firma');
+        const sair = document.createElement('button');
+        sair.type = 'button';
+        sair.className = comandos ? 'acao' : navegacao ? 'trator-aba' : 'botao-carteira';
+        sair.id = 'sair-passkey';
+        sair.textContent = 'Sair';
+        sair.onclick = desconectar;
+        const destino = comandos || navegacao || document.querySelector('[data-acoes-sessao]');
+        if (destino) destino.append(sair);
+        else (document.querySelector('header, main') || document.body).prepend(sair);
+      }
       confirmarSessao().catch(() => {});
     }, { once: true });
     window.addEventListener('pageshow', evento => { if (evento.persisted) confirmarSessao().catch(() => {}); });

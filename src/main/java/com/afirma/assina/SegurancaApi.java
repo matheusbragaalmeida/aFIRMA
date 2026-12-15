@@ -74,12 +74,16 @@ public class SegurancaApi {
             "/assinatura/documentos",
             "/preparar-assinaturas",
             "/convite/**",
+            "/assineai/convite",
+            "/assineai/convite/**",
+            "/assineai/assinaturas/**",
             "/web-panels/**",
             "/empresa",
             "/passkey/cadastro",
             "/entrar",
             "/instalacao",
             "/api/passkey/sessao",
+            "/api/preparacao-assineai/recursos",
             "/firma",
             "/firma-chat/trator",
             "/chat",
@@ -100,6 +104,12 @@ public class SegurancaApi {
               "/api/passkey/cadastro/convite").permitAll()
           .requestMatchers(HttpMethod.POST, "/api/instalacao", "/api/instalacao/estado", "/api/instalacao/reiniciar",
                   "/api/instalacao/passkey", "/api/instalacao/passkey/opcoes", "/api/instalacao/chatwoot", "/api/instalacao/chatwoot/reiniciar", "/api/instalacao/whatsapp", "/api/instalacao/sms").permitAll()
+          .requestMatchers(HttpMethod.POST, "/api/preparacao-assineai/paginas", "/api/preparacao-assineai/previsualizar", "/api/preparacao-assineai/convites")
+          .permitAll()
+          .requestMatchers(HttpMethod.GET, "/api/assineai-convites/**").permitAll()
+          .requestMatchers(HttpMethod.POST, "/api/assineai-convites/**").permitAll()
+          .requestMatchers(HttpMethod.PATCH, "/assineai/assinaturas/*").permitAll()
+          .requestMatchers(HttpMethod.DELETE, "/assineai/assinaturas/*").permitAll()
           .requestMatchers("/api/convites/**")
           .permitAll()
           .requestMatchers(HttpMethod.GET, "/api/assinaturas/politica")
