@@ -1,3 +1,5 @@
+const preparacaoAssineAi = document.body.dataset.preparacaoAssineai === "true";
+const apiPreparacao = preparacaoAssineAi ? "/api/preparacao-assineai" : "/api/assineai";
 const empresa = document.getElementById("empresa");
 const cnpjEmpresa = document.getElementById("empresa-cnpj");
 cnpjEmpresa.addEventListener("input", () => {
@@ -45,7 +47,7 @@ const signatarios = [
 let paginaAtual = 1;
 let totalPaginas = 0;
 let enderecoImagem = null;
-let identificadorEnvelope = new URLSearchParams(location.search).get(
+let identificadorEnvelope = preparacaoAssineAi ? null : new URLSearchParams(location.search).get(
   "envelope",
 );
 
@@ -77,7 +79,7 @@ const rotulosMetodos = {
 };
 async function verificarCanais() {
   const resposta = await verificarResposta(
-    await fetch("/api/assineai/recursos", {
+    await fetch(`${apiPreparacao}/recursos`, {
 
       cache: "no-store",
     }),
@@ -111,7 +113,7 @@ async function verificarCanais() {
   const nomeCadastrado = empresa.value.trim();
   const dadosEmpresaCompletos = !!nomeCadastrado
     && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('empresa-email').value.trim());
-  const faltaCertificado = !recursos.certificadoEmpresaDisponivel;
+  const faltaCertificado = !preparacaoAssineAi && !recursos.certificadoEmpresaDisponivel;
   cadastroCertificado.hidden = !faltaCertificado;
   for (const campo of [arquivoCertificado, senhaCertificado]) {
     campo.required = faltaCertificado;
@@ -130,7 +132,7 @@ async function verificarCanais() {
   }
   atualizarNavegacaoWizard();
   atualizarSignatarios();
-  if (empresaCarregada && identificadorEnvelope) await atualizarEstado();
+  if (!preparacaoAssineAi && empresaCarregada && identificadorEnvelope) await atualizarEstado();
 }
 
 document.getElementById('completar-empresa').addEventListener('submit', async evento => {
@@ -238,6 +240,7 @@ const modeloObservador = document.getElementById("modelo-observador");
 
 function montarObservadores(signatario) {
   const secaoObservadores = modeloObservadoresSignatario.content.firstElementChild.cloneNode(true);
+  secaoObservadores.hidden = preparacaoAssineAi;
   const tituloObservadores = secaoObservadores.querySelector("h2");
   tituloObservadores.id = `${signatario.id}-titulo-observadores`;
   secaoObservadores.setAttribute("aria-labelledby", tituloObservadores.id);
@@ -297,7 +300,7 @@ function validarDadosPessoais() {
   }
 }
 function validarPreparacao() {
-  if (!recursos.certificadoEmpresaDisponivel) throw new Error("Vincule um certificado digital à empresa antes de continuar.");
+  if (!preparacaoAssineAi && !recursos.certificadoEmpresaDisponivel) throw new Error("Vincule um certificado digital à empresa antes de continuar.");
   if (!empresaCarregada) throw new Error("Complete os dados da empresa antes de continuar.");
   validarDadosPessoais();
   if (!empresa.value.trim()) throw new Error("Informe o nome da empresa.");
@@ -473,7 +476,7 @@ async function avancarParaCampos(documento = documentoAtual || documentos[0]) {
       const dados = new FormData();
       dados.append("pdf", item.arquivo);
       try {
-        const resposta = await verificarResposta(await fetch("/api/assineai/paginas", {
+        const resposta = await verificarResposta(await fetch(`${apiPreparacao}/paginas`, {
           method: "POST",  body: dados, cache: "no-store",
         }));
         const { paginas } = await resposta.json();
@@ -546,7 +549,7 @@ function atualizarResumo() {
 }
 function atualizarSignatarios() {
   listaSignatarios.replaceChildren();
-  document.getElementById('adicionar-eu').disabled = empresaParticipante;
+  document.getElementById('adicionar-eu').disabled = preparacaoAssineAi || empresaParticipante;
   if (empresaParticipante) {
     const cadastro = recursos.empresa;
     const cartao = document.createElement('section'); cartao.className = 'cartao-signatario cartao-novo-assinante';
@@ -778,7 +781,7 @@ async function mostrarPagina(pagina) {
   dados.append("pdf", documentoAtual.arquivo);
   dados.append("pagina", String(pagina));
   const resposta = await verificarResposta(
-    await fetch("/api/assineai/previsualizar", {
+    await fetch(`${apiPreparacao}/previsualizar`, {
       method: "POST",
 
       body: dados,
@@ -1156,9 +1159,14 @@ document
             { type: "application/json" },
           ),
         );
+        if (preparacaoAssineAi) {
+          const chaves = signatarios.map(() => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+            .replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", ""));
+          dados.append("chaves", new Blob([JSON.stringify(chaves)], { type: "application/json" }));
+        }
         formularioCriacaoPendente = dados;
       }
-      const resposta = await fetch("/api/envelopes/lote", {
+      const resposta = await fetch(preparacaoAssineAi ? `${apiPreparacao}/convites` : "/api/envelopes/lote", {
         method: "POST",
 
         body: formularioCriacaoPendente,
@@ -1175,8 +1183,9 @@ document
       convitesGerados = criado.convites;
       criacaoConcluida = true;
       atualizarNavegacaoWizard();
-      history.replaceState(null, "", `?envelope=${identificadorEnvelope}`);
       mostrarConvites(criado.convites);
+      if (preparacaoAssineAi) return;
+      history.replaceState(null, "", `?envelope=${identificadorEnvelope}`);
       await atualizarEstado();
       if (signatarios.some((pessoa) => pessoa.formaDeNotificacao.length)) {
         document.getElementById("enviar-notificacoes").hidden = false;
@@ -1201,7 +1210,8 @@ function mostrarConvites(convites) {
     const nome = document.createElement("strong");
     nome.textContent = `${convite.nome}${convite.email ? ` · ${convite.email}` : ""}`;
     const link = document.createElement("a");
-    link.href = `${location.origin}/convite/${convite.token}`;
+    const caminho = preparacaoAssineAi ? "/assineai/convite/" : "/convite/";
+    link.href = `${location.origin}${caminho}${convite.token}`;
     link.textContent = link.href;
     link.rel = "noreferrer";
     const copiar = document.createElement("button");

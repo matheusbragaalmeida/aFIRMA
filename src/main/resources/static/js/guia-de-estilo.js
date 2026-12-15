@@ -43,3 +43,22 @@ avancar.addEventListener('click', () => {
     mostrarEtapa(etapa + 1);
   }
 });
+
+
+FirmaTrator.montar({
+  elemento: '#exemplo-trator-colunas',
+  rotulo: 'Exemplo de colunas e filtros',
+  colunas: [
+    { id: 'documento', nome: 'Documento' },
+    { id: 'situacao', nome: 'Situação' },
+    { id: 'responsavel', nome: 'Responsável', visivel: false }
+  ],
+  dados: [
+    { id: '1', documento: 'Contrato de parceria', situacao: 'Aguardando assinatura', responsavel: 'Ana' },
+    { id: '2', documento: 'Termo de entrega', situacao: 'Concluído', responsavel: 'João' }
+  ],
+  recursos: {
+    acoes: false, buscaIA: false, edicao: false, filtrosSalvos: false,
+    paginacao: false, persistencia: false, selecao: false
+  }
+});

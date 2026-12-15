@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head><script src="/js/acesso-compartilhado.js"></script>
+<head><script src="/js/acesso-compartilhado.js" data-sem-sair></script>
 <link href="/css/mensagens-firma.css" rel="stylesheet"/>
 <script defer="" src="/js/mensagens-firma.js"></script>
 <meta charset="utf-8"/>
@@ -13,15 +13,15 @@
 <script defer="" src="/js/dados-pessoais-signatario.js"></script>
 <script defer="" src="/js/coleta-dados-assinatura.js"></script>
 <script defer="" src="/js/preparar-assinaturas.js" th:src="@{/js/preparar-assinaturas.js}"></script>
-<script defer="" src="/js/politica-assinatura.js" th:src="@{/js/politica-assinatura.js}"></script>
+<script defer="" th:unless="${preparacaoAssineAi}" src="/js/politica-assinatura.js" th:src="@{/js/politica-assinatura.js}"></script>
 <script defer="" src="/js/conferencia-assinatura.js" th:src="@{/js/conferencia-assinatura.js}"></script>
 </head>
-<body>
+<body th:attr="data-preparacao-assineai=${preparacaoAssineAi == true}">
 <header class="topo topo-marca">
 <a class="marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span class="marca-ponto">.</span></a>
 </header>
 <main class="preparacao-assinaturas">
-<div class="cabecalho-preparacao" data-acoes-sessao>
+<div class="cabecalho-preparacao">
 <h1>Criar assinatura</h1>
 </div>
 <p hidden="" id="disponibilidade-canais"></p>
@@ -114,7 +114,7 @@ Permitir certificado vencido
 <section aria-label="Passo 3: Campos" class="area-trabalho" hidden id="step-3-campos">
 <div class="cabecalho-area cabecalho-campos">
 <h2>Posicionar campos</h2>
-<a href="/assineai/pagina-assinatura" rel="noopener" target="_blank">Personalizar página com dados da assinatura ↗</a>
+<a href="/assineai/pagina-assinatura" rel="noopener" target="_blank" th:unless="${preparacaoAssineAi}">Personalizar página com dados da assinatura ↗</a>
 </div>
 <div class="etapa">
 <div class="campo">
@@ -129,7 +129,7 @@ Permitir certificado vencido
 <label for="tipo-campo">CAMPO</label><select class="seletor-posicionamento" id="tipo-campo">
 <option value="ASSINATURA">Assinatura</option>
 <option value="RUBRICA">Rubrica</option>
-<option value="SELFIE">Selfie</option>
+<option value="SELFIE" th:unless="${preparacaoAssineAi}">Selfie</option>
 </select>
 </div>
 </div>
@@ -162,6 +162,7 @@ Permitir certificado vencido
 <button class="botao-primario botao" id="criar-envelope" type="button">
             GERAR CONVITES ↗
           </button>
+
 </div>
 
 <section class="etapa" hidden="" id="resultado-convites">
@@ -173,7 +174,7 @@ Permitir certificado vencido
           </button>
 <div class="lista-convites" id="lista-convites"></div>
 <div style="margin-top: 20px">
-<a class="botao-carteira" href="/afirma/trator">VER ASSINATURAS</a>
+<a class="botao-carteira" href="/assineai/trator">VER ASSINATURAS</a>
 </div>
 </section>
 </section>

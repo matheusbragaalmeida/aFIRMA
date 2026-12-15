@@ -71,11 +71,19 @@ public class ValidadorPedidoAssinatura {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Limite de PDF inválido");
 		}
 
+		return lerPdf(pdf, limite + margem);
+	}
+
+	byte[] validarPdfParaPreparacao(MultipartFile pdf) {
+		return lerPdf(pdf, TETO_PDF_BYTES);
+	}
+
+	private byte[] lerPdf(MultipartFile pdf, long limite) {
 		if (pdf == null || pdf.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PDF é obrigatório");
 		}
 		verificarMimePdf(pdf.getContentType());
-		byte[] dadosPdf = lerComLimite(pdf, limite + margem);
+		byte[] dadosPdf = lerComLimite(pdf, limite);
 		if (!temCabecalhoPdf(dadosPdf)) {
 			throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Conteúdo não é PDF");
 		}
