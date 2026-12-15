@@ -20,7 +20,7 @@
     </div>
     <form id="instalacao-form">
       <section class="area-trabalho" aria-labelledby="titulo-cadastro" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-cadastro">Primeiro administrador</h2></div>
+        <div class="cabecalho-area"><h2 id="titulo-cadastro">Dados pessoais</h2></div>
         <div class="etapa">
           <fieldset class="campos instalacao-campos" id="cadastro" disabled>
             <div class="campo">
@@ -39,11 +39,11 @@
         </div>
       </section>
 
-      <section class="area-trabalho" aria-labelledby="titulo-android" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-android">Vincular o Android</h2></div>
+      <section class="area-trabalho" aria-labelledby="titulo-sms" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-sms">Configurar SMS</h2></div>
         <div class="etapa">
           <fieldset class="campos instalacao-campos" id="android" disabled>
-            <p class="campo-largo" th:if="${#strings.isEmpty(smsAndroid)}">O endereço do SMS ainda não foi configurado neste ambiente. Você pode pular o SMS e conectar o WhatsApp abaixo.</p>
+            <p class="campo-largo" th:if="${#strings.isEmpty(smsAndroid)}">O endereço do SMS ainda não foi configurado neste ambiente. Você pode pular o SMS e continuar para o WhatsApp.</p>
             <ol class="campo-largo instalacao-instrucoes" th:unless="${#strings.isEmpty(smsAndroid)}">
               <li>Conecte o Android ao Wi-Fi da mesma rede deste computador.</li>
               <li>No celular, <a href="https://github.com/capcom6/android-sms-gateway/releases/latest/download/app-release.apk">baixe o SMS Gateway para Android (APK oficial)</a>.</li>
@@ -91,8 +91,15 @@
             <div class="campo-largo">
               <button class="botao-carteira" id="instalacao-pular-android" type="button">Pular SMS</button>
             </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="area-trabalho" aria-labelledby="titulo-whatsapp" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-whatsapp">Conectar WhatsApp</h2></div>
+        <div class="etapa">
+          <fieldset class="campos instalacao-campos" id="whatsapp" disabled>
             <div class="campo-largo instalacao-whatsapp">
-              <h3>Conectar WhatsApp</h3>
               <p>No WhatsApp, abra <strong>Aparelhos conectados</strong> e escolha <strong>Conectar um aparelho</strong>.</p>
               <img id="instalacao-whatsapp-qr" alt="QR code para conectar o WhatsApp" hidden>
               <p id="instalacao-whatsapp-estado" class="instalacao-estado" role="status"></p>
@@ -196,18 +203,22 @@
       <nav class="modulos-wizard" aria-label="Etapas da instalação">
         <div class="modulo-wizard ativo" aria-current="step">
           <span class="modulo-icone" aria-hidden="true">1</span>
-          <span class="modulo-texto"><strong>ADMINISTRADOR</strong></span>
+          <span class="modulo-texto"><strong>PESSOAL</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">2</span>
-          <span class="modulo-texto"><strong>ANDROID</strong></span>
+          <span class="modulo-texto"><strong>SMS</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">3</span>
-          <span class="modulo-texto"><strong>SENHA</strong></span>
+          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">4</span>
+          <span class="modulo-texto"><strong>SENHA</strong></span>
+        </div>
+        <div class="modulo-wizard inativo">
+          <span class="modulo-icone" aria-hidden="true">5</span>
           <span class="modulo-texto"><strong>PASSKEY</strong></span>
         </div>
       </nav>

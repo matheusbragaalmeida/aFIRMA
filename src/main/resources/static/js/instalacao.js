@@ -7,6 +7,7 @@
   const entrar = document.getElementById('instalacao-entrar');
   const cadastro = document.getElementById('cadastro');
   const android = document.getElementById('android');
+  const whatsapp = document.getElementById('whatsapp');
   const senhas = document.getElementById('senhas');
   const avancar = document.getElementById('instalacao-avancar');
   const voltar = document.getElementById('instalacao-voltar');
@@ -17,7 +18,12 @@
   const botaoPasskey = document.getElementById('instalacao-cadastrar-passkey');
   let servicosProntos = false;
   let concluida = false;
-  let etapaAtual = 0;
+  const passoCadastro = 0;
+  const passoSms = 1;
+  const passoWhatsapp = 2;
+  const passoSenhas = 3;
+  const passoPasskey = 4;
+  let etapaAtual = passoCadastro;
   let pularAndroid = false;
   const pular = document.getElementById('instalacao-pular-android');
   const usuarioSms = document.getElementById('usuarioSms');
@@ -29,10 +35,14 @@
   const testarSms = document.getElementById('instalacao-testar-sms');
   const estadoTesteSms = document.getElementById('instalacao-sms-teste-estado');
   let alteracaoSms = 0;
+  let smsJaVinculado = false;
 
   if (testarSms) {
     for (const campo of [usuarioSms, senhaSms]) {
       campo.addEventListener('input', () => {
+        pularAndroid = false;
+        usuarioSms.required = true;
+        senhaSms.required = !smsJaVinculado || campo === usuarioSms;
         alteracaoSms++;
         estadoTesteSms.textContent = '';
       });
@@ -265,29 +275,29 @@
     whatsappConectado = false;
     whatsappEstado.textContent = 'WhatsApp não configurado.';
     solicitarWhatsapp('PULAR').catch(() => {});
+    mostrarPasso(passoSenhas);
   });
 
-  const paineis = [cadastro.closest('section'), android.closest('section'), senhas.closest('section'), painelPasskey];
+  const paineis = [cadastro.closest('section'), android.closest('section'), whatsapp.closest('section'), senhas.closest('section'), painelPasskey];
 
   function mostrarPasso(passo, navegar = true) {
-    if (etapaAtual === 1 && passo !== 1) {
-      pararConsultaWhatsapp();
-      ocultarSenha(olhoSms);
-    }
+    if (etapaAtual === passoWhatsapp && passo !== passoWhatsapp) pararConsultaWhatsapp();
+    if (etapaAtual === passoSms && passo !== passoSms) ocultarSenha(olhoSms);
     etapaAtual = passo;
-    abrirVinculo.hidden = passo !== 2 || !chatwootBloqueado;
+    abrirVinculo.hidden = passo !== passoSenhas || !chatwootBloqueado;
     abrirReinicioChatwoot.hidden = abrirVinculo.hidden || abrirReinicioChatwoot.dataset.disponivel !== 'true';
     if (abrirVinculo.hidden) fecharVinculo();
-    cadastro.disabled = passo !== 0;
-    android.disabled = passo !== 1;
-    senhas.disabled = passo !== 2;
+    cadastro.disabled = passo !== passoCadastro;
+    android.disabled = passo !== passoSms;
+    whatsapp.disabled = passo !== passoWhatsapp;
+    senhas.disabled = passo !== passoSenhas;
     const painel = paineis[passo];
     painel.hidden = false;
     painel.querySelector('.etapa').append(status, entrar, reiniciar);
-    avancar.hidden = passo === 3;
-    botaoPasskey.hidden = passo !== 3;
-    voltar.disabled = passo === 0;
-    avancar.textContent = concluida ? 'ABRIR TRATOR →' : passo < 2 ? 'AVANÇAR →' : 'CONFIGURAR CONTAS →';
+    avancar.hidden = passo === passoPasskey;
+    botaoPasskey.hidden = passo !== passoPasskey;
+    voltar.disabled = passo === passoCadastro;
+    avancar.textContent = concluida ? 'ABRIR TRATOR →' : passo < passoSenhas ? 'AVANÇAR →' : 'CONFIGURAR CONTAS →';
     passos.forEach((modulo, indice) => {
       modulo.classList.toggle('ativo', indice === passo);
       modulo.classList.toggle('inativo', indice !== passo);
@@ -307,11 +317,13 @@
   pular.addEventListener('click', () => {
     pularAndroid = true;
     if (senhaSms) {
+      ocultarSenha(olhoSms);
+      usuarioSms.required = senhaSms.required = false;
       senhaSms.value = '';
       alteracaoSms++;
       estadoTesteSms.textContent = '';
     }
-    mostrarPasso(2);
+    mostrarPasso(passoWhatsapp);
   });
 
   voltar.addEventListener('click', () => {
@@ -335,15 +347,19 @@
     resultado.hidden = !cadastroGravado;
     resultado.open = cadastroGravado && !dados.servicosProntos;
     const sms = dados.etapas.find(etapa => etapa.servico === 'sms');
-    if (sms?.estado === 'DISPENSADO' || !enderecoSms) pularAndroid = true;
-    if (sms?.estado === 'PRONTO' && usuarioSms) {
+    if (sms?.estado === 'DISPENSADO' || !enderecoSms) {
+      pularAndroid = true;
+      if (usuarioSms) usuarioSms.required = senhaSms.required = false;
+    }
+    smsJaVinculado = sms?.estado === 'PRONTO';
+    if (smsJaVinculado && usuarioSms) {
       usuarioSms.value = sms.identificador || '';
       senhaSms.value = '';
       senhaSms.required = false;
     }
     const smsBloqueado = sms?.estado === 'BLOQUEADO' && enderecoSms;
-    const retomada = smsBloqueado ? 1 : 2;
-    mostrarPasso(abertura ? 0 : servicosProntos ? 3 : retomada, !abertura);
+    const retomada = smsBloqueado ? passoSms : passoSenhas;
+    mostrarPasso(abertura ? passoCadastro : servicosProntos ? passoPasskey : retomada, !abertura);
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
         const campo = formulario.elements[nome];
@@ -392,7 +408,7 @@
       });
       entrar.hidden = resposta.status !== 401;
       if (!entrar.hidden) {
-        mostrarPasso(0, false);
+        mostrarPasso(passoCadastro, false);
         navegacao.hidden = true;
         reiniciar.hidden = true;
         status.textContent = 'Entre como administrador para continuar a instalação.';
@@ -403,7 +419,7 @@
       voltar.disabled = voltarDesativado;
       apresentar(retorno, abertura);
     } catch (erro) {
-      if (abertura) mostrarPasso(0, false);
+      if (abertura) mostrarPasso(passoCadastro, false);
       voltar.disabled = voltarDesativado;
       status.textContent = erro.message;
       if (!abertura && !concluida) reiniciar.hidden = reiniciar.dataset.disponivel !== 'true';
@@ -470,23 +486,22 @@
     } catch (erro) {
       status.textContent = erro.message;
       reiniciar.disabled = avancar.disabled = false;
-      voltar.disabled = etapaAtual === 0;
+      voltar.disabled = etapaAtual === passoCadastro;
     }
   });
 
   executar('/estado', {}, true);
   formulario.addEventListener('submit', evento => {
     evento.preventDefault();
-    if (etapaAtual === 0 && concluida) {
+    if (etapaAtual === passoCadastro && concluida) {
       location.replace('/afirma/trator');
       return;
     }
-    if (etapaAtual === 0 && servicosProntos) {
-      mostrarPasso(3);
+    if (etapaAtual === passoCadastro && servicosProntos) {
+      mostrarPasso(passoPasskey);
       return;
     }
-    if (etapaAtual < 2) {
-      if (etapaAtual === 1) pularAndroid = !enderecoSms;
+    if (etapaAtual < passoSenhas) {
       mostrarPasso(etapaAtual + 1);
       return;
     }
