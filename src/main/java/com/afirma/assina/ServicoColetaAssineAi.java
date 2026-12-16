@@ -28,14 +28,18 @@ class ServicoColetaAssineAi {
     private final ServicoCamposPdf pdfs;
     private final HistoricoAssineAi historico;
     private final ObjectMapper json;
+    private final CofreCertificadoEmpresa cofre;
+    private final ServicoAssinaturaPdf assinador;
 
     ServicoColetaAssineAi(JdbcTemplate banco, ArmazenamentoMinio arquivos, ServicoCamposPdf pdfs,
-            HistoricoAssineAi historico, ObjectMapper json) {
+            HistoricoAssineAi historico, ObjectMapper json, CofreCertificadoEmpresa cofre, ServicoAssinaturaPdf assinador) {
         this.banco = banco;
         this.arquivos = arquivos;
         this.pdfs = pdfs;
         this.historico = historico;
         this.json = json;
+        this.cofre = cofre;
+        this.assinador = assinador;
     }
 
     @Transactional
@@ -54,14 +58,15 @@ class ServicoColetaAssineAi {
         if (!aceitou) throw erro("Confirme que leu e aceita assinar os documentos.");
         if (!token.matches("[A-Za-z0-9_-]{43}")) throw indisponivel();
         var acesso = banco.query("""
-            SELECT a."AssineAiId", s."SignatarioId", s."SignatarioAssinadoEm" IS NOT NULL
+            SELECT a."AssineAiId", s."SignatarioId", s."SignatarioAssinadoEm" IS NOT NULL, g."GlobalId"
             FROM "AssineAiSignatarios" s JOIN "AssineAi" a USING ("AssineAiId")
+            LEFT JOIN "GLOBAL" g ON a."AssineAiCriador" = 'firma:' || g."GlobalId"
             WHERE s."SignatarioResumoConvite" = ? AND s."SignatarioConviteExpiraEm" > now()
                 AND a."AssineAiExpiraEm" > now() AND a."AssineAiCanceladaEm" IS NULL
                 AND a."AssineAiExcluidaEm" IS NULL AND s."SignatarioRecusadoEm" IS NULL
             FOR UPDATE OF a, s
             """, (linha, indice) -> new Acesso(linha.getObject(1, UUID.class), linha.getObject(2, UUID.class),
-                linha.getBoolean(3)), SegredosAssinatura.resumo(token))
+                linha.getBoolean(3), linha.getObject(4, Integer.class)), SegredosAssinatura.resumo(token))
                 .stream().findFirst().orElseThrow(ServicoColetaAssineAi::indisponivel);
         if (acesso.assinado()) return;
 
@@ -137,10 +142,7 @@ class ServicoColetaAssineAi {
                 WHERE "AssineAiId" = ? AND "SignatarioAssinadoEm" IS NULL)
             """, Boolean.class, acesso.assinatura()));
         if (!pendente) {
-            banco.update("""
-                UPDATE "AssineAiDocumentos" SET "DocumentoAssinadoChaveMinio" = "DocumentoAtualChaveMinio"
-                WHERE "AssineAiId" = ?
-                """, acesso.assinatura());
+            concluirDocumentos(acesso, gravados);
             banco.update("""
                 UPDATE "AssineAi"
                 SET "AssineAiFinalizadaEm" = now(), "AssineAiStatus" = 'FINALIZADO',
@@ -151,6 +153,40 @@ class ServicoColetaAssineAi {
                     null, Map.of("documentos", documentos.size()));
         }
     }
+
+    private void concluirDocumentos(Acesso acesso, List<String> gravados) throws Exception {
+        var encontrado = acesso.criador() == null
+                ? java.util.Optional.<CertificadoConfiguradoEmpresa.Material>empty() : cofre.carregarGlobal(acesso.criador());
+        if (encontrado.isEmpty()) {
+            banco.update("""
+                    UPDATE "AssineAiDocumentos" SET "DocumentoAssinadoChaveMinio" = "DocumentoAtualChaveMinio"
+                    WHERE "AssineAiId" = ?
+                    """, acesso.assinatura());
+            return;
+        }
+        try (var material = encontrado.orElseThrow()) {
+            var documentos = banco.query("""
+                    SELECT "DocumentoId", "DocumentoAtualChaveMinio"
+                    FROM "AssineAiDocumentos" WHERE "AssineAiId" = ? ORDER BY "DocumentoOrdem"
+                    """, (linha, indice) -> new DocumentoFinal(linha.getObject(1, UUID.class), linha.getString(2)),
+                    acesso.assinatura());
+            for (var documento : documentos) {
+                byte[] pdf = assinador.assinar(arquivos.ler(documento.chave()), material.dados(), material.senha(),
+                        material.permitirVencido());
+                String chave = arquivos.guardar(acesso.assinatura(), "certificado", pdf);
+                gravados.add(chave);
+                banco.update("""
+                        UPDATE "AssineAiDocumentos" SET "DocumentoAssinadoChaveMinio" = ? WHERE "DocumentoId" = ?
+                        """, chave, documento.id());
+                historico.registrar(acesso.assinatura(), null, "SELO_CERTIFICADO_APLICADO", "ASSINADO",
+                        "firma:" + acesso.criador(), Map.of("documento", documento.id().toString(),
+                                "titular", material.titular().titular(), "numeroSerie", material.titular().numeroSerie(),
+                                "sha256", SegredosAssinatura.resumo(pdf)));
+            }
+        }
+    }
+
+    private record DocumentoFinal(UUID id, String chave) {}
 
     @Transactional
     void recusar(UUID assinatura, UUID signatario, String motivo, String ip, String dispositivo) {
@@ -228,7 +264,7 @@ class ServicoColetaAssineAi {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Convite indisponível.");
     }
 
-    private record Acesso(UUID assinatura, UUID signatario, boolean assinado) {}
+    private record Acesso(UUID assinatura, UUID signatario, boolean assinado, Integer criador) {}
     private record Documento(UUID id, String chaveAtual, String campos, String hashOriginal) {}
     private record Campo(UUID signatario, ServicoEnvelopes.CampoNovo campo) {}
 }
