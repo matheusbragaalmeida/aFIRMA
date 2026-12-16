@@ -17,6 +17,18 @@ class WhatsappInstalacao {
         sessao = identificador.isBlank() ? null : UUID.fromString(identificador);
     }
 
+    UUID sessao() {
+        return sessao;
+    }
+
+    String callbackChatwoot() {
+        return transporte.callbackChatwoot(sessao);
+    }
+
+    void vincularChatwoot(int caixa, String identificador, String segredo) {
+        transporte.vincularChatwoot(sessao, caixa, identificador, segredo);
+    }
+
     Situacao operar(String acao) {
         if (sessao == null || !transporte.configurado()) {
             if ("PULAR".equals(acao)) return new Situacao("DISPENSADO", "", null);
