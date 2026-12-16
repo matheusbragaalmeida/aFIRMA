@@ -100,6 +100,86 @@ public class CofreCertificadoEmpresa {
         }
     }
 
+    DadosCertificadoGlobal salvarGlobal(int usuario, MultipartFile arquivo, String senhaInformada, boolean autorizarVencido) {
+        exigirChave();
+        if (senhaInformada == null || senhaInformada.isBlank() || senhaInformada.length() > 256) {
+            throw new ErroAssinatura("Informe a senha do certificado (até 256 caracteres)");
+        }
+        byte[] certificado = validador.validarCertificado(arquivo);
+        char[] senha = senhaInformada.toCharArray();
+        byte[] senhaBytes = senhaInformada.getBytes(StandardCharsets.UTF_8);
+        try {
+            var dados = assinador.consultarCertificado(certificado, senha, autorizarVencido);
+            int registros = banco.update("""
+                    UPDATE "GLOBAL" SET "GlobalCertificadoDigital"=?, "GlobalSenhaCertificadoDigital"=?,
+                        "GlobalServicosInstalacao"=jsonb_set("GlobalServicosInstalacao", '{certificadoPermitirVencido}', to_jsonb(CAST(? AS boolean)))
+                    WHERE "GlobalId"=?
+                    """, cifrar(usuario, certificado, true, "global-certificado"),
+                    cifrar(usuario, senhaBytes, true, "global-senha-certificado"), autorizarVencido, usuario);
+            if (registros != 1) throw new ErroAssinatura("Cadastro GLOBAL indisponível");
+            return new DadosCertificadoGlobal(dados.titular(), dados.validoAte(), autorizarVencido);
+        } catch (java.security.cert.CertificateExpiredException erro) {
+            throw new ErroAssinatura("O certificado está vencido. Marque Permitir certificado vencido para autorizar o uso");
+        } catch (org.springframework.dao.DataAccessException | org.springframework.web.server.ResponseStatusException | ErroAssinatura erro) {
+            throw erro;
+        } catch (Exception erro) {
+            throw new ErroAssinatura("Não foi possível abrir o PFX/P12. Confira o arquivo, a senha e a validade");
+        } finally {
+            Arrays.fill(certificado, (byte) 0);
+            Arrays.fill(senha, '\0');
+            Arrays.fill(senhaBytes, (byte) 0);
+        }
+    }
+
+    Optional<DadosCertificadoGlobal> consultarGlobal(int usuario) {
+        return carregarGlobal(usuario).map(material -> {
+            try (material) {
+                return new DadosCertificadoGlobal(material.titular().titular(), material.titular().validoAte(),
+                        material.permitirVencido());
+            }
+        });
+    }
+
+    void autorizarVencidoGlobal(int usuario, boolean autorizarVencido) {
+        banco.update("""
+                UPDATE "GLOBAL" SET "GlobalServicosInstalacao"=jsonb_set(
+                    "GlobalServicosInstalacao", '{certificadoPermitirVencido}', to_jsonb(CAST(? AS boolean)))
+                WHERE "GlobalId"=? AND "GlobalCertificadoDigital" IS NOT NULL
+                """, autorizarVencido, usuario);
+    }
+
+    Optional<CertificadoConfiguradoEmpresa.Material> carregarGlobal(int usuario) {
+        return banco.query("""
+                SELECT "GlobalCertificadoDigital", "GlobalSenhaCertificadoDigital",
+                    "GlobalServicosInstalacao"->'certificadoPermitirVencido' = 'true'::jsonb
+                FROM "GLOBAL"
+                WHERE "GlobalId"=? AND "GlobalCertificadoDigital" IS NOT NULL AND "GlobalSenhaCertificadoDigital" IS NOT NULL
+                """, (linha, indice) -> {
+                    exigirChave();
+                    byte[] certificado = null;
+                    byte[] senhaBytes = null;
+                    char[] senha = null;
+                    try {
+                        certificado = cifrar(usuario, linha.getBytes(1), false, "global-certificado");
+                        senhaBytes = cifrar(usuario, linha.getBytes(2), false, "global-senha-certificado");
+                        var caracteres = StandardCharsets.UTF_8.decode(ByteBuffer.wrap(senhaBytes));
+                        senha = new char[caracteres.remaining()];
+                        caracteres.get(senha);
+                        if (caracteres.hasArray()) Arrays.fill(caracteres.array(), '\0');
+                        var dados = assinador.consultarCertificado(certificado, senha, true);
+                        return new CertificadoConfiguradoEmpresa.Material(certificado, senha, dados, linha.getBoolean(3));
+                    } catch (Exception erro) {
+                        if (certificado != null) Arrays.fill(certificado, (byte) 0);
+                        if (senha != null) Arrays.fill(senha, '\0');
+                        throw new ErroAssinatura("Não foi possível ler o certificado. Confira a configuração do cofre ou substitua o arquivo");
+                    } finally {
+                        if (senhaBytes != null) Arrays.fill(senhaBytes, (byte) 0);
+                    }
+                }, usuario).stream().findFirst();
+    }
+
+    record DadosCertificadoGlobal(String titular, Instant validoAte, boolean permitirVencido) {}
+
     void guardarCredencialSms(int administrador, String usuario, String senha) {
         exigirChave();
         byte[] dados = senha.getBytes(StandardCharsets.UTF_8);
