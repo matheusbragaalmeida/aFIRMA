@@ -20,6 +20,10 @@ A `GLOBAL` é a tabela de negócio desta primeira etapa. Ela guarda o cadastro d
 | `GlobalConvitesPasskey`, `GlobalDesafiosLogin`, `GlobalSessoesPasskey`, `GlobalEventosPasskey` | Dados de acesso e histórico de passkey no próprio registro. |
 | `GlobalUsuarioSms` | Username gerado pelo aplicativo SMS Gateway. |
 | `GlobalSenhaSms` | Password gerado pelo aplicativo SMS Gateway, armazenado com cifra. |
+| `GlobalCertificadoDigital` | Arquivo PFX/P12 cifrado, opcional (`bytea`). |
+| `GlobalSenhaCertificadoDigital` | Senha do PFX/P12 cifrada, opcional (`bytea`). |
+
+A permissão de uso de certificado vencido fica em `GlobalServicosInstalacao.certificadoPermitirVencido`. Ausência da chave equivale a desmarcado.
 
 A GLOBAL guarda a instalação e a identidade. A tabela `"AssineAi"` guarda os processos de assinatura. A tabela `"AssineAiDocumentos"` guarda os documentos vinculados e as referências dos PDFs no MinIO. A senha comum do cadastro fica fora do banco e a chave privada da passkey permanece no autenticador. A instalação carrega as definições SQL em `db/` na ordem configurada em `application.yaml`.
 

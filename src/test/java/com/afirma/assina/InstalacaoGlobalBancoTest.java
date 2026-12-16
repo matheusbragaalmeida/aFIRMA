@@ -68,4 +68,50 @@ class InstalacaoGlobalBancoTest {
                 """, usuario);
         }
     }
+    @Test
+    void guardaCertificadoESenhaCifradosSemSubstituirAoErrarSenha() throws Exception {
+        var origem = new DriverManagerDataSource(System.getenv("AFIRMA_GLOBAL_TEST_URL"),
+                "postgres", "senha-isolada-testes");
+        var estrutura = new ResourceDatabasePopulator(new ClassPathResource("db/estrutura-global.sql"));
+        estrutura.setSeparator("@@");
+        estrutura.execute(origem);
+        var banco = new JdbcTemplate(origem);
+        int usuario = banco.queryForObject("""
+                INSERT INTO "GLOBAL" ("GlobalNomeUsuario", "GlobalSobrenomeUsuario", "GlobalEmailUsuario")
+                VALUES ('Ana', 'Teste', 'certificado-global@example.test') RETURNING "GlobalId"
+                """, Integer.class);
+        try {
+            var assinador = new ServicoAssinaturaPdf();
+            var chave = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+            var cofre = new CofreCertificadoEmpresa(banco, new ValidadorPedidoAssinatura(null), assinador, chave, false);
+            assertEquals(java.util.Optional.empty(), cofre.consultarGlobal(usuario));
+            byte[] pfx = ArquivosAssinaturaTeste.certificado(true).arquivo();
+            var arquivo = new org.springframework.mock.web.MockMultipartFile("certificado", "teste.pfx", "application/x-pkcs12", pfx);
+            var dados = cofre.salvarGlobal(usuario, arquivo, "senha-teste", false);
+            assertEquals(dados, cofre.consultarGlobal(usuario).orElseThrow());
+            org.junit.jupiter.api.Assertions.assertThrows(ErroAssinatura.class,
+                    () -> cofre.salvarGlobal(usuario, arquivo, "senha-incorreta", false));
+            assertEquals(dados, cofre.consultarGlobal(usuario).orElseThrow());
+            assertEquals(true, banco.queryForObject("""
+                    SELECT "GlobalCertificadoDigital" <> ? AND "GlobalSenhaCertificadoDigital" <> ?
+                    FROM "GLOBAL" WHERE "GlobalId"=?
+                    """, Boolean.class, pfx, "senha-teste".getBytes(java.nio.charset.StandardCharsets.UTF_8), usuario));
+            var vencido = ArquivosAssinaturaTeste.certificado(true, "RSA", Instant.now().minusSeconds(172800));
+            var pfxVencido = new org.springframework.mock.web.MockMultipartFile(
+                    "certificado", "vencido.pfx", "application/x-pkcs12", vencido.arquivo());
+            org.junit.jupiter.api.Assertions.assertThrows(ErroAssinatura.class,
+                    () -> cofre.salvarGlobal(usuario, pfxVencido, "senha-teste", false));
+            var atualizado = cofre.salvarGlobal(usuario, pfxVencido, "senha-teste", true);
+            assertEquals(atualizado, cofre.consultarGlobal(usuario).orElseThrow());
+            try (var material = cofre.carregarGlobal(usuario).orElseThrow()) {
+                byte[] pdf = assinador.assinar(ArquivosAssinaturaTeste.pdf(), material.dados(),
+                        material.senha(), material.permitirVencido());
+                try (var documento = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+                    assertEquals(1, documento.getSignatureDictionaries().size());
+                }
+            }
+        } finally {
+            banco.update("DELETE FROM \"GLOBAL\" WHERE \"GlobalId\"=?", usuario);
+        }
+    }
 }

@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS "GLOBAL" (
 ALTER TABLE "GLOBAL" ADD COLUMN IF NOT EXISTS "GlobalUsuarioSms" varchar(63);
 @@
 
+ALTER TABLE "GLOBAL"
+    ADD COLUMN IF NOT EXISTS "GlobalCertificadoDigital" bytea,
+    ADD COLUMN IF NOT EXISTS "GlobalSenhaCertificadoDigital" bytea;
+@@
+
 DO $$
 BEGIN
     IF EXISTS (
