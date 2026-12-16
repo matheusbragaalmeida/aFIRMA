@@ -143,6 +143,35 @@
       if (registro.right > limite) faixa.scrollLeft += registro.right - limite;else if (registro.left < inicio) faixa.scrollLeft += registro.left - inicio;
     });
   }
+  async function mostrarCarregamento(painel, pronto, atraso = 180) {
+    const aviso = document.createElement('div');
+    const estado = document.createElement('span');
+    aviso.className = 'trator-carregando';
+    estado.setAttribute('role', 'status');
+    estado.textContent = 'Carregando tabela…';
+    aviso.append(FirmaMensagens.criarAnimacao(), estado);
+    painel.classList.add('trator-espera');
+    const grade = painel.querySelector('.tabela-scroll');
+    grade?.setAttribute('aria-busy', 'true');
+    const timer = setTimeout(() => painel.append(aviso), atraso);
+    try {
+      await pronto;
+    } finally {
+      clearTimeout(timer);
+      aviso.remove();
+      painel.classList.remove('trator-espera');
+      grade?.removeAttribute('aria-busy');
+    }
+  }
+  function aguardarFontes() {
+    let limite;
+    const fontes = Promise.allSettled([
+      document.fonts.load('800 12px Inter'),
+      document.fonts.load('400 25px "Archivo Black"')
+    ]);
+    const esperaMaxima = new Promise(resolve => limite = setTimeout(resolve, 3000));
+    return Promise.race([fontes, esperaMaxima]).finally(() => clearTimeout(limite));
+  }
   function montar(configuracao) {
     const slots = {};
     for (const [nome, seletor] of Object.entries(configuracao.templates ?? {})) {
@@ -154,7 +183,7 @@
     }
     Object.assign(slots, configuracao.slots);
     const rodape = slots.rodape;
-    return new window.FirmaTabela({
+    const tabela = new window.FirmaTabela({
       tamanhoPagina: 10,
       tamanhosPagina: [5, 10, 50, 100],
       larguraAcoes: 176,
@@ -199,6 +228,10 @@
         configuracao.onRender?.(instancia);
       }
     });
+    if (tabela.raiz.hasAttribute('data-trator-carregamento')) {
+      mostrarCarregamento(tabela.raiz.querySelector('.tabela-painel'), aguardarFontes());
+    }
+    return tabela;
   }
   function configurarLargura(conteudoPrincipal, botao, storageId, rotuloFixo) {
     const modos = [['total', 'TELA INTEIRA'], ['largo', '80% DA TELA'], ['centro', 'CENTRO']];
@@ -229,6 +262,7 @@
   window.FirmaTrator = Object.freeze({
     recursos,
     montar,
-    configurarLargura
+    configurarLargura,
+    mostrarCarregamento
   });
 })();
