@@ -3,11 +3,11 @@
 .af-tabela *{box-sizing:border-box}.af-tabela [hidden]{display:none!important}
 .af-tabela .lista-toolbar,.af-tabela .toolbar-faixa,.af-tabela .toolbar-grupo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .af-tabela .lista-toolbar{position:relative;margin:12px 0}.af-tabela .toolbar-faixa{flex:1}
-.af-tabela button,.af-tabela input,.af-detalhes input{font:inherit;color:inherit;background:var(--af-fundo,var(--background));border:1px solid var(--af-borda,var(--border));padding:8px}
+.af-tabela button:where(:not(.botao-olho)),.af-tabela input,.af-detalhes input{font:inherit;color:inherit;background:var(--af-fundo,var(--background));border:1px solid var(--af-borda,var(--border));padding:8px}
 .af-tabela button{cursor:pointer}.af-tabela button:disabled{opacity:.5;cursor:default}
 .af-tabela :focus-visible{outline:2px solid var(--af-destaque);outline-offset:2px}
 .af-tabela .tabela-painel{border:1px solid var(--af-borda);background:var(--af-painel)}
-.af-tabela .tabela-scroll{overflow:auto;max-width:100%}
+.af-tabela .tabela-scroll{overflow:auto;max-width:100%;isolation:isolate}
 .af-tabela table{min-width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
 .af-tabela th,.af-tabela td{position:relative;padding:10px;border-bottom:1px solid var(--af-borda);overflow-wrap:anywhere}
 .af-tabela th{background:var(--af-painel);vertical-align:middle}

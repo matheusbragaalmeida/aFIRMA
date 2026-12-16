@@ -38,6 +38,7 @@
   }));
 
   const toast = document.getElementById('lista-toast');
+  const expansao = FirmaTrator.criarExpansao();
   let aberta;
   const endereco = registro => `/assineai/assinaturas/${encodeURIComponent(registro.id)}`;
   const formatador = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
@@ -58,10 +59,7 @@
   function fechar() {
     if (!aberta) return;
     aberta.visualizador?.destruir();
-    aberta.rolagem.abort();
-    aberta.botao.setAttribute('aria-expanded', 'false');
-    aberta.botao.removeAttribute('aria-controls');
-    aberta.linha.remove();
+    expansao.fechar();
     aberta = null;
   }
 
@@ -158,23 +156,10 @@
     const consulta = mesmaLinha ? aberta.consulta : null;
     fechar();
     if (recolher) return;
-    const original = botao.closest('tr');
-    const linha = document.createElement('tr');
-    linha.className = 'assineai-linha-expandida';
-    const celula = adicionar(linha, 'td');
-    celula.colSpan = original.cells.length;
-    const painel = adicionar(celula, 'div');
+    const painel = document.createElement('div');
     painel.id = `assineai-expansao-${registro.id}`;
-    painel.className = 'assineai-expansao';
-    original.after(linha);
-    const area = original.closest('.tabela-scroll');
-    const rolagem = new AbortController();
-    const alinhar = () => painel.style.setProperty('--assineai-deslocamento', `${area.scrollLeft}px`);
-    area.addEventListener('scroll', alinhar, { passive: true, signal: rolagem.signal });
-    alinhar();
-    botao.setAttribute('aria-expanded', 'true');
-    botao.setAttribute('aria-controls', painel.id);
-    const atual = { id: registro.id, modo, botao, linha, rolagem,
+    expansao.abrir(botao, painel);
+    const atual = { id: registro.id, modo,
       consulta: consulta ?? instancia.requisitar(endereco(registro) + '/historico') };
     aberta = atual;
     adicionar(painel, 'p', 'Carregando assinatura…').setAttribute('role', 'status');
@@ -227,12 +212,7 @@
           'Ver histórico': () => historico.click(),
           Excluir: () => excluir.click()
         }));
-      for (const botao of [visualizar, historico]) {
-        botao.dataset.expansaoLinha = '';
-        botao.setAttribute('aria-expanded', 'false');
-      }
-      celula.classList.add('acoes-assinatura', 'acoes-padrao');
-      celula.append(visualizar, editar, historico, excluir);
+      FirmaTrator.preencherAcoes(celula, expansao.preparar(visualizar), editar, expansao.preparar(historico), excluir);
     },
     templates: { comandos: '#comandos-assineai', rodape: '#rodape-assineai' }
   });
