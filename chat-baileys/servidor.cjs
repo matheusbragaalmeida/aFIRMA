@@ -17,6 +17,7 @@ const {
 const {
   HistoricoWhatsApp
 } = require('./historico.cjs');
+const { ChatwootInstalacao } = require('./chatwoot-instalacao.cjs');
 const {
   MotorChatFirma
 } = require('./motor-chat-firma.cjs');
@@ -41,6 +42,11 @@ const motorChat = new MotorChatFirma({
   caixa: caixaDoMotor,
   segredoIdentidade: process.env.APP_CHATWOOT_HMAC_TOKEN || '',
   diretorio: caminhos.join(diretorio, 'motor-chat')
+});
+const chatwootInstalacao = new ChatwootInstalacao({
+  diretorio, chave,
+  base: enderecoMotorChat,
+  callback: process.env.APP_CHATWOOT_CALLBACK_BASE || ''
 });
 const sessoes = new Map();
 const pendencias = caminhos.join(diretorio, 'pendencias');
@@ -246,6 +252,24 @@ async function conectar(id, tentativa = 0) {
       });
     }
   });
+  if (somentePareamento) cliente.ev.on('messages.upsert', async ({ messages, type }) => {
+    const vinculo = chatwootInstalacao.caixas.get(id);
+    if (!vinculo || type !== 'notify') return;
+    for (const mensagem of messages) {
+      const jid = [mensagem.key.remoteJid, mensagem.key.remoteJidAlt]
+        .find(endereco => /^\d{8,15}@s\.whatsapp\.net$/.test(endereco || ''));
+      const texto = textoMensagem(mensagem);
+      if (mensagem.key.fromMe || !jid || !texto || !mensagem.key.id) continue;
+      try {
+        await chatwootInstalacao.enfileirar(vinculo, {
+          canalId: id, telefone: jid.split('@')[0], identificador: mensagem.key.id,
+          nome: mensagem.pushName, texto
+        });
+      } catch (erro) {
+        console.error('WhatsApp para Chatwoot:', erro.message);
+      }
+    }
+  });
   if (!somentePareamento) cliente.ev.on('messages.upsert', async ({
     messages: mensagens,
     type: tipoAtual
@@ -357,6 +381,23 @@ function respostaJson(resposta, estado, valor) {
   resposta.end(JSON.stringify(valor));
 }
 servidorHttp.createServer(async (requisicao, resposta) => {
+  const callback = /^\/chatwoot\/([0-9a-f-]{36})\/([a-f0-9]{64})$/.exec(requisicao.url);
+  if (requisicao.method === 'POST' && callback) {
+    const [, sessao, token] = callback;
+    if (!chatwootInstalacao.autenticar(sessao, token)) return respostaJson(resposta, 401, {});
+    try {
+      const ativa = sessoes.get(sessao);
+      const enviar = ativa?.estado === 'CONECTADO'
+        ? (telefone, texto) => ativa.cliente.sendMessage(`${telefone}@s.whatsapp.net`, { text: texto })
+        : null;
+      await chatwootInstalacao.receber(sessao, await corpoJson(requisicao), enviar);
+      respostaJson(resposta, 200, {});
+    } catch (erro) {
+      console.error('Chatwoot para WhatsApp:', erro.message);
+      respostaJson(resposta, 503, {});
+    }
+    return;
+  }
   if (!conferirChave(requisicao.headers['x-chat-bridge-key'])) {
     respostaJson(resposta, 401, {
       erro: 'Não autorizado'
@@ -386,6 +427,12 @@ servidorHttp.createServer(async (requisicao, resposta) => {
         erro: item?.erro || null,
         codigo: item?.codigo || null
       });
+    } else if (partes[3] === 'chatwoot' && partes.length === 4 && requisicao.method === 'GET') {
+      respostaJson(resposta, 200, { callback: chatwootInstalacao.endereco(id) });
+    } else if (partes[3] === 'chatwoot' && partes.length === 4 && requisicao.method === 'POST') {
+      if (sessoes.get(id)?.estado !== 'CONECTADO') throw new Error('Reconecte o WhatsApp');
+      await chatwootInstalacao.configurar(id, await corpoJson(requisicao));
+      respostaJson(resposta, 200, {});
     } else if (partes[3] === 'historico' && ['GET', 'POST'].includes(requisicao.method)) {
       if (requisicao.method === 'POST') await historico.pedir(id, sessoes.get(id)?.cliente);
       respostaJson(resposta, 200, await historico.status(id));
@@ -481,6 +528,15 @@ servidorHttp.createServer(async (requisicao, resposta) => {
     });
   }
 }).listen(porta, enderecoEscuta, () => {
+  if (somentePareamento && enderecoMotorChat) {
+    setInterval(() => chatwootInstalacao.reenviar().catch(console.error), 5000).unref();
+    arquivosEmDisco.readdir(diretorio).then(async pastas => {
+      for (const id of pastas.filter(pasta => /^[0-9a-f-]{36}$/.test(pasta))) {
+        await chatwootInstalacao.ler(id);
+        if (chatwootInstalacao.caixas.has(id)) await conectar(id);
+      }
+    }).catch(erro => console.error('Retomada do WhatsApp:', erro.message));
+  }
   if (!somentePareamento) {
     reenviarPendencias().catch(console.error);
     setInterval(() => reenviarPendencias().catch(console.error), 5000).unref();
