@@ -70,3 +70,39 @@ simular.addEventListener('click', async () => {
   await FirmaTrator.mostrarCarregamento(painel, new Promise(resolve => setTimeout(resolve, 1400)), 0);
   simular.disabled = false;
 });
+
+const expansaoAcoes = FirmaTrator.criarExpansao();
+let acaoAberta;
+FirmaTrator.montar({
+  elemento: '#exemplo-trator-acoes',
+  rotulo: 'Exemplo de ações por linha',
+  colunas: [{ id: 'nome', nome: 'Registro' }],
+  dados: [{ id: 'global', nome: 'Cadastro GLOBAL' }, { id: 'assineai', nome: 'Assinatura digital' }],
+  recursos: { edicao: false, paginacao: false, persistencia: false, selecao: false },
+  antesDeRenderizarLinhas() {
+    expansaoAcoes.fechar();
+    acaoAberta = null;
+  },
+  renderAcoes(registro, celula) {
+    const criarBotao = (tipo, rotulo) => {
+      const botao = FirmaTabela.botaoAcao(tipo, rotulo, () => {
+        if (acaoAberta === botao) {
+          expansaoAcoes.fechar();
+          acaoAberta = null;
+          return;
+        }
+        const painel = document.createElement('div');
+        painel.id = 'guia-detalhes-acao';
+        painel.textContent = `${rotulo} · ${registro.nome}`;
+        expansaoAcoes.abrir(botao, painel);
+        acaoAberta = botao;
+      });
+      return expansaoAcoes.preparar(botao);
+    };
+    const botoes = [criarBotao('visualizar', 'Visualizar'), criarBotao('editar', 'Editar')];
+    if (registro.id === 'assineai') {
+      botoes.push(criarBotao('historico', 'Histórico'), criarBotao('remover', 'Excluir'));
+    }
+    FirmaTrator.preencherAcoes(celula, ...botoes);
+  }
+});

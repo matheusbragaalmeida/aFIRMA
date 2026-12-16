@@ -22,9 +22,6 @@
   <script src="/js/trator-assineai.js" defer></script>
 </head>
 <body class="sistema-trator">
-  <header class="topo topo-marca">
-    <a class="marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span class="marca-ponto">.</span></a>
-  </header>
   <main th:replace="~{fragmentos/modelos/trator :: estrutura('pagina-assineai', '', ~{::conteudoTrator})}">
     <th:block th:fragment="conteudoTrator">
       <div id="tabela-assineai" data-trator-carregamento></div>
@@ -39,6 +36,7 @@
       </template>
       <template id="comandos-assineai">
         <nav class="trator-firma" aria-label="Módulos do Trator">
+          <a class="trator-aba trator-marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span>.</span></a>
           <a class="trator-aba" href="/afirma/trator">GLOBAL</a>
           <a class="trator-aba" href="/assineai/trator" aria-current="page">AssineAi</a>
         </nav>
