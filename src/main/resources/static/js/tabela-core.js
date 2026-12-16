@@ -240,6 +240,10 @@
         for (const [id, lado] of Object.entries(disposicao?.fixadas ?? {})) {
           if (this.podeFixar(id) && ['esquerda', 'direita'].includes(lado)) this.estado.fixadas.set(id, lado);
         }
+        if (this.config.persistirFiltrosAtivos && disposicao?.filtros) {
+          this.estado.filtros = Object.fromEntries(Object.entries(disposicao.filtros)
+            .filter(([id]) => this.permitido('filtrosHeader', id)));
+        }
         if (this.recursos.filtrosSalvos) this.estado.salvos = JSON.parse(localStorage.getItem(`${this.storageId}-filtros`) || '[]').filter(itemDoRegistro => this.coluna(itemDoRegistro.coluna)).map(itemDoRegistro => ({
           ...itemDoRegistro,
           filtro: itemDoRegistro.filtro ?? itemDoRegistro.filtros?.[itemDoRegistro.coluna]
@@ -252,7 +256,8 @@
         localStorage.setItem(`${this.storageId}-layout`, JSON.stringify({
           larguras: this.estado.larguras,
           visiveis: this.estado.visiveis,
-          fixadas: Object.fromEntries(this.estado.fixadas)
+          fixadas: Object.fromEntries(this.estado.fixadas),
+          filtros: this.config.persistirFiltrosAtivos ? this.estado.filtros : undefined
         }));
         localStorage.setItem(`${this.storageId}-larguras`, JSON.stringify(this.estado.larguras));
         if (this.recursos.filtrosSalvos) localStorage.setItem(`${this.storageId}-filtros`, JSON.stringify(this.estado.salvos));
@@ -333,6 +338,47 @@
     }
     podeFixar(id) {
       return id === 'acoes' ? this.recursos.acoes && this.recursos.reordenacao : this.permitido('reordenacao', id);
+    }
+    prepararArrasteColuna(celula, titulo, id) {
+      if (!this.permitido('reordenacao', id)) return;
+      titulo.draggable = true;
+      const limparAlvo = () => delete celula.dataset.soltarColuna;
+      const aceitar = () => this.colunaArrastada && this.colunaArrastada !== id &&
+        this.estado.fixadas.get(this.colunaArrastada) === this.estado.fixadas.get(id);
+      const lado = evento => {
+        const caixa = celula.getBoundingClientRect();
+        return evento.clientX < caixa.left + caixa.width / 2 ? 'antes' : 'depois';
+      };
+      titulo.addEventListener('dragstart', evento => {
+        this.fecharMenus();
+        this.colunaArrastada = id;
+        evento.dataTransfer.setData('text/plain', id);
+        evento.dataTransfer.effectAllowed = 'move';
+      });
+      titulo.addEventListener('dragend', () => {
+        this.colunaArrastada = null;
+        this.raiz.querySelectorAll('[data-soltar-coluna]').forEach(alvo => delete alvo.dataset.soltarColuna);
+      });
+      celula.addEventListener('dragover', evento => {
+        if (!aceitar()) return;
+        evento.preventDefault();
+        evento.dataTransfer.dropEffect = 'move';
+        celula.dataset.soltarColuna = lado(evento);
+      });
+      celula.addEventListener('dragleave', evento => {
+        if (!celula.contains(evento.relatedTarget)) limparAlvo();
+      });
+      celula.addEventListener('drop', evento => {
+        if (!aceitar()) return;
+        evento.preventDefault();
+        const origem = this.colunaArrastada;
+        this.colunaArrastada = null;
+        const ordem = this.estado.visiveis.filter(coluna => coluna !== origem);
+        ordem.splice(ordem.indexOf(id) + (lado(evento) === 'depois' ? 1 : 0), 0, origem);
+        this.estado.visiveis = ordem;
+        this.persistir();
+        this.render();
+      });
     }
     marcarColunaFixada(celula, id) {
       const lado = this.estado.fixadas.get(id);
@@ -893,6 +939,7 @@
           titulo.classList.add('filtrada');
           titulo.setAttribute('aria-label', `Opções da coluna ${itemAtual.nome}, filtro ativo`);
         }
+        this.prepararArrasteColuna(tituloColuna, titulo, id);
         tituloColuna.append(titulo);
         if (this.permitido('redimensionamento', id)) tituloColuna.append(this.alca(id, itemAtual.nome));
         cabecalho.append(tituloColuna);
@@ -1091,11 +1138,13 @@
     filtrar(id, filtro) {
       if (!this.permitido('filtrosHeader', id)) throw new Error(`Filtro desativado para ${id}.`);
       if (filtro == null || filtro === '' || Array.isArray(filtro) && !filtro.length) delete this.estado.filtros[id];else this.estado.filtros[id] = copiar(filtro);
+      if (this.config.persistirFiltrosAtivos) this.persistir();
       this.estado.pagina = 1;
       return this.atualizar();
     }
     limparFiltros() {
       this.estado.filtros = {};
+      if (this.config.persistirFiltrosAtivos) this.persistir();
       this.estado.busca = [];
       this.estado.pagina = 1;
       return this.atualizar();

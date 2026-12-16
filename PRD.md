@@ -76,6 +76,8 @@ No Trator de Assinatura, o seletor **Colunas** lista todos os campos consultáve
 
 No cabeçalho, clicar em um valor aplica o filtro. Campos de texto ou período são aplicados após confirmação. Datas na grade do AssineAi mostram dia e hora em formato brasileiro. O filtro de data aceita atalhos e períodos com o último dia incluído por inteiro.
 
+Nos Tratores GLOBAL e de Assinatura Digital, arraste os cabeçalhos para mudar a ordem dentro da faixa livre ou fixada. A ordem das colunas e os filtros ativos são restaurados ao recarregar no mesmo navegador.
+
 O caminho por link manual usa o convite anterior. O signatário confirma o e-mail por código antes de abrir o PDF, percorre as páginas, registra assinatura desenhada ou rubrica e aceita o documento. O histórico aparece no Trator e o PDF final fica disponível quando todos terminarem. O aceite e os resumos dos documentos ficam no histórico. O selo ICP-Brasil e os outros meios de autenticação e entrega fazem parte das validações seguintes.
 
 A entrada é **Nova Assinatura** no Trator. O wizard atual já prepara documentos, envia convites, oferece uma tela de assinatura e guarda histórico. A validação manual feita até aqui investigou o envio de e-mail. O fluxo completo e as demais opções do wizard ainda precisam de revisão.
