@@ -158,6 +158,7 @@
       tamanhoPagina: 10,
       tamanhosPagina: [5, 10, 50, 100],
       larguraAcoes: 176,
+      preencherLargura: true,
       ...configuracao,
       textos: {
         busca: 'FALAR COM O BURRO DE CARGA...',
