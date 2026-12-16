@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trator | aFIRMA</title>
   <link rel="icon" href="/css/favicon-afirma.png">
+  <link rel="preload" href="/fonts/inter-variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/archivo-black.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/css/assinatura.css">
+  <link rel="stylesheet" href="/css/mensagens-firma.css">
   <link rel="stylesheet" href="/css/tabela-core.css">
   <link rel="stylesheet" href="/css/documentos-assinatura.css">
   <link rel="stylesheet" href="/css/trator-firma.css">
   <script src="/js/tabela-core.js" defer></script>
+  <script src="/js/mensagens-firma.js" defer></script>
   <script src="/js/trator-firma.js" defer></script>
   <script src="/js/trator-global.js" defer></script>
 </head>
@@ -19,7 +23,7 @@
   </header>
   <main th:replace="~{fragmentos/modelos/trator :: estrutura('pagina-global', '', ~{::conteudoTrator})}">
     <th:block th:fragment="conteudoTrator">
-      <div id="tabela-global"></div>
+      <div id="tabela-global" data-trator-carregamento></div>
       <template id="registros-global">
         <span th:each="registro : ${registros}"
               th:attr="data-id=${registro.id},data-nome=${registro.nome},data-sobrenome=${registro.sobrenome},

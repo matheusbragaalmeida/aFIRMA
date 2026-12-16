@@ -66,6 +66,7 @@ Os comandos se reorganizam conforme a largura disponível. A tabela pode rolar n
 
 - **Acesso.** O Trator carrega os registros com a sessão por passkey. A ação **Sair** encerra a sessão.
 - **Espera.** O Trator identifica o carregamento com mensagens como “Carregando registros...” na área da tabela e “Carregando documentos e histórico...” no painel de detalhes.
+- **Montagem do Trator.** Nos Tratores GLOBAL e de Assinatura Digital, mantenha as abas acessíveis. Aguarde as fontes da grade e, quando a espera for perceptível, exiba o trator animado do wizard junto de linhas de carregamento na área da tabela. O Guia de Estilo demonstra o estado.
 - **Recados.** Use [`mensagens-firma.js`](src/main/resources/static/js/mensagens-firma.js) e [`mensagens-firma.css`](src/main/resources/static/css/mensagens-firma.css). O recado aparece acima e à direita do centro, com sombra laranja e botão de fechar acessível. Informe o que aconteceu em texto. Mantenha documentos, resultados estruturados e resumos em suas áreas.
 - **Integração.** Use `data-firma-mensagem` para exibir o texto de um estado existente ou `FirmaMensagens.mostrar(texto, {id, tipo, duracao})` para um recado direto. `duracao: 0` mantém o recado até fechar. Uma atualização da tabela preserva o fechamento feito pelo usuário.
 
