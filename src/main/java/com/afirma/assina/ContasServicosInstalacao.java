@@ -53,7 +53,7 @@ class ContasServicosInstalacao {
         try {
             return switch (servico) {
                 case "docuseal" -> criarDocuseal(cadastro, senha);
-                case "chatwoot" -> criarChatwoot(cadastro, senha);
+                case "chatwoot" -> criarChatwoot(cadastro, senha, null);
                 case "mathesar" -> criarMathesar(cadastro, senha);
                 case "maily" -> verificarMaily();
                 default -> throw new IllegalArgumentException("Serviço desconhecido");
@@ -87,7 +87,18 @@ class ContasServicosInstalacao {
         return redirecionouPara(resposta, "/newsletter") ? pronto(cadastro.email()) : recusado();
     }
 
-    private Resultado criarChatwoot(ServicoInstalacao.Cadastro cadastro, String senha)
+    Resultado criarChatwootComWhatsapp(ServicoInstalacao.Cadastro cadastro, String senha, WhatsappInstalacao whatsapp) {
+        try {
+            return criarChatwoot(cadastro, senha, whatsapp);
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt();
+            return bloqueado("O Chatwoot não concluiu a configuração. Tente novamente.");
+        } catch (IOException | ResponseStatusException erro) {
+            return bloqueado("Não foi possível preparar a caixa de WhatsApp no Chatwoot. Tente novamente.");
+        }
+    }
+
+    private Resultado criarChatwoot(ServicoInstalacao.Cadastro cadastro, String senha, WhatsappInstalacao whatsapp)
             throws IOException, InterruptedException {
         if (chatwoot.isBlank()) return semEndereco();
         var sessao = new Sessao(chatwoot);
@@ -104,7 +115,16 @@ class ContasServicosInstalacao {
         var resposta = sessao.enviarJson("/auth/sign_in", json.writeValueAsString(
                 Map.of("email", cadastro.email(), "password", senha)));
         if (resposta.statusCode() == 200 && resposta.headers().firstValue("access-token").isPresent()) {
-            return pronto(cadastro.email());
+            if (whatsapp == null) return pronto(cadastro.email());
+            try {
+                var acesso = dadosChatwoot(resposta);
+                if (acesso.organizacoes().size() != 1)
+                    return bloqueado("Escolha a organização para vincular o WhatsApp no Chatwoot.");
+                return prepararCaixa(sessao, resposta, cadastro.email(), acesso.organizacoes().getFirst().id(),
+                        acesso.usuario(), whatsapp);
+            } finally {
+                sessao.encerrarChatwoot(resposta);
+            }
         }
         if (resposta.statusCode() == 401 || resposta.statusCode() == 403) {
             return formulario == null
@@ -142,21 +162,7 @@ class ContasServicosInstalacao {
                 throw chatwootIndisponivel();
             }
             try {
-                var usuario = json.readTree(resposta.body()).path("data");
-                long id = usuario.path("id").longValue();
-                var organizacoes = new ArrayList<OrganizacaoChatwoot>();
-                for (var conta : usuario.path("accounts")) {
-                    long contaId = conta.path("id").longValue();
-                    if (contaId > 0 && "administrator".equals(conta.path("role").asText())
-                            && "active".equals(conta.path("status").asText())) {
-                        organizacoes.add(new OrganizacaoChatwoot(contaId, conta.path("name").asText()));
-                    }
-                }
-                if (id <= 0 || organizacoes.isEmpty()) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "A conta precisa administrar uma organização ativa do Chatwoot.");
-                }
-                return new AcessoChatwoot(id, List.copyOf(organizacoes));
+                return dadosChatwoot(resposta);
             } finally {
                 sessao.encerrarChatwoot(resposta);
             }
@@ -166,6 +172,76 @@ class ContasServicosInstalacao {
         } catch (IOException | IllegalArgumentException | tools.jackson.core.JacksonException erro) {
             throw chatwootIndisponivel();
         }
+    }
+
+    private AcessoChatwoot dadosChatwoot(HttpResponse<String> resposta) {
+        var usuario = json.readTree(resposta.body()).path("data");
+        long id = usuario.path("id").longValue();
+        var organizacoes = new ArrayList<OrganizacaoChatwoot>();
+        for (var conta : usuario.path("accounts")) {
+            long contaId = conta.path("id").longValue();
+            if (contaId > 0 && "administrator".equals(conta.path("role").asText())
+                    && "active".equals(conta.path("status").asText())) {
+                organizacoes.add(new OrganizacaoChatwoot(contaId, conta.path("name").asText()));
+            }
+        }
+        if (id <= 0 || organizacoes.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "A conta precisa administrar uma organização ativa do Chatwoot.");
+        }
+        return new AcessoChatwoot(id, List.copyOf(organizacoes));
+    }
+
+    Resultado prepararCaixaChatwoot(String email, String senha, long organizacao, WhatsappInstalacao whatsapp) {
+        var sessao = new Sessao(chatwoot);
+        try {
+            var resposta = sessao.enviarJson("/auth/sign_in", json.writeValueAsString(Map.of("email", email, "password", senha)));
+            if (resposta.statusCode() != 200) return bloqueado("Não foi possível entrar no Chatwoot.");
+            try {
+                var acesso = dadosChatwoot(resposta);
+                if (acesso.organizacoes().stream().noneMatch(item -> item.id() == organizacao))
+                    return bloqueado("A organização escolhida não está disponível no Chatwoot.");
+                return prepararCaixa(sessao, resposta, email, organizacao, acesso.usuario(), whatsapp);
+            } finally {
+                sessao.encerrarChatwoot(resposta);
+            }
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt();
+            return bloqueado("O Chatwoot não concluiu a configuração. Tente novamente.");
+        } catch (IOException | ResponseStatusException erro) {
+            return bloqueado("Não foi possível preparar a caixa de WhatsApp no Chatwoot. Tente novamente.");
+        }
+    }
+
+    private Resultado prepararCaixa(Sessao sessao, HttpResponse<String> acesso, String email,
+            long organizacao, long usuario, WhatsappInstalacao whatsapp) throws IOException, InterruptedException {
+        String callback = whatsapp.callbackChatwoot();
+        String conta = "/api/v1/accounts/" + organizacao;
+        String identificadorSessao = whatsapp.sessao().toString();
+        var caixas = json.readTree(sessao.chatwoot(acesso, "GET", conta + "/inboxes", null)).path("payload");
+        JsonNode caixa = null;
+        for (var item : caixas) {
+            if ("Channel::Api".equals(item.path("channel_type").asText())
+                    && identificadorSessao.equals(item.path("additional_attributes").path("afirma_whatsapp").asText())) {
+                caixa = item;
+                break;
+            }
+        }
+        if (caixa == null) {
+            caixa = json.readTree(sessao.chatwoot(acesso, "POST", conta + "/inboxes", json.writeValueAsString(Map.of(
+                    "name", "WhatsApp da FIRMA", "channel", Map.of("type", "api", "webhook_url", callback,
+                            "hmac_mandatory", true, "additional_attributes", Map.of("afirma_whatsapp", identificadorSessao))))));
+        }
+        int id = caixa.path("id").asInt();
+        if (id < 1) throw chatwootIndisponivel();
+        if (!callback.equals(caixa.path("webhook_url").asText())) {
+            sessao.chatwoot(acesso, "PATCH", conta + "/inboxes/" + id,
+                    json.writeValueAsString(Map.of("channel", Map.of("webhook_url", callback))));
+        }
+        sessao.chatwoot(acesso, "POST", conta + "/inbox_members",
+                json.writeValueAsString(Map.of("inbox_id", id, "user_ids", List.of(usuario))));
+        whatsapp.vincularChatwoot(id, caixa.path("inbox_identifier").asText(), caixa.path("hmac_token").asText());
+        return new Resultado("PRONTO", email, null, organizacao, usuario, id);
     }
 
     private static ResponseStatusException chatwootIndisponivel() {
@@ -288,7 +364,11 @@ class ContasServicosInstalacao {
                 && resposta.headers().firstValue("location").orElse("").endsWith(destino);
     }
 
-    record Resultado(String estado, String identificador, String motivo, Long organizacao, Long usuario) {
+    record Resultado(String estado, String identificador, String motivo, Long organizacao, Long usuario, Integer caixa) {
+        Resultado(String estado, String identificador, String motivo, Long organizacao, Long usuario) {
+            this(estado, identificador, motivo, organizacao, usuario, null);
+        }
+
         Resultado(String estado, String identificador, String motivo) {
             this(estado, identificador, motivo, null, null);
         }
@@ -370,6 +450,20 @@ class ContasServicosInstalacao {
                     .findFirst().ifPresent(cookie -> requisicao.header("X-CSRFToken", cookie.getValue()));
             return cliente.send(requisicao.POST(HttpRequest.BodyPublishers.ofString(corpo)).build(),
                     HttpResponse.BodyHandlers.ofString());
+        }
+
+        String chatwoot(HttpResponse<String> acesso, String metodo, String caminho, String corpo)
+                throws IOException, InterruptedException {
+            var requisicao = pedido(origem.resolve(caminho)).header("Accept", "application/json");
+            for (String cabecalho : List.of("access-token", "client", "uid", "token-type", "expiry")) {
+                acesso.headers().firstValue(cabecalho).ifPresent(valor -> requisicao.header(cabecalho, valor));
+            }
+            if (corpo != null) requisicao.header("Content-Type", "application/json");
+            var retorno = cliente.send(requisicao.method(metodo, corpo == null
+                    ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(corpo)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if (retorno.statusCode() < 200 || retorno.statusCode() >= 300) throw chatwootIndisponivel();
+            return retorno.body();
         }
 
         void encerrarChatwoot(HttpResponse<String> resposta) {

@@ -99,7 +99,10 @@ class ServicoInstalacao {
             for (String servico : SERVICOS) {
                 if (servico.equals("sms") || servico.equals("whatsapp")) continue;
                 if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
-                    gravar(dados.administrador(), servico, contas.criar(servico, dados.cadastro(), pedido.senha()));
+                    var resultado = servico.equals("chatwoot") && whatsappPronto()
+                            ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senha(), whatsapp)
+                            : contas.criar(servico, dados.cadastro(), pedido.senha());
+                    gravar(dados.administrador(), servico, resultado);
                 }
             }
             return situacao();
@@ -126,10 +129,15 @@ class ServicoInstalacao {
                     .filter(opcao -> opcao.id() == pedido.organizacao())
                     .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                             "Escolha uma organização ativa que você administra."));
-            gravar(dados.administrador(), "chatwoot",
-                    new ContasServicosInstalacao.Resultado("PRONTO", email, null, organizacao.id(), acesso.usuario()));
+            var resultado = whatsappPronto() ? contas.prepararCaixaChatwoot(email, pedido.senha(), organizacao.id(), whatsapp)
+                    : new ContasServicosInstalacao.Resultado("PRONTO", email, null, organizacao.id(), acesso.usuario());
+            gravar(dados.administrador(), "chatwoot", resultado);
             return new VinculoChatwoot(List.of(), situacao());
         });
+    }
+
+    private boolean whatsappPronto() {
+        return situacao().etapas().stream().anyMatch(etapa -> etapa.servico().equals("whatsapp") && etapa.estado().equals("PRONTO"));
     }
 
     boolean reinicioChatwootDisponivel() {
@@ -210,10 +218,10 @@ class ServicoInstalacao {
         banco.update("""
             UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao", ARRAY[CAST(? AS text)],
                 jsonb_build_object('estado', CAST(? AS text), 'identificador', CAST(? AS text), 'motivo', CAST(? AS text),
-                    'organizacao', CAST(? AS bigint), 'usuario', CAST(? AS bigint)))
+                    'organizacao', CAST(? AS bigint), 'usuario', CAST(? AS bigint), 'caixa', CAST(? AS integer)))
             WHERE "GlobalId"=?
             """, servico, resultado.estado(), resultado.identificador(), resultado.motivo(),
-                resultado.organizacao(), resultado.usuario(), administrador);
+                resultado.organizacao(), resultado.usuario(), resultado.caixa(), administrador);
     }
 
     private Instalacao carregar() {
