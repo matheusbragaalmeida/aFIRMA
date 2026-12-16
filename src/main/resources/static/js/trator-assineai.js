@@ -193,6 +193,7 @@
     elemento: '#tabela-assineai',
     rotulo: 'Assinaturas',
     storageId: armazenamento,
+    persistirFiltrosAtivos: true,
     dados,
     colunas,
     recursos: { detalhes: false },

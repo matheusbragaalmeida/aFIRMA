@@ -398,3 +398,7 @@ dialog.af-detalhes .af-detalhes-fechar:focus-visible{outline:3px solid var(--pri
   border-color: var(--af-destaque);
   color: var(--af-destaque);
 }
+
+.af-tabela .titulo-coluna[draggable="true"]:active { cursor: grabbing; }
+.af-tabela th[data-soltar-coluna="antes"] { box-shadow: inset 3px 0 var(--af-destaque); }
+.af-tabela th[data-soltar-coluna="depois"] { box-shadow: inset -3px 0 var(--af-destaque); }

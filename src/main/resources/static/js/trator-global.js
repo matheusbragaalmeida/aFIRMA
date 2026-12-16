@@ -6,6 +6,7 @@
     elemento: '#tabela-global',
     rotulo: 'Registros da GLOBAL',
     storageId: 'firma-global',
+    persistirFiltrosAtivos: true,
     dados,
     colunas: [
       { id: 'nome', nome: 'Nome' },
