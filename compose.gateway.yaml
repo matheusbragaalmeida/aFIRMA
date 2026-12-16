@@ -63,6 +63,8 @@ services:
       APP_CHAT_BRIDGE_KEY: ${APP_CHAT_BRIDGE_KEY:-afirma-baileys-chave-exclusiva-ambiente-local}
       APP_CHAT_AUTH_DIR: /dados
       APP_CHAT_SOMENTE_PAREAMENTO: "true"
+      APP_CHATWOOT_API_URL: http://chatwoot:3000
+      APP_CHATWOOT_CALLBACK_BASE: http://baileys:8091
     volumes:
       - baileys_dados:/dados
 
