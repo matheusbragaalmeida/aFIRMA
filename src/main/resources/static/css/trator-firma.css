@@ -180,3 +180,18 @@ body.pagina-chatwoot #chatwoot{position:static;flex:1;min-height:0;width:100%;he
   box-shadow: var(--sombra-acao-principal-hover);
   filter: none;
 }
+
+.trator-espera { position: relative; min-height: 208px; }
+.trator-espera > :not(.trator-carregando) { visibility: hidden; }
+.trator-carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: var(--foreground);
+  background: repeating-linear-gradient(
+    to bottom, var(--secondary) 0 30px, var(--card) 30px 40px
+  ) center / calc(100% - 24px) calc(100% - 24px) no-repeat;
+}
+.trator-carregando > span { background: var(--card); padding: 4px 8px; }

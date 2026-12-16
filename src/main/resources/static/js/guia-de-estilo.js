@@ -62,3 +62,11 @@ FirmaTrator.montar({
     paginacao: false, persistencia: false, selecao: false
   }
 });
+
+const simular = document.getElementById('guia-simular-carregamento');
+simular.addEventListener('click', async () => {
+  simular.disabled = true;
+  const painel = document.getElementById('guia-tabela-carregamento');
+  await FirmaTrator.mostrarCarregamento(painel, new Promise(resolve => setTimeout(resolve, 1400)), 0);
+  simular.disabled = false;
+});
