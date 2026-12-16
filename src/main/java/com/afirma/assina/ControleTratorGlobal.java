@@ -73,7 +73,7 @@ class ControleTratorGlobal {
         nome = validarCampo(nome, 50, "nome");
         sobrenome = validarCampo(sobrenome, 50, "sobrenome");
         email = validarCampo(email, 200, "e-mail");
-        if (!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+        if (!emailValido(email)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um e-mail válido");
         }
         try {
@@ -100,6 +100,14 @@ class ControleTratorGlobal {
             cofre.autorizarVencidoGlobal(usuario, permitirVencido);
         }
         return new Cadastro(nome, sobrenome, email);
+    }
+
+    private boolean emailValido(String email) {
+        int arroba = email.indexOf('@');
+        int ponto = email.indexOf('.', arroba + 2);
+        return arroba > 0 && arroba == email.lastIndexOf('@')
+                && ponto > arroba && ponto < email.length() - 1
+                && email.chars().noneMatch(c -> c == ' ' || (c >= '\t' && c <= '\r'));
     }
 
     private String validarCampo(String valor, int limite, String nome) {
