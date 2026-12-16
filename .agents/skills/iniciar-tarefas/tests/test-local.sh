@@ -78,6 +78,12 @@ if python3 "$skill/scripts/receita-guard.py" "$tmp/pr-vago.md" 2>/dev/null; then
 cat > "$tmp/entrega.md" <<'MD'
 ## Receita de teste #123
 
+**Branch** `123-assunto`
+
+```bash
+cd '/caminho/worktree de teste' && git switch '123-assunto'
+```
+
 **Ambiente** [Aplicação](http://127.0.0.1:8188/)
 **Dados e acesso** Conta fictícia sem cadastro anterior.
 
@@ -89,6 +95,14 @@ cat > "$tmp/entrega.md" <<'MD'
 O teste local passou.
 MD
 python3 "$skill/scripts/receita-guard.py" --entrega "$tmp/entrega.md"
+sed "s/git switch '123-assunto'/git switch '456-outra'/" "$tmp/entrega.md" > "$tmp/entrega-branch-errada.md"
+if python3 "$skill/scripts/receita-guard.py" --entrega "$tmp/entrega-branch-errada.md" 2>/dev/null; then
+  echo 'Entrega com comando para outra branch passou' >&2; exit 1
+fi
+sed '/^\*\*Branch\*\*/d' "$tmp/entrega.md" > "$tmp/entrega-sem-branch.md"
+if python3 "$skill/scripts/receita-guard.py" --entrega "$tmp/entrega-sem-branch.md" 2>/dev/null; then
+  echo 'Entrega sem branch passou' >&2; exit 1
+fi
 if python3 "$skill/scripts/receita-guard.py" --entrega "$tmp/pr.md" 2>/dev/null; then
   echo 'Entrega sem receita própria passou' >&2; exit 1
 fi
