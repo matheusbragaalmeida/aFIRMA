@@ -77,6 +77,9 @@ class ControleDetalhesAssineAi {
                        'Resumos dos PDFs originais', h."HistoricoDados"->'hashOriginais',
                        'Versão apresentada', h."HistoricoDados"->'versaoApresentada'))
                      WHEN 'ASSINATURA_FINALIZADA' THEN jsonb_build_object('Documentos', h."HistoricoDados"->'documentos')
+                     WHEN 'SELO_CERTIFICADO_APLICADO' THEN jsonb_build_object(
+                       'Titular', h."HistoricoDados"->'titular', 'Número de série', h."HistoricoDados"->'numeroSerie',
+                       'Resumo do PDF', h."HistoricoDados"->'sha256')
                      WHEN 'ASSINATURA_RECUSADA' THEN jsonb_build_object('Motivo', h."HistoricoDados"->'motivo')
                      WHEN 'TITULO_EDITADO' THEN jsonb_build_object('Título', h."HistoricoDados"->'titulo')
                    END::text
