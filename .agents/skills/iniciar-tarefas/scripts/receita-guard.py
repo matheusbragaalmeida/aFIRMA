@@ -2,6 +2,7 @@
 """Valida receitas no PR e na resposta final."""
 import argparse
 import re
+import shlex
 from pathlib import Path
 
 argumentos = argparse.ArgumentParser(description=__doc__)
@@ -16,6 +17,17 @@ if not receitas:
     raise SystemExit('Entrega sem seção ## Receita de teste' if opcoes.entrega else 'PR sem seção ## Como testar')
 
 for receita in receitas:
+    if opcoes.entrega:
+        abertura = re.match(r'\s*\*\*Branch\*\* [`]([^`\s]+)[`]\s*```bash\n([^\n]+)\n```(?:\n|$)', receita)
+        if not abertura:
+            raise SystemExit('Informe **Branch** e um bloco bash logo abaixo do título da receita')
+        branch, comando = abertura.groups()
+        try:
+            partes = shlex.split(comando)
+        except ValueError:
+            raise SystemExit('Corrija as aspas no comando de abertura do worktree') from None
+        if len(partes) != 6 or partes[0] != 'cd' or not Path(partes[1]).is_absolute() or partes[2:] != ['&&', 'git', 'switch', branch]:
+            raise SystemExit('Use cd com o caminho absoluto do worktree e git switch com a branch informada')
     if opcoes.entrega and not all(
         re.search(rf'(?m)^\*\*{rotulo}\*\*[ \t]+\S', receita) for rotulo in ('Ambiente', 'Dados e acesso')
     ):

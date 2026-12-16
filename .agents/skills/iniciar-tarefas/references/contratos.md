@@ -8,34 +8,31 @@ Guarde arquivos de lote em diretório local fora do repositório alvo. Cada issu
 
 `pr.md` segue `template-pr.md`. A receita deve provar o claim na fronteira correta: UI por navegação e observação na tela; persistência por releitura; API por fluxo completo; integração por evento e efeito externo de teste. Forneça links Markdown para cada rota ou serviço necessário, sequência numerada desde a condição inicial, ação exata e `Esperado:` verificável por passo. Verifique as URLs de fato e mantenha o ambiente local ativo até o usuário terminar. Se não houver prova, declare a limitação.
 
-A resposta final da implementação é a entrega ao usuário. Cada seção `## Receita de teste` informa **Ambiente** com link verificado, **Dados e acesso** com estado inicial e dados fictícios e passos numerados com `Esperado:`. A seção `## Verificação` informa comandos executados, resultados e pendências. Quando várias issues compartilham o mesmo fluxo, identifique quais passos validam cada uma. Se um serviço necessário estiver indisponível, descreva o bloqueio e os passos que já podem ser executados. Valide o próprio texto final com `receita-guard.py --entrega`.
+A resposta final da implementação é a entrega ao usuário. Logo abaixo de cada título `## Receita de teste`, informe **Branch** com o nome exato em código e um bloco `bash` com um comando copiável, como `cd '/caminho/absoluto/do/worktree' && git switch '123-assunto'`. Use os valores reais na entrega ao usuário e mantenha caminhos locais fora dos textos públicos. Depois informe **Ambiente** com link verificado, **Dados e acesso** com estado inicial e dados fictícios e passos numerados com `Esperado:`. A seção `## Verificação` informa comandos executados, resultados e pendências. Quando várias issues compartilham o mesmo fluxo, identifique quais passos validam cada uma. Se um serviço necessário estiver indisponível, descreva o bloqueio e os passos que já podem ser executados. Valide o próprio texto final com `receita-guard.py --entrega`.
 
 ## Receita completa
 
-```markdown
-## #<n> <título>
-### Acesso ao teste
-| Campo | Valor |
-|---|---|
-| URL raiz | [abrir aplicação](<URL que respondeu sem erro>) |
-| Login | <usuário de teste ou como obtê-lo> |
-| Senha | <referência segura, nunca segredo real em texto público> |
-| Papel e dados | <papel e registros fictícios necessários> |
+````markdown
+## Receita de teste #123
 
-### Passos e resultado esperado
+**Branch** `123-assunto`
+
+```bash
+cd '/caminho/absoluto/do/worktree' && git switch '123-assunto'
+```
+
+**Ambiente** [Abrir aplicação](<URL verificada>).
+
+**Dados e acesso** <como obter o acesso de teste, papel e registros fictícios>.
+
 1. Abra [tela A](<URL verificada>), navegue por <menu>, execute <ação com dados fictícios>.
    **Esperado:** <resultado observável>.
 2. Abra [tela B](<URL verificada>), execute <ação de borda>, recarregue quando persistência fizer parte do claim.
    **Esperado:** <resultado observável e persistido>.
 
-### Testes automatizados para repetir
-<comando exato e copiável>
+## Verificação
 
-### O que o agente executou
-<comando, resultado real, data e limitação>
-
-### Decisões e limites
-<decisão unilateral, por quê, custo se errada; prova não obtida>
-```
+<comandos executados, resultados e limitações>
+````
 
 Cada reentrega após reprovação, dúvida ou reabertura do ambiente repete o bloco inteiro. Credencial e URL vêm da configuração ou do ambiente observado, nunca de inferência. O comentário público de entrega não deve conter senha; `entrega.md` pode apontar uma referência segura para acesso.
