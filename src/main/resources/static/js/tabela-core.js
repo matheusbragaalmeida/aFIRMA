@@ -345,14 +345,22 @@
       const grupo = this.no('colunas');
       const ids = this.idsVisiveis();
       const tabela = this.no('tabela');
+      const larguras = this.estado.larguras;
+      const total = ids.reduce((soma, id) => soma + larguras[id], 0);
+      const totalDados = this.estado.visiveis.reduce((soma, id) => soma + larguras[id], 0);
+      const disponivel = this.config.preencherLargura ? this.no('scroll')?.clientWidth ?? 0 : 0;
+      const sobra = Math.max(0, disponivel - total);
+      const larguraExibida = id => id === 'acoes' || id === 'selecao'
+        ? larguras[id]
+        : larguras[id] + sobra * larguras[id] / totalDados;
       grupo.replaceChildren();
       ids.forEach(id => {
         const colunaAtual = criar('col');
         colunaAtual.dataset.colunaId = id;
-        colunaAtual.style.width = `${this.estado.larguras[id]}px`;
+        colunaAtual.style.width = `${larguraExibida(id)}px`;
         grupo.append(colunaAtual);
       });
-      tabela.style.width = `${ids.reduce((total, id) => total + this.estado.larguras[id], 0)}px`;
+      tabela.style.width = `${totalDados ? total + sobra : total}px`;
       if (!this.estado.fixadas.size) return;
       const esquerda = this.config.acoesFixas && this.recursos.selecao ? this.estado.larguras.selecao : 0;
       for (const [lado, ordem, inicial] of [['esquerda', ids, esquerda], ['direita', [...ids].reverse(), 0]]) {
@@ -360,7 +368,7 @@
         for (const id of ordem) {
           if (this.estado.fixadas.get(id) !== lado) continue;
           tabela.style.setProperty(`--af-fixada-${this.colunas.indexOf(this.coluna(id))}`, `${recuo}px`);
-          recuo += this.estado.larguras[id];
+          recuo += larguraExibida(id);
         }
       }
     }
@@ -1051,10 +1059,18 @@
           ancora?.focus({ preventScroll: true });
         }
       });
+      const areaRolavel = this.config.preencherLargura ? this.no('scroll') : null;
+      let larguraAnterior = areaRolavel?.clientWidth;
       this.observadorLargura = new ResizeObserver(() => {
+        const larguraAtual = areaRolavel?.clientWidth;
+        if (larguraAtual !== larguraAnterior) {
+          larguraAnterior = larguraAtual;
+          if (this.no('colunas').childElementCount) this.aplicarLarguras();
+        }
         if (this.menuHeader) this.reposicionar();
       });
       this.observadorLargura.observe(this.raiz);
+      if (areaRolavel) this.observadorLargura.observe(areaRolavel);
       this.ouvir(window, 'resize', () => this.reposicionar());
       this.ouvir(window, 'scroll', () => this.reposicionar(), {
         capture: true
