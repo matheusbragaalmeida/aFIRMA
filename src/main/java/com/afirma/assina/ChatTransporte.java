@@ -77,6 +77,15 @@ public class ChatTransporte {
     chamar("POST", "/sessoes/" + canal, null);
   }
 
+  String callbackChatwoot(UUID canal) {
+    return chamar("GET", "/sessoes/" + canal + "/chatwoot", null).path("callback").asText();
+  }
+
+  void vincularChatwoot(UUID canal, int caixa, String identificador, String segredo) {
+    chamar("POST", "/sessoes/" + canal + "/chatwoot",
+        java.util.Map.of("caixa", caixa, "identificador", identificador, "segredo", segredo));
+  }
+
   public JsonNode conexao(UUID canal) {
     return chamar("GET", "/sessoes/" + canal + "/conexao", null);
   }
