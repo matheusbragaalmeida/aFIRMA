@@ -172,6 +172,47 @@
     const esperaMaxima = new Promise(resolve => limite = setTimeout(resolve, 3000));
     return Promise.race([fontes, esperaMaxima]).finally(() => clearTimeout(limite));
   }
+  function preencherAcoes(celula, ...botoes) {
+    celula.classList.add('acoes-padrao');
+    celula.append(...botoes);
+  }
+  function criarExpansao() {
+    let atual;
+    function fechar() {
+      if (!atual) return;
+      atual.eventos.abort();
+      atual.botao.setAttribute('aria-expanded', 'false');
+      atual.botao.removeAttribute('aria-controls');
+      atual.linha.remove();
+      atual = null;
+    }
+    function abrir(botao, painel) {
+      fechar();
+      const original = botao.closest('tr');
+      const linha = document.createElement('tr');
+      linha.className = 'trator-linha-expandida';
+      const celula = linha.insertCell();
+      celula.colSpan = original.cells.length;
+      painel.classList.add('trator-painel-linha');
+      celula.append(painel);
+      original.after(linha);
+      const rolagem = original.closest('.tabela-scroll');
+      const eventos = new AbortController();
+      const alinhar = () => painel.style.setProperty('--trator-deslocamento', `${rolagem.scrollLeft}px`);
+      rolagem.addEventListener('scroll', alinhar, { passive: true, signal: eventos.signal });
+      alinhar();
+      botao.setAttribute('aria-expanded', 'true');
+      botao.setAttribute('aria-controls', painel.id);
+      atual = { botao, linha, eventos };
+      return eventos.signal;
+    }
+    function preparar(botao) {
+      botao.dataset.expansaoLinha = '';
+      botao.setAttribute('aria-expanded', 'false');
+      return botao;
+    }
+    return { abrir, fechar, preparar };
+  }
   function montar(configuracao) {
     const slots = {};
     for (const [nome, seletor] of Object.entries(configuracao.templates ?? {})) {
@@ -262,6 +303,8 @@
   window.FirmaTrator = Object.freeze({
     recursos,
     montar,
+    preencherAcoes,
+    criarExpansao,
     configurarLargura,
     mostrarCarregamento
   });

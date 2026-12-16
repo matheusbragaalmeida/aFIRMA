@@ -15,12 +15,10 @@
   <script src="/js/tabela-core.js" defer></script>
   <script src="/js/mensagens-firma.js" defer></script>
   <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/visibilidade-senha.js" defer></script>
   <script src="/js/trator-global.js" defer></script>
 </head>
 <body class="sistema-trator">
-  <header class="topo topo-marca">
-    <a class="marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span class="marca-ponto">.</span></a>
-  </header>
   <main th:replace="~{fragmentos/modelos/trator :: estrutura('pagina-global', '', ~{::conteudoTrator})}">
     <th:block th:fragment="conteudoTrator">
       <div id="tabela-global" data-trator-carregamento></div>
@@ -31,9 +29,58 @@
       </template>
       <template id="comandos-global">
         <nav class="trator-firma" aria-label="Módulos do Trator">
+          <a class="trator-aba trator-marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span>.</span></a>
           <a class="trator-aba" href="/afirma/trator" aria-current="page">GLOBAL</a>
           <a class="trator-aba" href="/assineai/trator">AssineAi</a>
         </nav>
+      </template>
+      <template id="detalhes-global">
+        <section class="global-expansao" id="global-detalhes" aria-labelledby="global-certificado-titulo">
+          <header><h2 id="global-certificado-titulo">Cadastro GLOBAL</h2></header>
+          <form class="global-editar-cadastro">
+            <section class="assineai-detalhes-bloco">
+              <h3>Detalhes</h3>
+              <dl class="global-cadastro"></dl>
+              <div class="campos" data-global-edicao hidden>
+                <div><label for="global-nome">Nome</label><input id="global-nome" name="nome" maxlength="50" required></div>
+                <div><label for="global-sobrenome">Sobrenome</label><input id="global-sobrenome" name="sobrenome" maxlength="50" required></div>
+                <div><label for="global-email">E-mail</label><input id="global-email" name="email" type="email" maxlength="200" required></div>
+              </div>
+            </section>
+            <section class="assineai-detalhes-bloco">
+              <h3>Certificado digital</h3>
+              <p class="assineai-situacao" role="status">Carregando certificado…</p>
+              <div class="campos" data-global-edicao hidden>
+                <div>
+                  <label for="global-certificado-arquivo">Arquivo PFX ou P12</label>
+                  <input id="global-certificado-arquivo" name="certificado" type="file"
+                         accept=".pfx,.p12,application/x-pkcs12">
+                </div>
+                <div class="campo">
+                  <label for="global-certificado-senha">Senha do certificado</label>
+                  <div class="entrada-senha">
+                    <input id="global-certificado-senha" name="senha" type="password"
+                           maxlength="256" autocomplete="off">
+                    <button type="button" class="botao-olho" data-visibilidade-senha
+                            aria-controls="global-certificado-senha" aria-label="Mostrar senha"
+                            aria-pressed="false" hidden></button>
+                  </div>
+                </div>
+                <label class="escolha-pagina">
+                  <input type="checkbox" role="switch" id="global-certificado-vencido">
+                  Permitir certificado vencido
+                </label>
+              </div>
+            </section>
+            <section class="assineai-detalhes-bloco" data-global-edicao hidden>
+              <h3>Ações</h3>
+              <div class="assineai-detalhes-acoes">
+                <button class="acao" type="submit">Salvar</button>
+              </div>
+              <p data-global-retorno role="status"></p>
+            </section>
+          </form>
+        </section>
       </template>
       <template id="rodape-global">
         <h1 class="titulo-trator">TRATOR <em>GLOBAL.</em></h1>
