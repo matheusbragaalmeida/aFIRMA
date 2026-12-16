@@ -42,7 +42,7 @@ A etapa **Conectar WhatsApp** oferece pareamento por QR code na ponte Baileys. O
 
 Se o WhatsApp estiver conectado, o guia cria ou reutiliza a caixa **WhatsApp da FIRMA** ao configurar o Chatwoot, adiciona o administrador e associa a caixa à sessão. A caixa recebe mensagens de texto do WhatsApp e envia as respostas do atendimento. A instalação só marca o Chatwoot como pronto depois de configurar o vínculo. Se o WhatsApp for pulado, a conta do Chatwoot pode ser configurada sem essa caixa.
 
-A `GLOBAL` registra os dados cadastrais, o identificador da conta em cada serviço e o estado da configuração. Senhas usadas no cadastro ficam fora da `GLOBAL`. Quando uma integração precisa reter uma credencial técnica, o cofre cifra o segredo antes de persistir o valor.
+A `GLOBAL` registra os dados cadastrais, o identificador da conta em cada serviço e o estado da configuração. A senha comum do cadastro fica fora da `GLOBAL`. Quando uma integração precisa reter uma credencial técnica, o cofre cifra o segredo antes de persistir o valor. O cadastro do certificado digital da empresa é opcional. O arquivo e sua senha têm colunas próprias na `GLOBAL`, reservadas para valores cifrados. O operador pode autorizar o uso de um certificado vencido no próprio cadastro. Se o criador do processo tiver certificado cadastrado, o AssineAi o aplica a cada PDF final após os aceites. A configuração do certificado fica no Trator GLOBAL.
 
 ### Reinício do esquema
 

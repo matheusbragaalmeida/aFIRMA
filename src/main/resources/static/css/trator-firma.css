@@ -195,3 +195,26 @@ body.pagina-chatwoot #chatwoot{position:static;flex:1;min-height:0;width:100%;he
   ) center / calc(100% - 24px) calc(100% - 24px) no-repeat;
 }
 .trator-carregando > span { background: var(--card); padding: 4px 8px; }
+
+.af-tabela .tabela-scroll:has(.trator-linha-expandida) {
+  container-type: inline-size;
+}
+
+.af-tabela .trator-linha-expandida > td {
+  padding: 0;
+  white-space: normal;
+  background: var(--background);
+}
+
+.trator-painel-linha {
+  transform: translateX(var(--trator-deslocamento, 0px));
+  width: 100cqi;
+  max-width: 100%;
+  padding: clamp(12px, 3cqi, 24px);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.trator-painel-linha > header h2 {
+  margin: 0 0 4px;
+}
