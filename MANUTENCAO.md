@@ -11,6 +11,12 @@
 
 O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os dados e volumes. A conferência de saúde dos serviços, a verificação de evidências e o botão de testar conexão são funções operacionais.
 
+## Como localizar uma mudança
+
+1. Comece pelo [aviso prévio](AGENTS.md#antes-de-criar-ou-executar). Localize o arquivo ou cenário no registro abaixo. Uma conferência pontual não cria uma suíte de regressão.
+2. Para banco, confira a [ordem de inicialização](src/main/resources/application.yaml), a [compatibilidade](DATABASE.md#inicialização-sem-migrações) e o [aceite com SHA-256 do DDL](DATABASE.md#autorização-para-novas-tabelas). A estrutura nova fica separada da conversão de bases antigas para evitar alterações silenciosas nos registros.
+3. Na [entrega da skill](.agents/skills/iniciar-tarefas/SKILL.md#entregar), cite as linhas pertinentes no [rascunho de PR](.agents/skills/iniciar-tarefas/references/template-pr.md). Ao mover ou retirar um caso, preserve sua origem e indique o destino ou a cobertura perdida.
+
 ## Cobertura retirada na integração
 
 A retirada das suítes em [#341](https://github.com/matheusbragaalmeida/aFIRMA/issues/341) inclui três arquivos que chegaram depois da limpeza inicial. Estes comportamentos ficam sem regressão automatizada.
@@ -27,9 +33,9 @@ Antes de criar arquivos, informe no chat o caminho exato de cada um, por que é 
 
 ## Registro de testes e mudanças de banco
 
-O hook e o CI conferem o caminho dos arquivos novos em pastas de testes e migrações e por nomes convencionais, como `*Test.java`, `*.test.cjs` e `V1__*.sql`. Escreva o caminho completo relativo à raiz entre crases. A revisão humana confere o aviso prévio, o conteúdo, colunas e casos adicionados dentro de arquivos existentes.
+O [hook](.agents/skills/iniciar-tarefas/scripts/hooks/pre-commit) e a [CI](.github/workflows/ci-cd.yml) usam o [verificador de registros](.agents/skills/iniciar-tarefas/scripts/tabelas-guard.py) para conferir o caminho dos arquivos novos em pastas de testes e migrações e por nomes convencionais, como `*Test.java`, `*.test.cjs` e `V1__*.sql`. Escreva o caminho completo relativo à raiz entre crases. Sem uma linha com o caminho reconhecido, a verificação falha. A revisão humana confere a ordem do aviso, a finalidade, o resultado observado, nomes fora das convenções e mudanças em arquivos existentes, inclusive colunas e cenários novos.
 
-Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vários casos, use o nome do método ou cenário junto ao caminho. Atualize a linha ao mover ou retirar o item. Vincule a decisão de banco ao [DATABASE.md](DATABASE.md). Não inclua segredos.
+Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vários casos, use o nome do método ou cenário junto ao caminho. No estado, distinga o que foi observado do que continua pendente. Não inclua segredos.
 
 | Data e origem | Tipo e arquivo | Finalidade | Execução e ambiente | Resultado esperado, impacto e reversão | Estado |
 | --- | --- | --- | --- | --- | --- |
