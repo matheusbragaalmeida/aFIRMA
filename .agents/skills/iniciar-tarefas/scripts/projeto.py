@@ -41,6 +41,59 @@ def items():
     return gh('project', 'item-list', NUMBER, '--owner', OWNER, '--format', 'json', '--limit', '1000', json_out=True)['items']
 
 
+def itens_da_url(url):
+    """Lê só os vínculos do conteúdo solicitado. Uma página incompleta impede a escrita."""
+    if not re.fullmatch(rf'https://github\.com/{re.escape(REPO)}/(?:issues|pull)/[0-9]+', url):
+        raise SystemExit('URL fora do repositório esperado')
+    consulta = """
+      query($url: URI!) {
+        resource(url: $url) {
+          ... on Issue { projectItems(first: 20, includeArchived: true) { ...Vinculos } }
+          ... on PullRequest { projectItems(first: 20, includeArchived: true) { ...Vinculos } }
+        }
+      }
+      fragment Vinculos on ProjectV2ItemConnection {
+        pageInfo { hasNextPage }
+        nodes {
+          id isArchived
+          project { number title owner { ... on User { login } } }
+          status: fieldValueByName(name: "Status") {
+            ... on ProjectV2ItemFieldSingleSelectValue { name }
+          }
+          links: fieldValueByName(name: "Linked pull requests") {
+            ... on ProjectV2ItemFieldPullRequestValue {
+              pullRequests(first: 100) { pageInfo { hasNextPage } nodes { url } }
+            }
+          }
+        }
+      }
+    """
+    resposta = gh('api', 'graphql', '-f', f'query={consulta}', '-f', f'url={url}', json_out=True)
+    recurso = resposta['data']['resource']
+    if not recurso or recurso['projectItems']['pageInfo']['hasNextPage']:
+        raise SystemExit('Consulta de vínculos incompleta. Confira o Project antes de escrever.')
+    encontrados = []
+    for item in recurso['projectItems']['nodes']:
+        projeto = item['project']
+        if projeto['owner'].get('login') != OWNER or str(projeto['number']) != NUMBER:
+            continue
+        if item['isArchived']:
+            raise SystemExit('Item arquivado no Project. Confira antes de escrever.')
+        if projeto['title'] != PROJECT_TITLE:
+            raise SystemExit('Título inesperado no Project #6')
+        prs = (item['links'] or {}).get('pullRequests')
+        if prs and prs['pageInfo']['hasNextPage']:
+            raise SystemExit('Lista incompleta de PRs vinculados. Confira antes de escrever.')
+        encontrados.append({
+            'id': item['id'], 'content': {'url': url},
+            'status': (item['status'] or {}).get('name'),
+            'linked pull requests': [pr['url'] for pr in prs['nodes']] if prs else [],
+        })
+    if len(encontrados) > 1:
+        raise SystemExit('Item duplicado no Project. Confira antes de escrever.')
+    return encontrados
+
+
 def issue(number):
     data = gh('issue', 'view', str(number), '--repo', REPO, '--json', 'id,number,title,body,url,state,assignees,labels,milestone,closedAt,projectItems', json_out=True)
     if data['number'] != number:
@@ -49,7 +102,7 @@ def issue(number):
 
 
 def item_for(url):
-    found = [i for i in items() if i.get('content', {}).get('url') == url]
+    found = itens_da_url(url)
     if len(found) != 1:
         raise SystemExit(f'Esperado 1 item no Project para {url}; encontrados {len(found)}')
     return found[0]
@@ -134,9 +187,7 @@ def do_create(args):
 def do_ensure(args):
     project()
     i = issue(args.number)
-    matches = [x for x in items() if x.get('content', {}).get('url') == i['url']]
-    if len(matches) > 1:
-        raise SystemExit('Issue duplicada no Project; investigar')
+    matches = itens_da_url(i['url'])
     if matches:
         print(f'Já vinculada: {i["url"]}')
         return

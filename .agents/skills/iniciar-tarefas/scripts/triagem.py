@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 import sys
-from projeto import REPO, STATUSES, gh, items
+from projeto import REPO, STATUSES, gh, itens_da_url
 
 
 def classificar(issue, item, prs, branches, conta):
@@ -42,9 +42,7 @@ def main():
     if issue['number'] != numero:
         raise SystemExit('Issue divergente')
     issue['assignees'] = [pessoa['login'] for pessoa in issue['assignees']]
-    encontrados = [i for i in items() if i.get('content', {}).get('url') == issue['url']]
-    if len(encontrados) > 1:
-        raise SystemExit('Issue duplicada no Project. Confira os itens antes de escrever.')
+    encontrados = itens_da_url(issue['url'])
     item = encontrados[0] if encontrados else None
     links = (item or {}).get('linked pull requests') or []
     prs = gh('pr', 'list', '--repo', REPO, '--state', 'all', '--limit', '1000', '--json',
