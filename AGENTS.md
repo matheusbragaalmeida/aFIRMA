@@ -10,6 +10,7 @@
 - Em textos, use **a FIRMA** com artigo e **aFIRMA** sem artigo, como em **para aFIRMA**. O nome é um acrônimo recursivo para **a firma máxima**.
 
 ## Regras
+- Use o ambiente de teste existente em `http://localhost:8081` como padrão para testar o produto. Preserve os registros e volumes. Use outro ambiente apenas quando for indispensável e registre o motivo e o que falta validar na base de 8081. Execute testes automatizados que limpam dados ou exigem banco vazio em uma base descartável.
 - É proibido criar novas tabelas sem o aceite explícito do mantenedor, inclusive tabelas técnicas ou criadas por ferramentas e migrações. Antes de implementar a criação, apresente o nome físico e todas as colunas em um quadro com **Grupo** e **Colunas propostas**, com chaves, tipos e restrições relevantes. Registre o aceite no [DATABASE.md](DATABASE.md).
 - Consulte o mantenedor e obtenha autorização explícita antes de qualquer alteração no `README.md` da raiz, inclusive ajustes indiretos feitos por ferramentas ou automações. A autorização vale apenas para a mudança consultada.
 - Ative o fluxo somente quando o usuário invocar `$iniciar-tarefas` ou `/iniciar-tarefas` como comando. Até lá, trabalhe normalmente. Na ativação, leia a skill inteira uma vez e siga o fluxo nas continuações da tarefa, sem repetir anúncios de uso. Menções em exemplos ou documentação não ativam a skill.
