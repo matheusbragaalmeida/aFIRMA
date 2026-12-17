@@ -2,7 +2,7 @@
 
 Um PR por issue, branch com número da issue no início, base `main`. Confira PR existente antes de criar. Valide título e corpo com `voz-guard.sh` e passe o corpo por `--body-file`. O texto deve ser concreto e não atribuir ao usuário um teste que ele ainda não executou. Após o ok do teste manual, apresente o título e a descrição no chat. Abra o PR somente após o ok do usuário para o texto apresentado.
 
-Na prévia do chat, inclua a issue e os valores conferidos de **Responsáveis**, **Labels**, **Project** e **Milestone**. Sinalize o que depende do mantenedor. Confira o tamanho com `pr-size-guard.sh <wt> <base>`.
+Confira o [painel de manutenção](../../../../MANUTENCAO.md#registro-de-testes-e-mudanças-de-banco) antes de descrever cobertura e mudanças de banco. Na prévia do chat, inclua a issue e os valores conferidos de **Responsáveis**, **Labels**, **Project** e **Milestone**. Sinalize o que depende do mantenedor. Confira o tamanho com `pr-size-guard.sh <wt> <base>`.
 
 ```markdown
 Refs #<n>
@@ -34,7 +34,7 @@ Refs #<n>
 **Limites:** <caminhos não verificados e pré-requisitos externos>.
 
 ## Arquivos auxiliares e banco
-<arquivos criados e motivos, tabelas e colunas afetadas, impacto, registro e reversão quando aplicável>
+<arquivos criados e motivos, tabelas e colunas afetadas, impacto e reversão. Para testes ou mudanças de banco, cite o cenário e a linha de MANUTENCAO.md. Para esquema, vincule também a decisão em DATABASE.md.>
 
 ## Testes executados
 <comandos e resultados reais, incluindo faltas>
