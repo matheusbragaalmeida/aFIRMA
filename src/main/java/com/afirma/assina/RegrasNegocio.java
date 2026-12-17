@@ -14,108 +14,121 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class RegrasNegocio {
-  private static final String RESUMO_MODELO_ANTERIOR = "faa6e25bb62ea112be86e6ef5fb9e8cc";
-  private static final String CAMPOS = """
-    SELECT r.id, r.nome, r.chave, r.revisao, publicado.versao, publicado.publicado_em, publicado.publicado_por
-    FROM regra_negocio r
-    LEFT JOIN LATERAL (
-      SELECT versao, publicado_em, publicado_por FROM regra_negocio_publicacao
-      WHERE regra_id = r.id ORDER BY versao DESC LIMIT 1
-    ) publicado ON true
-    """;
+    private static final String CHAVE_ASSINATURA = "assinatura";
+    private final JdbcTemplate banco;
+    private final String referencia;
 
-  private final JdbcTemplate banco;
-  private final String referencia;
-
-  public RegrasNegocio(JdbcTemplate banco) throws IOException {
-    this.banco = banco;
-    this.referencia = new ClassPathResource("static/js/processos/assinatura-referencia.bpmn")
-        .getContentAsString(StandardCharsets.UTF_8);
-  }
-
-  @Transactional
-  public List<Resumo> listar(long empresa) {
-    banco.update("""
-      INSERT INTO regra_negocio (id, empresa_id, chave, nome, rascunho)
-      VALUES (?, ?, 'assinatura', '+ Assinatura', ?) ON CONFLICT (empresa_id, chave) DO NOTHING
-      """, UUID.randomUUID(), empresa, referencia);
-    var modelosAntigos = banco.queryForList("""
-      SELECT id FROM regra_negocio
-      WHERE empresa_id = ? AND chave = 'assinatura' AND revisao = 1 AND md5(rascunho) = ?
-      FOR UPDATE
-      """, UUID.class, empresa, RESUMO_MODELO_ANTERIOR);
-    for (UUID id : modelosAntigos) {
-      banco.update("""
-        UPDATE regra_negocio SET rascunho = ?, revisao = revisao + 1
-        WHERE id = ? AND NOT EXISTS (SELECT 1 FROM regra_negocio_publicacao WHERE regra_id = ?)
-        """, referencia, id, id);
+    public RegrasNegocio(JdbcTemplate banco) throws IOException {
+        this.banco = banco;
+        this.referencia = new ClassPathResource("static/js/processos/assinatura-referencia.bpmn")
+                .getContentAsString(StandardCharsets.UTF_8);
     }
-    return banco.query(CAMPOS + " WHERE r.empresa_id = ? ORDER BY r.nome, r.id",
-        (linha, indice) -> new Resumo(linha.getObject("id", UUID.class), linha.getString("nome"),
-            linha.getString("chave"), linha.getLong("revisao"), linha.getObject("versao", Long.class),
-            linha.getObject("publicado_em", OffsetDateTime.class), linha.getString("publicado_por")), empresa);
-  }
 
-  public Rascunho obter(long empresa, UUID id) {
-    return banco.query("""
-      SELECT id, nome, chave, rascunho, revisao FROM regra_negocio WHERE empresa_id = ? AND id = ?
-      """, (linha, indice) -> new Rascunho(linha.getObject("id", UUID.class), linha.getString("nome"),
-        linha.getString("chave"), linha.getString("rascunho"), linha.getLong("revisao")), empresa, id)
-        .stream().findFirst().orElseThrow(RegrasNegocio::naoEncontrada);
-  }
-
-  @Transactional
-  public Rascunho criar(long empresa, String nome) {
-    if (nome == null || nome.isBlank() || nome.strip().length() > 120) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um nome de até 120 caracteres.");
+    @Transactional
+    public List<Resumo> listar() {
+        banco.update("""
+                INSERT INTO "Rdn" ("RdnId", "RdnChave", "RdnNome", "RdnVersao", "RdnBpmn")
+                VALUES (?, ?, '+ Assinatura', 0, ?) ON CONFLICT ("RdnChave", "RdnVersao") DO NOTHING
+                """, UUID.randomUUID(), CHAVE_ASSINATURA, referencia);
+        return banco.query("""
+                SELECT r."RdnId", r."RdnNome", p."RdnVersao", p."RdnPublicadaEm",
+                       g."GlobalNomeUsuario" || ' ' || g."GlobalSobrenomeUsuario"
+                  FROM "Rdn" r
+                  LEFT JOIN LATERAL (
+                      SELECT "RdnVersao", "RdnPublicadaEm", "RdnPublicadaPor"
+                        FROM "Rdn" WHERE "RdnChave" = r."RdnChave" AND "RdnVersao" > 0
+                       ORDER BY "RdnVersao" DESC LIMIT 1
+                  ) p ON true
+                  LEFT JOIN "GLOBAL" g ON g."GlobalId" = p."RdnPublicadaPor"
+                 WHERE r."RdnVersao" = 0 ORDER BY r."RdnNome", r."RdnId"
+                """, (linha, indice) -> new Resumo(linha.getObject(1, UUID.class), linha.getString(2),
+                linha.getObject(3, Integer.class), linha.getObject(4, OffsetDateTime.class), linha.getString(5)));
     }
-    UUID id = UUID.randomUUID();
-    banco.update("""
-      INSERT INTO regra_negocio (id, empresa_id, chave, nome, rascunho) VALUES (?, ?, ?, ?, ?)
-      """, id, empresa, id.toString(), nome.strip(), referencia);
-    return obter(empresa, id);
-  }
 
-  @Transactional
-  public Rascunho salvar(long empresa, UUID id, long revisao, String bpmn) {
-    ValidadorRegraBpmn.validar(bpmn, false);
-    if (banco.update("""
-      UPDATE regra_negocio SET rascunho = ?, revisao = revisao + 1
-      WHERE empresa_id = ? AND id = ? AND revisao = ?
-      """, bpmn, empresa, id, revisao) == 0) {
-      obter(empresa, id);
-      throw conflito();
+    public Rascunho obter(UUID id) {
+        return rascunho(id, false);
     }
-    return obter(empresa, id);
-  }
 
-  @Transactional
-  public Publicacao publicar(long empresa, UUID id, long revisao, String ator) {
-    long atual = banco.query("""
-      SELECT revisao FROM regra_negocio WHERE empresa_id = ? AND id = ? FOR UPDATE
-      """, (linha, indice) -> linha.getLong(1), empresa, id)
-        .stream().findFirst().orElseThrow(RegrasNegocio::naoEncontrada);
-    if (atual != revisao) throw conflito();
-    Rascunho regra = obter(empresa, id);
-    ValidadorRegraBpmn.validar(regra.bpmn(), true);
-    return banco.queryForObject("""
-      INSERT INTO regra_negocio_publicacao (id, regra_id, versao, bpmn, publicado_por)
-      SELECT ?, ?, COALESCE(MAX(versao), 0) + 1, ?, ? FROM regra_negocio_publicacao WHERE regra_id = ?
-      RETURNING id, versao, publicado_em, publicado_por
-      """, (linha, indice) -> new Publicacao(linha.getObject("id", UUID.class), linha.getLong("versao"),
-          linha.getObject("publicado_em", OffsetDateTime.class), linha.getString("publicado_por")),
-        UUID.randomUUID(), id, regra.bpmn(), ator, id);
-  }
+    public Rascunho criar(String nome) {
+        if (nome == null || nome.isBlank() || nome.strip().length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um nome de até 120 caracteres.");
+        }
+        UUID id = UUID.randomUUID();
+        banco.update("""
+                INSERT INTO "Rdn" ("RdnId", "RdnChave", "RdnNome", "RdnVersao", "RdnBpmn")
+                VALUES (?, ?, ?, 0, ?)
+                """, id, id.toString(), nome.strip(), referencia);
+        return obter(id);
+    }
 
-  private static ResponseStatusException naoEncontrada() {
-    return new ResponseStatusException(HttpStatus.NOT_FOUND, "Regra de negócio não encontrada.");
-  }
+    @Transactional
+    public Rascunho salvar(UUID id, long revisao, String bpmn) {
+        ValidadorRegraBpmn.validar(bpmn, false);
+        Rascunho regra = rascunho(id, true);
+        exigirRevisao(regra, revisao);
+        if (regra.bpmn().equals(bpmn)) return regra;
 
-  private static ResponseStatusException conflito() {
-    return new ResponseStatusException(HttpStatus.CONFLICT, "O rascunho mudou. Reabra a regra antes de salvar ou publicar.");
-  }
+        banco.update("""
+                UPDATE "Rdn" SET "RdnBpmn" = ?, "RdnRevisao" = "RdnRevisao" + 1,
+                       "RdnAtualizadaEm" = clock_timestamp()
+                 WHERE "RdnId" = ?
+                """, bpmn, id);
+        return obter(id);
+    }
 
-  public record Resumo(UUID id, String nome, String chave, long revisao, Long versao, OffsetDateTime publicadoEm, String publicadoPor) {}
-  public record Rascunho(UUID id, String nome, String chave, String bpmn, long revisao) {}
-  public record Publicacao(UUID id, long versao, OffsetDateTime publicadoEm, String publicadoPor) {}
+    @Transactional
+    public Publicacao publicar(UUID id, long revisao, int usuario) {
+        Rascunho regra = rascunho(id, true);
+        exigirRevisao(regra, revisao);
+        ValidadorRegraBpmn.validar(regra.bpmn(), true);
+        return banco.query("""
+                SELECT "RdnId", "RdnVersao", "RdnPublicadaEm"
+                  FROM "Rdn" WHERE "RdnChave" = ? AND "RdnVersao" > 0 AND "RdnRevisao" = ?
+                """, (linha, indice) -> new Publicacao(linha.getObject(1, UUID.class),
+                linha.getInt(2), linha.getObject(3, OffsetDateTime.class)), regra.chave(), regra.revisao())
+                .stream().findFirst().orElseGet(() -> inserirPublicacao(regra, usuario));
+    }
+
+    private Publicacao inserirPublicacao(Rascunho regra, int usuario) {
+        return banco.queryForObject("""
+                INSERT INTO "Rdn" ("RdnId", "RdnChave", "RdnNome", "RdnVersao", "RdnBpmn",
+                                   "RdnRevisao", "RdnPublicadaPor", "RdnPublicadaEm")
+                SELECT ?, ?, ?, MAX("RdnVersao") + 1, ?, ?, ?, clock_timestamp()
+                  FROM "Rdn" WHERE "RdnChave" = ?
+                RETURNING "RdnId", "RdnVersao", "RdnPublicadaEm"
+                """, (linha, indice) -> new Publicacao(linha.getObject(1, UUID.class),
+                linha.getInt(2), linha.getObject(3, OffsetDateTime.class)), UUID.randomUUID(), regra.chave(),
+                regra.nome(), regra.bpmn(), regra.revisao(), usuario, regra.chave());
+    }
+
+    ModeloAssinatura modeloAssinatura() {
+        return banco.query("""
+                SELECT "RdnId", "RdnVersao", "RdnBpmn" FROM "Rdn"
+                 WHERE "RdnChave" = ? AND "RdnVersao" > 0 ORDER BY "RdnVersao" DESC LIMIT 1
+                """, (linha, indice) -> new ModeloAssinatura(linha.getObject(1, UUID.class),
+                Integer.toString(linha.getInt(2)), linha.getString(3)), CHAVE_ASSINATURA)
+                .stream().findFirst().orElseGet(() -> new ModeloAssinatura(null, "1", referencia));
+    }
+
+    private Rascunho rascunho(UUID id, boolean bloquear) {
+        String consulta = """
+                SELECT "RdnId", "RdnNome", "RdnChave", "RdnBpmn", "RdnRevisao" FROM "Rdn"
+                 WHERE "RdnId" = ? AND "RdnVersao" = 0
+                """;
+        if (bloquear) consulta += " FOR UPDATE";
+        return banco.query(consulta, (linha, indice) -> new Rascunho(linha.getObject(1, UUID.class),
+                linha.getString(2), linha.getString(3), linha.getString(4), linha.getLong(5)), id)
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Regra de negócio não encontrada."));
+    }
+
+    private void exigirRevisao(Rascunho regra, long revisao) {
+        if (regra.revisao() != revisao) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "O rascunho mudou. Reabra a regra antes de salvar ou publicar.");
+    }
+
+    public record Resumo(UUID id, String nome, Integer versao, OffsetDateTime publicadoEm, String publicadoPor) {}
+    public record Rascunho(UUID id, String nome, String chave, String bpmn, long revisao) {}
+    public record Publicacao(UUID id, int versao, OffsetDateTime publicadoEm) {}
+    record ModeloAssinatura(UUID id, String versao, String bpmn) {}
 }
