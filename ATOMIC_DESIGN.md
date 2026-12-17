@@ -19,9 +19,22 @@ As camadas classificam responsabilidades. Um átomo pode ser um elemento HTML co
 ## Antes de escrever HTML, CSS ou JavaScript
 
 1. Procure a peça no catálogo, nos fragmentos e na montagem por JavaScript. Confira o elemento real e o CSS carregado pela página de referência. Uma classe pode depender do contêiner.
-2. Mostre o mapa de reuso na proposta. Exemplo · **Salvar** usa o botão principal do guia em `assinatura.css`. **Escolher empresa** usa `.campo` com rótulo e `select.seletor-posicionamento` em `envelopes.css`.
+2. Antes do código, apresente no chat a função, a peça, o contêiner, os arquivos de CSS e JavaScript, a referência real e os estados a conferir. Agrupe controles idênticos.
 3. Mudou só o rótulo, dado, opção ou ação? Mantenha a peça e passe os valores. Mudou a composição? Combine átomos e moléculas existentes. Se faltar um estado, proponha a menor variante no componente compartilhado. Registre no catálogo e demonstre no guia quando implementada.
 4. Compare o resultado ao original, inclusive controles criados após carregar dados. Confira altura, tipografia, cor, borda, sombra, espaçamento, foco e comportamento desabilitado. Uma nova classe local para reproduzir um controle compartilhado é sinal de duplicação.
+
+### Mapa de reuso do formulário do guia
+
+No [formulário de controles](src/main/resources/static/guia-de-estilo.html#controles), confira as peças em `#exemplo-controles`. Os caminhos abaixo partem de [static](src/main/resources/static). O [catálogo](DESIGN.md#catálogo-de-componentes) reúne os demais exemplos.
+
+| Função e referência | Peça e dependências | Estados a conferir |
+| --- | --- | --- |
+| Escolher o campo, `#exemplo-campo` | `.campo`, rótulo associado e `select.seletor-posicionamento` em `css/assinatura.css` e `css/envelopes.css`. O navegador controla a seleção. | Tab dá foco. Enter abre, setas navegam e Enter confirma. Preserve o seletor nativo sem `base-select`. |
+| Revelar a senha, `#exemplo-senha` | `.entrada-senha` e `.botao-olho` em `css/assinatura.css`. `js/visibilidade-senha.js` liga `aria-controls` ao campo e insere o ícone. | Inicia oculta. O botão alterna tipo, nome acessível e `aria-pressed`. |
+| Mostrar recado | `.botao-navegacao-wizard` em `css/assinatura.css`. `js/guia-de-estilo.js` chama `FirmaMensagens.mostrar` de `js/mensagens-firma.js` com `css/mensagens-firma.css`. | O recado aparece com a opção confirmada. |
+| Restaurar | `button.botao-carteira[type=reset]` em `css/assinatura.css`. O evento de restauração também aciona `js/visibilidade-senha.js`. | Volta a Assinatura e oculta a senha. |
+
+Na entrega, confronte este mapa com o DOM após a montagem e as folhas de estilo carregadas. Indique reuso, diferenças e estados sem conferência, inclusive em largura estreita. Para tela nova ou redesenho, siga a [aprovação de telas](DESIGN.md#aprovação-de-telas). Ajustes pontuais já especificados preservam o fluxo existente.
 
 ## Como classificar
 
