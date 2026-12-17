@@ -51,3 +51,15 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-global.sql` | Reunir na definição inicial os campos existentes de SMS e certificado | Inicialização SQL | Sem conversão de credenciais. Se o esquema for incompatível, preservar a base e voltar à versão compatível. | Consolidado |
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-assineai.sql` | Retirar a renomeação de tabela e colunas legadas | Inicialização SQL | O nome legado bloqueia a inicialização antes de criar uma tabela paralela. Preservar a base e voltar à versão compatível. | Consolidado |
 | 17/12/2026 · #338 | Formulário de `src/main/resources/static/guia-de-estilo.html` | Conferir reuso, foco e ícone criado por JavaScript | Chrome via DevTools em 8081, guia estático, 390 e 1280 px | Abrir com Enter, escolher Rubrica, revelar a senha e mostrar o recado. Restaurar repõe Assinatura e oculta a senha. Sem persistência. | Conferido nas duas larguras com o menu aberto antes da seleção. Alternativa sem `base-select` pendente. |
+
+## Fronteiras do backend
+
+Em 17/12/2026, para a [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331), o JDK 25 compilou 215 fontes com `./mvnw -B -ntp compile`. A CI passa a conferir as [duas regras](ARCHITECTURE.md#fronteiras-em-transição) com `python3 scripts/verificar-fronteiras.py`. A análise usa as classes de `target/classes`. Para o ensaio local, o verificador recebeu como argumento a cópia descartável `target/ensaio-fronteiras/classes` ou o diretório vazio `target/ensaio-fronteiras/vazio`. Sem execução do produto, acesso a dados ou alteração da compilação original.
+
+| Verificação local | Caso e resultado observado |
+| --- | --- |
+| `scripts/verificar-fronteiras.py` · referências permitidas | Passaram 46 controladores, 70 serviços fora do adaptador e oito pares JDBC existentes. |
+| `scripts/verificar-fronteiras.py` · controlador | `javac` recompilou cópias com campos adicionais. O verificador recusou `JdbcTemplate` em `ControleRegrasNegocio` e `NamedParameterJdbcTemplate` em `ControlePreparacaoAssineAi`, que tem exceção para outro tipo. |
+| `scripts/verificar-fronteiras.py` · serviço | Recusou o campo `MinioClient` acrescentado à cópia de `ServicoPreparacaoAssineAi`. |
+| `scripts/verificar-fronteiras.py` · exceção | Ao retirar `ControleCanalOficial.class` da cópia, apontou o par sem uso. |
+| `scripts/verificar-fronteiras.py` · entrada vazia | Recusou o diretório sem classes e orientou compilar. |

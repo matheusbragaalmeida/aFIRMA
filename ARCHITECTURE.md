@@ -46,6 +46,20 @@ Cada seta indica uma chamada ou dependência. O navegador usa o autenticador do 
 
 Siga as [responsabilidades do backend](.agents/skills/iniciar-tarefas/references/engenharia.md#backend). O controlador traduz HTTP, o serviço coordena regras e transações, o repositório concentra SQL e o adaptador acessa a integração. Hoje `ControlePreparacaoAssineAi.recursos` lê a GLOBAL com JDBC e `ServicoPreparacaoAssineAi.criar` combina SQL e armazenamento. A [#345](https://github.com/matheusbragaalmeida/aFIRMA/issues/345) avalia esse recorte.
 
-Para a [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331), avaliar duas regras sobre dependências novas. Controladores delegam persistência sem depender de `JdbcTemplate`. Serviços de negócio acessam armazenamento por adaptadores, sem importar o cliente do MinIO. Inventariar as exceções atuais antes de automatizar qualquer bloqueio.
+Depois de `./mvnw -B -ntp compile`, rode `python3 scripts/verificar-fronteiras.py`. A CI usa o mesmo [verificador](scripts/verificar-fronteiras.py). O compilador aceita dependências que violam a divisão de responsabilidades. O `jdeps` do JDK 25 permite conferi-las sem biblioteca ou suíte adicional.
+
+| Regra | Exemplo permitido | Exemplo que bloqueia a CI |
+| --- | --- | --- |
+| Controladores delegam a persistência | `ControleRegrasNegocio` chama `RegrasNegocio`. | Ligar `ControleRegrasNegocio` diretamente a `JdbcTemplate` ou `NamedParameterJdbcTemplate`. |
+| Serviços usam o adaptador de arquivos | `ServicoPreparacaoAssineAi` chama `ArmazenamentoMinio`. | Ligar `ServicoPreparacaoAssineAi` diretamente a `io.minio.MinioClient`. |
+
+**Dívida em `98fa94a` · [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331).** Para preservar as consultas atuais sem reorganizar os fluxos, `EXCECOES` admite somente os pares de classe e dependência já encontrados em `com.afirma.assina`.
+
+- `JdbcTemplate` em `ApiConviteAssineAi`, `ControleDetalhesAssineAi`, `ControlePreparacaoAssineAi`, `ControleProntidaoAssinatura`, `ControleTratorAssineAI` e `ControleTratorGlobal`.
+- `NamedParameterJdbcTemplate` em `ControleCanalOficial` e `ControleEmpresaRelacionamento`.
+
+Ao extrair uma consulta ou retirar a classe, apague o par que perdeu o uso no mesmo trabalho e atualize este inventário. A CI aponta exceções ociosas. O adaptador `ArmazenamentoMinio` também usa `@Service`. Ele é o ponto de integração permitido enquanto encapsular o cliente.
+
+**Limites.** O verificador identifica classes de `com.afirma` pela referência direta a `Controller`, `RestController` ou `Service` do Spring. Uma referência à própria classe da anotação pode gerar falso positivo. Revise manualmente anotações compostas, reflexão, dependências indiretas, outros clientes e novos usos de um par já permitido. Confira os [ensaios](MANUTENCAO.md#fronteiras-do-backend).
 
 Atualize o mapa ao trocar rota, responsável, limite de acesso, integração, persistência ou evidência esperada. Use [DATABASE.md](DATABASE.md) para definições de esquema e [MANUTENCAO.md](MANUTENCAO.md) para resultados observados.
