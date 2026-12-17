@@ -120,7 +120,7 @@ public class SegurancaApi {
           .requestMatchers("/api/envelopes/**")
           .hasAuthority("SCOPE_pdf.sign")
           .requestMatchers("/api/regras-negocio", "/api/regras-negocio/**")
-          .hasAuthority("SCOPE_pdf.sign")
+          .permitAll()
           .requestMatchers(HttpMethod.POST, "/api/envelopes")
           .hasAuthority("SCOPE_pdf.sign")
           .requestMatchers(HttpMethod.POST, "/api/blockchain/**")
