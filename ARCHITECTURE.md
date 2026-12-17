@@ -2,6 +2,8 @@
 
 Comece pela rota e siga até o efeito observável. A aplicação reúne os módulos em um monólito Spring. Este mapa descreve o código. O [PRD](PRD.md) define o que precisa funcionar e [TECHSPECS](TECHSPECS.md) descreve os ambientes.
 
+Consulte as [decisões de arquitetura por módulo](decisoes/indice.md) para entender por que uma solução foi adotada e quando reavaliá-la.
+
 ```text
 Navegador (Thymeleaf e JavaScript)
   → Nginx local → filtros e segurança → Spring MVC
