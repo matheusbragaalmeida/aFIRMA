@@ -41,6 +41,21 @@ Três arquivos chegaram depois da limpeza inicial e entraram nessa contagem.
 
 **Assinatura em revisão.** Comece pelo convite por e-mail até o PDF final. Cada opção ainda exige [regressão, execução real em homologação e aceite pessoal](PRD.md#critérios-para-liberar-uma-opção). Inclua as [falhas](PRD.md#cobertura-de-falhas) ao planejar cada etapa. Avise antes de criar ou executar casos e registre o resultado neste painel.
 
+## Catálogo de componentes · #343
+
+Conferência pontual de 17/12/2026 em `src/main/resources/static/guia-de-estilo.html` e `src/main/resources/static/js/guia-de-estilo.js`. Chrome com Playwright em localhost:8081, 390 e 1280 px. HTML e JavaScript servidos idênticos aos arquivos. CSS compartilhado com a preparação da #344. Dados fictícios, sem persistência.
+
+| Cenário | Resultado nas duas larguras |
+| --- | --- |
+| Formulário | Tab exibiu foco de 3 px. Enter e setas selecionaram Rubrica (52 px de altura, fonte de 14 px). O olho revelou a senha. Restaurar ocultou a senha e voltou a Assinatura. |
+| Mensagens | Mostrar recado criou um status. Simular erro mudou de cor sob o mouse e exibiu alerta longo com o botão de fechar dentro da tela. Restaurar fechou o alerta. |
+| Alternativa nativa | Com o CSS desta branch e sem a regra de base-select na memória do Chrome, a seta selecionou Rubrica no controle nativo de 52 px. O diálogo abriu e devolveu o foco. Falta navegador sem suporte próprio. |
+| Diálogo | Foco no nome. Salvar recusou espaços e preservou Azul.pdf ao reabrir. Esc e Cancelar com campo vazio devolveram o foco a Renomear. |
+| Trator | Simular carregamento desabilitou o botão até concluir. Tab e Enter alternaram detalhes entre duas linhas e recolheram a última. |
+| Etapas | Voltar começou desabilitado. Avançar e Voltar levaram o foco ao título correto. |
+
+Instalação, acesso e senha legada foram mapeados no código. Os exemplos do guia não comprovam os fluxos desses módulos.
+
 ## Aviso prévio
 
 Antes de criar arquivos, informe no chat o caminho exato de cada um, por que é necessário e o efeito esperado. Inclua os gerados indiretamente. Antes de criar ou executar testes, informe cenário, comando e ambiente. Para migrações, tabelas e colunas, indique arquivo, nomes físicos, tipos, restrições, impacto nos dados e recuperação. Siga os aceites de [AGENTS.md](AGENTS.md).

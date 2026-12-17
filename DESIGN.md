@@ -6,21 +6,25 @@ O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/gui
 
 ## Catálogo de componentes
 
-Siga [Atomic Design](ATOMIC_DESIGN.md). O guia cobre exemplos selecionados. Na ausência de um exemplo, procure a implementação em uso e componha o controle com os mesmos fundamentos. Um módulo legado pode ter exceções. Não as propague.
+Consulte o [mapa de reuso e estados](ATOMIC_DESIGN.md#mapa-de-reuso-do-formulário-do-guia). Para os formulários do [wizard](src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html) e da [instalação](src/main/resources/templates/paginas/acesso/instalacao.html), carregue [assinatura.css](src/main/resources/static/css/assinatura.css) e depois [envelopes.css](src/main/resources/static/css/envelopes.css).
 
-| Peça | Reuso direto | Onde conferir |
+| Função e camada | Implementação e consumidor | Exemplo e limite |
 | --- | --- | --- |
-| Ação principal de formulário | `.botao-navegacao-wizard` em `assinatura.css` | [Mostrar recado](src/main/resources/static/guia-de-estilo.html#controles) |
-| Ação secundária | `.botao-carteira` em `assinatura.css` | Restaurar no guia |
-| Voltar no wizard | `.botao-secundario.botao-navegacao-wizard` dentro de `.navegacao-preparacao` | [Navegação](src/main/resources/static/guia-de-estilo.html#fluxos) |
-| Campo com rótulo | `.campo` com `label[for]` e controle com `id`. Grade `.campos` em `assinatura.css` | Signatário no guia |
-| Lista de opções | `select.seletor-posicionamento` com `envelopes.css` e os fundamentos de `assinatura.css` | Campo no guia e passo Campos do wizard |
-| Senha | `.entrada-senha`, `.botao-olho` e `visibilidade-senha.js` | Senha no guia. O fragmento legado `campo-credencial` sozinho não tem o botão de olho |
-| Fechar diálogo | [Átomo fechar](src/main/resources/templates/fragmentos/atomos/botao-fechar.html) com `data-firma-fechar` | [Navegação](src/main/resources/templates/fragmentos/organismos/navegacao-firma.html) |
-| Ações de linha | `FirmaTabela.botaoAcao` e `FirmaTrator.preencherAcoes` | Ações por linha no guia |
-| Tabela e recados | `FirmaTrator.montar` e `FirmaMensagens.mostrar` | [Fluxos e estados](src/main/resources/static/guia-de-estilo.html#fluxos) |
+| Ações principal e secundária de formulário · átomos compartilhados | `.botao-navegacao-wizard` e `.botao-carteira` em `assinatura.css`. Na instalação, Avançar e Testar conexão. | [Mostrar recado e Restaurar](src/main/resources/static/guia-de-estilo.html#controles). Reserve `.acao` para o contexto do Trator. |
+| Ação de linha · átomo compartilhado | [FirmaTabela.botaoAcao](src/main/resources/static/js/tabela-core.js) e [FirmaTrator.preencherAcoes](src/main/resources/static/js/trator-firma.js) em [GLOBAL](src/main/resources/static/js/trator-global.js) e [AssineAi](src/main/resources/static/js/trator-assineai.js). | [Ações por linha](src/main/resources/static/guia-de-estilo.html#guia-acoes-trator). O guia demonstra a expansão, sem excluir registros. |
+| Senha · molécula compartilhada | `.entrada-senha`, `.botao-olho[data-visibilidade-senha]` em `assinatura.css` e [visibilidade-senha.js](src/main/resources/static/js/visibilidade-senha.js). Veja a senha de SMS na instalação. | [Senha de exemplo](src/main/resources/static/guia-de-estilo.html#exemplo-senha). Para campos inseridos depois, chame `FirmaVisibilidadeSenha.inicializar(raiz)`. |
+| Campo com rótulo · molécula compartilhada | `.campos` agrupa `.campo` com `label[for]` e `input[id]` em `assinatura.css`. Veja Nome na instalação. | [Signatário](src/main/resources/static/guia-de-estilo.html#exemplo-nome). |
+| Seletor · átomo compartilhado | `select.seletor-posicionamento` em `envelopes.css`, dentro de `.campo`. Veja `#tipo-campo` no wizard. | [Campo](src/main/resources/static/guia-de-estilo.html#exemplo-campo). Sem `base-select`, o menu é nativo. |
+| Voltar · átomo, variante de navegação | `.botao-navegacao-wizard.botao-secundario` em `.navegacao-preparacao` de `envelopes.css` no wizard e na instalação. | [Etapas](src/main/resources/static/guia-de-estilo.html#exemplo-wizard). Voltar começa desabilitado. |
+| Entrar · átomo, variante de acesso | [Porteira](src/main/resources/templates/paginas/acesso/entrar-passkey.html) com `.botao.botao-primario.porteira-entrar` em `inicio.css` e `entrar-passkey.css`. | Em `/entrar`, [entrar-passkey.js](src/main/resources/static/js/entrar-passkey.js) bloqueia o botão durante a tentativa e informa falhas em `#situacao-login`. |
+| Diálogo · organismo compartilhado | `dialog.janela-preparacao` em `envelopes.css`. Veja [renomearDocumento](src/main/resources/static/js/preparar-assinaturas.js) e `#chatwoot-reinicio` na instalação. | [Renomear](src/main/resources/static/guia-de-estilo.html#guia-dialogo) usa o grupo flexível `.guia-acoes`. Confira o rodapé `.rodape-formulario` no wizard. |
+| Fechar busca · átomo de navegação | [botao-fechar :: fechar](src/main/resources/templates/fragmentos/atomos/botao-fechar.html) em [navegacao-firma](src/main/resources/templates/fragmentos/organismos/navegacao-firma.html). | Variante de `.firma-dialog` em `sistema.css`. [sistema.js](src/main/resources/static/js/sistema.js) liga `data-firma-fechar` ao diálogo. |
+| Recados · molécula compartilhada | [FirmaMensagens.mostrar](src/main/resources/static/js/mensagens-firma.js) e [mensagens-firma.css](src/main/resources/static/css/mensagens-firma.css). No wizard, `#erro-preparacao` usa `data-firma-mensagem`. | [Simular erro](src/main/resources/static/guia-de-estilo.html#guia-simular-erro) chama a função diretamente. |
+| Grade · organismo compartilhado | `FirmaTrator.montar` e `mostrarCarregamento` em `trator-firma.js`. [Arquivos do Trator](#onde-conferir-no-código). | [Carregamento](src/main/resources/static/guia-de-estilo.html#guia-carregamento) simula a espera. Confira `aria-busy` na grade real. |
 
-Use o botão da função correspondente. A classe `.acao` depende do contexto do Trator. Para um formulário fora dele, consulte os dois primeiros exemplos. Estilos locais organizam a posição das peças. A aparência e os estados do controle pertencem ao componente compartilhado.
+Quando faltar um exemplo, componha peças existentes. Estilos locais organizam a posição das peças. A aparência e os estados do controle pertencem ao componente compartilhado.
+
+**Senha legada.** O [fragmento de credencial](src/main/resources/templates/fragmentos/moleculas/campo-credencial.html) tem uma lacuna, pois falta o olho. O [certificado da empresa](src/main/resources/templates/paginas/assinaturas/empresa-assineai.html) usa uma implementação duplicada em [empresa-assineai.js](src/main/resources/static/js/empresa-assineai.js) com `data-alvo`. Evite associar os dois scripts ao mesmo botão. A unificação visual dos legados depende de decisão do mantenedor.
 
 ## Aprovação de telas
 
@@ -76,7 +80,7 @@ Monte cada tabela com [`FirmaTrator.montar`](src/main/resources/static/js/trator
 
 | Área | Padrão do Trator |
 | --- | --- |
-| Barra de comandos | Navegação e ações ficam na mesma faixa, com abas curvas e sobrepostas. A sequência é **aFIRMA.**, **AssineAI**, **Zapiou** e **ADVai**. A marca abre a página inicial. O perfil da empresa tem um link próprio. O Trator de assinaturas reúne ali **+ Assinatura**, **Exportar**, **Importar** e **Colunas**. |
+| Barra de comandos | Navegação e ações ficam na mesma faixa, com abas curvas e sobrepostas. No Trator de assinaturas, a marca **aFIRMA.** abre a página inicial. Seguem as abas **GLOBAL**, **Regra de Negócio** e **AssineAi**. |
 | Cabeçalhos e linhas | Filtros e ordenação pertencem ao cabeçalho. Seleção, ações por linha, largura e ordem das colunas seguem os controles compartilhados. |
 | Barra inferior | Reúne a paginação e a quantidade de registros. No AssineAi e no RDN, o título alterna a largura. **Nova Assinatura** e **Nova Regra** ocupam a direita do rodapé com o estilo de ação secundária. O [Trator AssineAi no Guia de Estilo](src/main/resources/static/guia-de-estilo.html#guia-trator-assineai) demonstra a estrutura completa. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
 
@@ -94,5 +98,5 @@ Os comandos se reorganizam conforme a largura disponível. A tabela pode rolar n
 
 ## Onde conferir no código
 
-- [Template do Trator de assinaturas](src/main/resources/templates/paginas/assinaturas/documentos-assinatura.html) e [montagem da tela](src/main/resources/static/js/documentos-assinatura.js).
+- [Template do Trator de assinaturas](src/main/resources/templates/paginas/assinaturas/trator-assineai.html) e [montagem da tela](src/main/resources/static/js/trator-assineai.js).
 - [Estilos da barra e das abas](src/main/resources/static/css/trator-firma.css), [estilos compartilhados da tabela](src/main/resources/static/css/tabela-core.css) e [estilos da tela de documentos](src/main/resources/static/css/documentos-assinatura.css).
