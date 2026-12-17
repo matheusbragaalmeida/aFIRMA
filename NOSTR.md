@@ -19,15 +19,15 @@ O evento público contém um compromisso criptográfico com sal aleatório. O do
 
 Os calendários OpenTimestamps recebem um hash, não o documento. Para confirmar a ancoragem Bitcoin, configure `APP_BITCOIN_RPC_URL`, `APP_BITCOIN_RPC_USER` e `APP_BITCOIN_RPC_PASSWORD` para seu Bitcoin Core sincronizado na rede principal. O RPC aceita HTTPS ou HTTP local. São exigidas seis confirmações. Sem esse nó, a aplicação preserva a prova pendente; não apresenta a confirmação como concluída. O horário declarado pelo evento Nostr não é um carimbo independente de tempo. A ancoragem fornece evidência de existência anterior ao bloco, sem certificar identidade civil ou validade jurídica por si só.
 
-O banco limita pedidos ao assinador a 100 por identidade por hora e publicações a 500 por empresa por dia. As migrações V59 e V60 fazem parte da implantação. Restrinja o assinador às permissões necessárias e mantenha cópias privadas das credenciais e provas.
+O banco limita pedidos ao assinador a 100 por identidade por hora e publicações a 500 por empresa por dia. As migrações legadas V59 e V60 foram retiradas. Confira a compatibilidade antes de usar este fluxo. Restrinja o assinador às permissões necessárias e mantenha cópias privadas das credenciais e provas.
 
 ## JavaScript no projeto
 
-`scripts/nostr` gera o pacote usado no navegador, e os testes de navegador usam ferramentas JavaScript de desenvolvimento. O conector existente `chat-baileys` permanece uma exceção: depende da biblioteca Baileys para WhatsApp Web. Ele não participa da assinatura ou publicação Nostr.
+`scripts/nostr` gera o pacote usado no navegador. O conector existente `chat-baileys` permanece uma exceção: depende da biblioteca Baileys para WhatsApp Web. Ele não participa da assinatura ou publicação Nostr.
 
 ## Configurar pela tela
 
-Em **O Inventor → Configurações**, o administrador cadastra o assinador NIP-46, os relays públicos e o RPC Bitcoin Core da empresa. O endereço direto é `/assineai/inventor/configuracao`. As alterações são usadas sem reiniciar o servidor. Os dados são criptografados no PostgreSQL, separados por empresa, com chave derivada do cofre de evidências. A migração V61 cria esse armazenamento e a auditoria de alterações.
+Em **O Inventor → Configurações**, o administrador cadastra o assinador NIP-46, os relays públicos e o RPC Bitcoin Core da empresa. O endereço direto é `/assineai/inventor/configuracao`. As alterações são usadas sem reiniciar o servidor. Os dados são criptografados no PostgreSQL, separados por empresa, com chave derivada do cofre de evidências. A estrutura legada da V61 não é provisionada pela instalação atual.
 
 O cofre requer a configuração existente `ASSINEAI_SEGREDO_EVIDENCIAS` ou `ASSINEAI_CHAVES_EVIDENCIAS` com `ASSINEAI_CHAVE_ATIVA`. Essa chave mestra continua fora da tela e do banco. Preserve as chaves históricas para ler configurações anteriores e mantenha backup seguro. O formulário informa quando o cofre ainda não está disponível.
 

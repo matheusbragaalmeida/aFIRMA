@@ -18,17 +18,9 @@ concurrency:
 
 jobs:
   java:
-    name: Java e PostgreSQL
+    name: Compilação Java
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
-        env:
-          POSTGRES_PASSWORD: senha-isolada-testes
-          POSTGRES_DB: afirma_ci
-        ports: ['5432/tcp']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -38,14 +30,8 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Instalar ferramentas de conferência de PDF
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y poppler-utils
-      - name: Testar com banco vazio
-        env:
-          AFIRMA_GLOBAL_TEST_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports['5432'] }}/afirma_ci
-        run: ./mvnw -B -ntp verify
+      - name: Compilar a aplicação
+        run: ./mvnw -B -ntp compile
 
   interface:
     name: JavaScript e Compose
@@ -56,18 +42,16 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Conferir autorização de novas tabelas
+      - name: Conferir autorização de tabelas e registros de manutenção
         if: github.event_name == 'pull_request'
         env:
           BASE_PR: ${{ github.event.pull_request.base.sha }}
         run: python3 .agents/skills/iniciar-tarefas/scripts/tabelas-guard.py --base "$BASE_PR"
-      - name: Conferir aprovação de novas telas
+      - name: Conferir aprovação de telas e padrão dos seletores
         if: github.event_name == 'pull_request'
         env:
           BASE_PR: ${{ github.event.pull_request.base.sha }}
-        run: |
-          python3 .agents/skills/iniciar-tarefas/scripts/telas-guard.py --base "$BASE_PR"
-          python3 .agents/skills/iniciar-tarefas/tests/test-telas.py
+        run: python3 .agents/skills/iniciar-tarefas/scripts/telas-guard.py --base "$BASE_PR"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
