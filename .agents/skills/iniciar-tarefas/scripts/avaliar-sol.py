@@ -88,8 +88,11 @@ def main():
     try:
         processo = subprocess.run(comando, cwd=pasta, input=entrada, text=True,
                                   capture_output=True, timeout=240)
-    except subprocess.TimeoutExpired:
-        processo = subprocess.CompletedProcess(comando, 124, stdout="")
+    except subprocess.TimeoutExpired as erro:
+        parcial = erro.stdout or b""
+        if isinstance(parcial, bytes):
+            parcial = parcial.decode("utf-8", errors="replace")
+        processo = subprocess.CompletedProcess(comando, 124, stdout=parcial)
     registro = {"sha": sha, "segundos": round(time.monotonic() - inicio, 2),
                 "saida": processo.returncode, "uso": None, "ferramentas": []}
     resposta = ""
