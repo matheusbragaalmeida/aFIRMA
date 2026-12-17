@@ -1,3 +1,19 @@
+-- Interrompa a instalação antes de escrever em um esquema antigo.
+DO $$
+BEGIN
+    IF to_regclass('"AssineAI"') IS NOT NULL THEN
+        RAISE EXCEPTION 'Esquema legado AssineAI. Confira DATABASE.md antes de iniciar.';
+    END IF;
+    IF to_regclass('"GLOBAL"') IS NOT NULL THEN
+        PERFORM "GlobalUsuarioSms", "GlobalSenhaSms", "GlobalCertificadoDigital",
+                "GlobalSenhaCertificadoDigital" FROM "GLOBAL" LIMIT 0;
+    END IF;
+EXCEPTION WHEN undefined_column THEN
+    RAISE EXCEPTION 'Esquema GLOBAL incompatível. Confira DATABASE.md antes de iniciar.';
+END;
+$$;
+@@
+
 CREATE TABLE IF NOT EXISTS "GLOBAL" (
     "GlobalId" integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     "GlobalNomeUsuario" varchar(50) NOT NULL CHECK (btrim("GlobalNomeUsuario") <> ''),
@@ -13,31 +29,10 @@ CREATE TABLE IF NOT EXISTS "GLOBAL" (
     "GlobalEventosPasskey" jsonb NOT NULL DEFAULT '[]'::jsonb,
     "GlobalUsuarioSms" varchar(63),
     "GlobalSenhaSms" bytea,
+    "GlobalCertificadoDigital" bytea,
+    "GlobalSenhaCertificadoDigital" bytea,
     CHECK (jsonb_typeof("GlobalPasskeysUsuario") = 'object')
 );
-@@
-
-ALTER TABLE "GLOBAL" ADD COLUMN IF NOT EXISTS "GlobalUsuarioSms" varchar(63);
-@@
-
-ALTER TABLE "GLOBAL"
-    ADD COLUMN IF NOT EXISTS "GlobalCertificadoDigital" bytea,
-    ADD COLUMN IF NOT EXISTS "GlobalSenhaCertificadoDigital" bytea;
-@@
-
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1 FROM pg_attribute
-        WHERE attrelid = '"GLOBAL"'::regclass AND attname = 'GlobalCredencialSms' AND NOT attisdropped
-    ) THEN
-        ALTER TABLE "GLOBAL" RENAME COLUMN "GlobalCredencialSms" TO "GlobalSenhaSms";
-        UPDATE "GLOBAL"
-        SET "GlobalUsuarioSms" = COALESCE("GlobalServicosInstalacao"->'sms'->>'identificador', "GlobalUsuarioLogin")
-        WHERE "GlobalSenhaSms" IS NOT NULL;
-    END IF;
-END;
-$$;
 @@
 
 CREATE UNIQUE INDEX IF NOT EXISTS "GlobalEmailUsuarioUnico"

@@ -2,19 +2,26 @@
 
 Este documento define como organizar e compor o frontend da aFIRMA com Thymeleaf, CSS e JavaScript. Aplica-se a todo o frontend. A reorganização será feita por módulos, preservando os fluxos existentes em cada etapa.
 
-Use [DESIGN.md](DESIGN.md) para as decisões visuais, [TRATOR.md](TRATOR.md) para o contrato das tabelas e [PRD.md](PRD.md) para o comportamento do produto.
+Use o [catálogo de componentes](DESIGN.md#catálogo-de-componentes) para escolher a implementação e o [guia](src/main/resources/static/guia-de-estilo.html#controles) para conferir o resultado, [TRATOR.md](TRATOR.md) para o contrato das tabelas e [PRD.md](PRD.md) para o comportamento do produto.
 
 ## Camadas
 
 | Camada | Responsabilidade | Exemplo na aFIRMA |
 | --- | --- | --- |
-| Átomo | Controle ou elemento visual que cumpre uma função básica. | Botão `.acao`, rótulo, campo, ícone ou indicador de estado. |
+| Átomo | Controle ou elemento visual que cumpre uma função básica. | Botão principal `.botao-navegacao-wizard`, rótulo, campo, ícone ou indicador de estado. |
 | Molécula | Conjunto pequeno de elementos que cumpre uma tarefa. | Campo de busca com botão ou controle de paginação com seletor de quantidade. |
 | Organismo | Seção da interface com controles e estados coordenados. | Barra de comandos do Trator, rodapé de acesso, diálogo de histórico ou tabela compartilhada. |
 | Template | Estrutura de página com regiões que recebem conteúdo e configurações. | Estrutura do Trator com espaços para comandos, abas, tabela e rodapé. |
 | Página | Tela concreta que liga rota, dados, eventos e regras da tarefa à estrutura compartilhada. | Trator de Assinatura, Regras de Negócio ou wizard de **+ Assinatura**. |
 
 As camadas classificam responsabilidades. Um átomo pode ser um elemento HTML com uma classe compartilhada. Crie um fragmento quando houver marcação ou comportamento que valha a pena centralizar. Cores, fontes e espaçamentos são fundamentos visuais definidos no CSS e documentados em `DESIGN.md`.
+
+## Antes de escrever HTML, CSS ou JavaScript
+
+1. Procure a peça no catálogo, nos fragmentos e na montagem por JavaScript. Confira o elemento real e o CSS carregado pela página de referência. Uma classe pode depender do contêiner.
+2. Mostre o mapa de reuso na proposta. Exemplo · **Salvar** usa o botão principal do guia em `assinatura.css`. **Escolher empresa** usa `.campo` com rótulo e `select.seletor-posicionamento` em `envelopes.css`.
+3. Mudou só o rótulo, dado, opção ou ação? Mantenha a peça e passe os valores. Mudou a composição? Combine átomos e moléculas existentes. Se faltar um estado, proponha a menor variante no componente compartilhado. Registre no catálogo e demonstre no guia quando implementada.
+4. Compare o resultado ao original, inclusive controles criados após carregar dados. Confira altura, tipografia, cor, borda, sombra, espaçamento, foco e comportamento desabilitado. Uma nova classe local para reproduzir um controle compartilhado é sinal de duplicação.
 
 ## Como classificar
 
@@ -62,6 +69,6 @@ Consulte a [página](src/main/resources/templates/paginas/regras-de-negocio/regr
 - Classifique as peças. Reutilize componentes existentes e extraia marcação quando houver um padrão compartilhado.
 - Atualize os caminhos dos fragmentos, scripts e estilos junto dos consumidores.
 - Confira as telas afetadas com dados reais de teste, vazios e longos. Teste carregamento, falhas, navegação por teclado e tela estreita quando aplicável.
-- Rode os testes existentes do módulo e confira os fluxos de acesso e as ações que a tela já oferece. Para tabelas, valide a montagem compartilhada, os filtros, a ordenação, a paginação e os comandos usados pela tela.
+- Siga os avisos de [manutenção](MANUTENCAO.md) antes de verificar os fluxos de acesso e as ações que a tela já oferece. Para tabelas, valide a montagem compartilhada, os filtros, a ordenação, a paginação e os comandos usados pela tela.
 
 Referência metodológica: [Atomic Design, Brad Frost](https://atomicdesign.bradfrost.com/chapter-2/).

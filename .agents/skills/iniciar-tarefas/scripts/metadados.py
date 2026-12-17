@@ -2,6 +2,7 @@
 """Preenche e reconcilia propriedades de issues e PRs do aFIRMA."""
 import argparse
 import json
+import re
 import time
 from projeto import REPO, OWNER, NUMBER, PROJECT_TITLE, gh, project, field, items, issue, item_for
 
@@ -72,12 +73,15 @@ def claim(a):
 def pr_info(number):
     return gh('pr','view',str(number),'--repo',REPO,'--json','id,number,url,body,headRefName,assignees,labels,milestone,projectItems,closingIssuesReferences,baseRefName',json_out=True)
 
+def conferir_vinculo(numero, pr):
+    if pr['baseRefName']!='main': raise SystemExit('PR não aponta para main')
+    if not pr['headRefName'].startswith(f'{numero}-') or not re.search(rf'(?m)^Refs #{numero}\s*$', pr['body']):
+        raise SystemExit('Branch e corpo do PR não identificam a issue')
+
 def sync_pr(a):
     project()
     i=issue(a.issue); pr=pr_info(a.pr)
-    if pr['baseRefName']!='main': raise SystemExit('PR não aponta para main')
-    if not pr['headRefName'].startswith(f'{a.issue}-') or f'Refs #{a.issue}' not in pr['body']:
-        raise SystemExit('Branch e corpo do PR não identificam a issue')
+    conferir_vinculo(a.issue, pr)
     if not i['assignees'] or not i['labels'] or not i.get('milestone'):
         raise SystemExit('Issue sem assignee, label ou milestone; complete no início da tarefa')
     item=item_for(i['url']); milestone=i['milestone']['title']

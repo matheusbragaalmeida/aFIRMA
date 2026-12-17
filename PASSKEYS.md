@@ -11,19 +11,11 @@ O acesso administrativo pelo navegador exige passkey. Configure `APP_PASSKEY_ORI
 
 ## Ambiente de teste
 
-```sh
-APP_PASSKEY_ORIGEM=http://localhost:8086 \
-  ASSINEAI_URL_PUBLICA=http://localhost:8086 \
-  .agents/skills/iniciar-tarefas/scripts/up-worktree-env.sh "$PWD" 6
-```
-
-Abra [aFIRMA local](http://localhost:8086/) e use o [Mailpit](http://localhost:8030/) para consultar os e-mails de teste. As duas origens precisam corresponder ao endereço aberto no navegador para que o cadastro por passkey e o convite público aceitem as escritas. Use uma conta ativa, com e-mail único, vínculo com a empresa e permissões administrativas. O cadastro envia um link de uso único válido por 15 minutos.
+Use o [ambiente existente](http://localhost:8081/) e o [Mailpit](http://localhost:8025/). Preserve os registros e volumes. Em ambiente isolado, ajuste `APP_PASSKEY_ORIGEM` e `ASSINEAI_URL_PUBLICA` para o endereço usado no navegador. Use uma conta ativa, com e-mail único, vínculo com a empresa e permissões administrativas. O cadastro envia um link de uso único válido por 15 minutos.
 
 1. No Chrome com a extensão Bitwarden desbloqueada, abra **Entrar** e solicite o convite. Abra o link nessa mesma origem e salve a passkey no cofre. Entre, saia, entre novamente e verifique as telas do Trator.
 2. Em uma conta descartável, simule a expiração no banco de teste alterando somente `expira_em` da sessão selecionada. Confirme que uma rota administrativa volta a exigir login. Faça uma nova sessão, revogue a credencial e confirme que a sessão existente perde acesso.
 3. Com uma conta de teste autorizada, crie um envelope e gere um convite. Conclua a assinatura em outra sessão de navegador e baixe o PDF final. Valide as integrações com contas e credenciais próprias de homologação.
-
-O roteiro automatizado `src/test/js/passkey-piloto.browser.cjs` recebe pela entrada padrão um link de cadastro de uma conta descartável e usa o autenticador virtual do Chrome. Rode com Playwright disponível e `CHROME_BIN` apontando para o Chrome se ele estiver fora do caminho padrão. Use um convite diferente para validar com Bitwarden.
 
 ## Recuperação
 

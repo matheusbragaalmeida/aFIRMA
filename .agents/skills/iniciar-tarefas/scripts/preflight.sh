@@ -31,7 +31,7 @@ done
 printf 'repo: %s\nremote: %s\nbase: %s\nproject: %s\n' "$repo" "$remote" "$default" "$(jq -r '.url' <<<"$project")"
 printf 'git: %s\n' "$(git -C "$repo" status --short --branch | head -1)"
 if [[ -x "$repo/mvnw" ]]; then
-  printf 'gate-local: ./mvnw test; selecione testes focados com -Dtest=<classe>; verifique scripts pertinentes em scripts/ e frontend/\n'
+  printf 'gate-local: ./mvnw -B -ntp compile. Consulte MANUTENCAO.md e avise antes de criar arquivos ou executar testes.\n'
 else
   printf 'gate-local: wrapper Maven ausente; determine bateria pelo build atual\n'
 fi

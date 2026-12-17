@@ -5,10 +5,17 @@ pr="${1:?uso: ship-main.sh <pr> --aprovado-pelo-usuario}"
 [[ "$pr" =~ ^[0-9]+$ ]] || exit 2
 json="$(gh pr view "$pr" --repo matheusbragaalmeida/aFIRMA --json state,baseRefName,headRefOid,isDraft,mergeable,url,title)"
 [[ "$(jq -r '.state' <<<"$json")" == OPEN && "$(jq -r '.baseRefName' <<<"$json")" == main && "$(jq -r '.isDraft' <<<"$json")" == false && "$(jq -r '.mergeable' <<<"$json")" == MERGEABLE ]] || { echo 'PR não elegível a merge em main' >&2; exit 3; }
-checks="$(gh pr checks "$pr" --repo matheusbragaalmeida/aFIRMA --json name,state 2>/dev/null || true)"
-if [[ -z "$checks" || "$(jq 'length' <<<"$checks")" -eq 0 ]]; then
-  [[ "${3:-}" == --sem-ci-autorizado ]] || { echo 'Sem CI: peça autorização específica e use --sem-ci-autorizado' >&2; exit 3; }
+if [[ "${3:-}" == --sem-ci-autorizado ]]; then
+  # A consulta de checks pode falhar tanto por erro de rede quanto por ausência de CI.
+  estado="$(gh pr view "$pr" --repo matheusbragaalmeida/aFIRMA --json headRefOid,statusCheckRollup)"
+  jq -e --arg sha "$(jq -r '.headRefOid' <<<"$json")" \
+    '.headRefOid == $sha and .statusCheckRollup == []' <<<"$estado" >/dev/null || {
+      echo 'Ausência de CI não comprovada para este commit' >&2; exit 3
+    }
 else
+  checks="$(gh pr checks "$pr" --repo matheusbragaalmeida/aFIRMA --json name,state)" || {
+    echo 'CI pendente, com falha ou indisponível. Confira os checks antes do merge.' >&2; exit 3
+  }
   jq -e 'any(.[]; .name == "Verificações do aFIRMA" and .state == "SUCCESS") and all(.[]; .state == "SUCCESS" or (.name == "Publicar imagem" and .state == "SKIPPED"))' <<<"$checks" >/dev/null || { echo 'CI não verde' >&2; exit 3; }
 fi
 temporario="$(mktemp -d)"

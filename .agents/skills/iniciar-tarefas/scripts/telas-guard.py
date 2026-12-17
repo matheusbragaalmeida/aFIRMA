@@ -1,10 +1,29 @@
 #!/usr/bin/env python3
-"""Exige registro de aprovação para novos templates e rotas de página."""
+"""Confere aprovações de páginas e o padrão dos seletores novos."""
 
 import argparse
 import re
 import subprocess
 import sys
+from collections import Counter
+from html.parser import HTMLParser
+
+
+class Seletores(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.fora_do_padrao = Counter()
+        self.feed(html or '')
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'select':
+            return
+        atributos = dict(attrs)
+        if 'seletor-posicionamento' not in (atributos.get('class') or '').split():
+            nome = atributos.get('id') or atributos.get('name') or 'sem id ou nome'
+            self.fora_do_padrao[nome] += 1
+
 
 ANOTACAO = r'(?:@[\w.]+(?:\([^()]*\))?\s*)'
 MAPEAMENTO = re.compile(
@@ -85,11 +104,20 @@ def main():
         antes, depois, diff = ('HEAD' if tem_head.returncode == 0 else None), '', ['--cached']
 
     anteriores, atuais = set(), set()
+    seletores_invalidos = False
     for caminho in git('diff', *diff, '--no-renames', '--name-only', '-z').decode().split('\0'):
-        if tela_html(caminho):
-            if arquivo(antes, caminho) is not None:
+        if caminho.startswith(('src/main/resources/templates/', 'src/main/resources/static/')) and caminho.endswith('.html'):
+            original = arquivo(antes, caminho)
+            atual = arquivo(depois, caminho)
+            novos = Seletores(atual).fora_do_padrao - Seletores(original).fora_do_padrao
+            for nome in novos:
+                seletores_invalidos = True
+                print(f'{caminho}: use select.seletor-posicionamento em {nome}. Veja DESIGN.md.', file=sys.stderr)
+            if not tela_html(caminho):
+                continue
+            if original is not None:
                 anteriores.add(f'template:{caminho}')
-            if arquivo(depois, caminho) is not None:
+            if atual is not None:
                 atuais.add(f'template:{caminho}')
         elif caminho.startswith('src/main/java/') and caminho.endswith('.java'):
             anteriores.update(rotas(arquivo(antes, caminho)))
@@ -100,7 +128,7 @@ def main():
         print(f'Tela sem aprovação registrada no DESIGN.md: {alvo}', file=sys.stderr)
     if faltam:
         print('Faça grill-me, apresente o desenho e registre o aceite explícito do mantenedor.', file=sys.stderr)
-    return bool(faltam)
+    return bool(faltam) or seletores_invalidos
 
 
 if __name__ == '__main__':

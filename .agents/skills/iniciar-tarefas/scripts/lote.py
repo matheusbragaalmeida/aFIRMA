@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,6 +13,21 @@ ROOT = Path(os.environ.get('AFIRMA_LEDGER_DIR', str(Path.cwd() / 'work' / 'afirm
 SESSION = os.environ.get('CODEX_THREAD_ID') or os.environ.get('AFIRMA_SESSION_ID') or 'desconhecida'
 
 def now(): return dt.datetime.now(dt.timezone.utc).isoformat()
+
+def validar_modelo(modelo):
+    """Confere a forma do identificador sem tentar adivinhar o executor."""
+    nome = modelo.rsplit('/', 1)[-1].lower()
+    if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:/+-]*', modelo)
+            or not re.search(r'[a-z]', nome) or not re.search(r'[0-9]', nome)):
+        raise argparse.ArgumentTypeError('Informe o identificador completo do modelo, com nome e versão.')
+    if nome.startswith('gpt') and not re.fullmatch(r'gpt-\d+\.\d+(?:\.\d+)*-[a-z][a-z0-9._+-]*', nome):
+        raise argparse.ArgumentTypeError('Para GPT, informe a versão completa e a variante do executor, como gpt-6.3-Astra.')
+    return modelo
+
+def indicador(tarefas, campo):
+    valores = [t[campo] for t in tarefas.values() if campo in t]
+    total = sum(valores) if valores else '?'
+    return f'{total} ({len(valores)}/{len(tarefas)} issues com registro)'
 
 def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +51,8 @@ def load(path, mutate=False, resume=False):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
-    n = sub.add_parser('new'); n.add_argument('--model', required=True); n.add_argument('--effort', required=True)
+    v = sub.add_parser('validar-modelo'); v.add_argument('modelo', type=validar_modelo)
+    n = sub.add_parser('new'); n.add_argument('--model', required=True, type=validar_modelo); n.add_argument('--effort', required=True)
     t = sub.add_parser('task'); t.add_argument('file'); t.add_argument('issue', type=int)
     for key in ('status','pr','claim','base_sha','worktree','gate','ci','browser_proof','note'):
         t.add_argument('--'+key.replace('_','-'))
@@ -48,8 +65,10 @@ def main():
     b = sub.add_parser('baseline'); b.add_argument('--last', type=int, default=10)
     for x in (t,r,cite,c): x.add_argument('--retomar-sessao', action='store_true')
     a = ap.parse_args()
+    if a.cmd == 'validar-modelo':
+        return
     if a.cmd == 'new':
-        if a.model in ('unknown','desconhecido') or a.effort in ('unknown','desconhecido'):
+        if a.effort in ('unknown','desconhecido'):
             raise SystemExit('Modelo e esforço exatos são obrigatórios')
         ROOT.mkdir(parents=True, exist_ok=True)
         p = ROOT / f'{dt.datetime.now(ZoneInfo('America/Sao_Paulo')):%Y-%m-%d-%H%M%S}-{os.getpid()}.json'
@@ -59,7 +78,10 @@ def main():
         files = sorted(ROOT.glob('*.json'))[-a.last:]
         for f in files:
             d=json.loads(f.read_text()); tasks=d.get('tasks',{})
-            print(f'{f.name}\t{d.get("model")}\t{d.get("effort")}\tissues={len(tasks)}\trelays={len(d.get("relay_stops",[]))}\tqa={sum(x.get("qa_rounds",0) for x in tasks.values())}\tci={sum(x.get("ci_attempts",0) for x in tasks.values())}')
+            estado = 'fechado' if d.get('closed') else 'aberto'
+            print(f'{f.name}\t{d.get("model")}\t{d.get("effort")}\t{estado}\tissues={len(tasks)}'
+                  f'\trelays={len(d.get("relay_stops", []))}\tqa={indicador(tasks, "qa_rounds")}'
+                  f'\tci={indicador(tasks, "ci_attempts")}\tachados={indicador(tasks, "review_caught")}')
         return
     mutate = a.cmd not in ('show',)
     p, data = load(a.file, mutate, getattr(a,'retomar_sessao',False))

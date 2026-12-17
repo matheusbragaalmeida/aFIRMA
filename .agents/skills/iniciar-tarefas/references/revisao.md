@@ -1,6 +1,6 @@
 # Revisão de tarefa
 
-A revisão ocorre depois dos gates locais e antes da receita manual. A autoridade é o claim, os critérios observáveis, as decisões do grill-me, o PRD e o diff completo contra o SHA de partida. O relatório de quem implementou é alegação, não prova.
+A revisão ocorre depois dos gates locais e antes da receita manual. A autoridade é o claim, os critérios observáveis, as decisões do grill-me, o PRD e o diff completo contra o SHA de partida. Confira também `git diff --name-status <base> HEAD`. O pacote omite conteúdo de arquivos gerados, lockfiles e snapshots. Confira mudanças relevantes nesses arquivos separadamente. O relatório do autor não substitui evidência.
 
 Para cada critério, dê um veredito: cumpre, falta, sobra, entendeu errado ou não verificável pelo diff. Depois examine autorização por empresa, segredos, tratamento de erro, concorrência, regressão, testes que afirmam comportamento e manutenção. Cite arquivo e linha. Classifique Critical, Important ou Minor; Critical e Important devem ser corrigidos. Faça no máximo três rodadas, registrando custo e achados no lote. Se o diff é trivial, registre por que dispensou revisão independente.
 
