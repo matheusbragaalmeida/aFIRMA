@@ -1,23 +1,38 @@
-# Engenharia por tarefa
+# Mapa de engenharia
 
-## Entendimento
+Vale também para trabalho local. Só a seção de lote depende do comando de ativação da skill. Leia a [filosofia](../../../../FILOSOFIA.md) antes de trabalhar. Consulte [TECHSPECS.md](../../../../TECHSPECS.md) para ambiente, tecnologias e integrações.
 
-Claim curto em linguagem do produto e critérios observáveis no chat. Compare issue, PRD, código e DESIGN.md quando houver tela. O grill-me do repositório pede uma pergunta por vez, com recomendação. Perguntas não substituem investigação. Divergência de produto é decidida antes do código e atualizada no PRD na branch da issue. Registre decisão unilateral, motivo e custo caso esteja errada.
+## Do pedido à evidência
 
-## Código e gates
+1. Identifique o comportamento atual, o resultado esperado e o que preservar. Para defeitos, localize o caminho que explica a falha. Siga o [painel de manutenção](../../../../MANUTENCAO.md) antes de criar arquivos, alterar o esquema ou executar testes.
+2. Consulte o [PRD](../../../../PRD.md). Busque a rota, símbolo ou mensagem com `rg -n -F 'trecho' src/main -g '!**/vendor/**'`. Siga a chamada até o efeito. Confira o proxy em `docker/` se a rota não aparecer no Java.
+3. Confira `git diff --check`, arquivos novos e o diff dos caminhos tocados. Consulte a [CI](../../../../.github/workflows/ci-cd.yml). Para Java, `./mvnw -B -ntp compile` comprova compilação. Declare o que ficou sem cobertura.
 
-Worktree por issue; SHA inicial anotado; base atualizada; hooks instalados antes de commitar. Título de commit Conventional Commits em português; corpo explica motivo e efeito; footer com `Modelo:`, `Esforço:` e `Refs:` exatos da execução. Até 200 linhas revisáveis por commit e uma responsabilidade. Escape de limite só com motivo explícito no corpo. Verifique a saída real de compilação, testes focados e suites relevantes do CI. Ausência de workflow não equivale a verde. Teste pulado, cancelado, sem saída ou com falha segue aberto. Use dados fictícios e ambiente descartável para integrações e autorização por empresa.
+| Área | Onde começar |
+| --- | --- |
+| Instalação | `ControleInstalacao`, `ServicoInstalacao`, `ContasServicosInstalacao` |
+| Login | [PASSKEYS](../../../../PASSKEYS.md), `ControleLoginPasskey`, `FiltroSessaoPasskey` |
+| Assinatura | `ControlePreparacaoAssineAi`, `ServicoColetaAssineAi`, `HistoricoAssineAi` |
+| Interface | [Atomic Design](../../../../ATOMIC_DESIGN.md), [catálogo](../../../../DESIGN.md#catálogo-de-componentes), [TRATOR](../../../../TRATOR.md) |
+| Esquema | [DATABASE](../../../../DATABASE.md), `src/main/resources/db` |
 
-Revisão conforme `revisao.md`, sempre contra o SHA da tarefa. Verifique autorização, escopo por empresa, segredo, erro, concorrência, alteração de esquema, regressão e qualidade dos testes. Se não houver revisor independente disponível, declare a limitação. Registre rodadas, achados e gates no `lote.py`. Não repita teste instável até passar; diagnostique conforme `testes-instaveis.md`.
+## Backend
 
-## Receita e QA
+Evolua por funcionalidade no monólito Spring. Mantenha instalação, acesso e assinatura com responsabilidades identificáveis. Use SOLID para orientar decisões locais.
 
-Por issue, entregue título, URL, branch/PR, links Markdown diretos para a raiz, telas e serviços necessários, acesso de teste, papel/dados fictícios, passos numerados desde o menu e `Esperado:` observável em cada passo, bordas, comandos automatizados, o que o agente rodou e limitações. Confirme que as URLs respondem no ambiente preparado e mantenha-o ativo até o teste manual terminar. A receita deve exercitar o claim na fronteira correta: tela por tela, persistência após releitura, API por fluxo completo, integração por efeito de teste. Nunca invente credencial. A cada reentrega, repita a receita inteira no chat e no PR. `N` volta para correção na mesma branch; `ok` do teste e autorização de merge são condições separadas.
+- O controlador traduz HTTP, valida a entrada e chama o caso de uso. O serviço coordena regras e transação. Concentre SQL em repositórios e integrações em adaptadores.
+- Exemplo de evolução no AssineAi · ao alterar a preparação, localize o SQL em `ControlePreparacaoAssineAi` e em `ServicoPreparacaoAssineAi`. Evite repetir a consulta. Extraia o acesso aos dados quando houver uma responsabilidade distinta.
+- Prefira contratos pequenos nas fronteiras que variam, como armazenamento ou entrega. Implementações devem respeitar os mesmos resultados e falhas. Evite uma interface por classe, camadas vazias e reorganizações fora do pedido.
 
-## Telemetria e melhoria
+## Decisões e revisão
 
-`lote.py new --model --effort` abre lote com procedência. `task` atualiza uma issue; `relay` registra parada para decisão; `cite` marca referência ou script consultado; `close --semana` fecha após checar cobertura; `baseline` lê a série. Modelo/effort diferentes não devem ser comparados como se fossem o mesmo worker. Registre fatos quando ocorrem, não de memória no fim. Candidata a regra nova exige recorrência e revisão conforme `feedback.md`.
+- Resolva fatos no código. Para uma escolha técnica reversível, registre suposição, motivo e risco. Quando faltar decisão de produto, aplique [grill-me](../../grill-me/SKILL.md) à parte afetada. Explique efeitos, recomende uma alternativa e resolva uma questão por vez. Registre o acordo antes da implementação. Silêncio não é aceite.
+- Em telas, compare antes e depois no navegador, incluindo cabeçalho, espaçamento, navegação e estados. Reaproveite a tela anterior ou o guia HTML. Preserve textos fora do pedido. Texto novo deve identificar um controle, orientar uma ação, explicar um erro ou atender a pedido explícito.
+- Na rotina, o executor entrega a menor mudança verificável. Para revisão de arquitetura, acesso, persistência, integração externa ou falha sem causa demonstrada, passe ao revisor o critério, caminho e símbolo, evidência, hipótese em aberto e risco. Não copie a conversa inteira. Não presuma troca de modelo nem delegação.
+- Se um teste falhar, registre evidência e hipótese antes de qualquer repetição. Uma segunda execução verde não explica a falha.
 
-## Texto público
+## Lote da skill ativa
 
-Use `voz-guard.sh` em título/corpo de PR e comentário, e revisão humana de tom. Português direto, sem travessão nem caminho absoluto privado. Não alegue teste que não ocorreu. O hook verifica formato de modelo e esforço no commit, mas não prova veracidade: confirme pelos metadados da execução antes de escrever.
+Use `lote.py task <arquivo> <n>` com `--claim`, `--base-sha`, `--worktree` e `--status`. Atualize `--gate`, `--browser-proof`, `--review-rounds`, `--review-caught`, `--qa-rounds`, `--ci-attempts`, `--ci`, `--worker-respawns`, `--pr` e `--note` conforme ocorrerem. Contadores são totais, não incrementos. Registre interrupção com `relay <arquivo> --why <motivo>` e referência usada com `cite <arquivo> <nome>`.
+
+Para retomar, confira `lote.py show <arquivo>`, SHA e estado atual. Use `--retomar-sessao` apenas após conferir a origem. Registre o próximo passo em `--note`. Dados faltantes ficam desconhecidos. Nunca copie modelo ou esforço do exemplo de commit.
