@@ -2,7 +2,7 @@
 name: iniciar-tarefas
 description: Somente por comando explícito $iniciar-tarefas ou /iniciar-tarefas. Conduz issues da FIRMA no Project 6, da triagem ao aceite, PR, merge e planejamento semanal.
 metadata:
-  version: 7.4.0-afirma
+  version: 7.4.1-afirma
   author: Matheus Braga Almeida
 ---
 
@@ -25,7 +25,7 @@ Siga o [painel de manutenção](../../../MANUTENCAO.md) antes de criar arquivos,
 
 1. Uma vez por sessão e clone, rode `scripts/preflight.sh <clone>`. Falha essencial impede escrita remota. Para planejamento ou relato semanal, siga [governança](references/governanca.md).
 2. Para escolher da fila, use `scripts/projeto.py scan`. Com número conhecido, vá direto a `scripts/triagem.py <n> <clone>`. Para criar, recuperar vínculo ou escrever no GitHub, siga [GitHub Project](references/github-project.md). Resolva divergências de responsável, status, branch ou PR antes de escrever.
-3. Para executar, retome o lote da issue ou rode `scripts/lote.py new --model <id> --effort <nível>`. Guarde o caminho. Registre fatos conforme [engenharia](references/engenharia.md). Retome pelo estado confirmado, sem refazer etapas concluídas.
+3. Para executar, retome o lote da issue ou rode `scripts/lote.py new --model <identificador-completo> --effort <nível>`. Use o nome e a versão do modelo executor no lote e em cada commit. Para GPT, inclua a variante, como em `gpt-6.3-Astra`. Confira a [autoria](references/worktrees.md#autoria-dos-commits). Guarde o caminho. Registre fatos conforme [engenharia](references/engenharia.md). Retome pelo estado confirmado, sem refazer etapas concluídas.
 
 | Status do Project | Próximo passo |
 | --- | --- |
