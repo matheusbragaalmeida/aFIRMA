@@ -33,5 +33,14 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 
 | Data e origem | Tipo e arquivo | Finalidade | Execução e ambiente | Resultado esperado, impacto e reversão | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/projeto.py` | Vínculo do Project | Leitura real e simulação local | Consultar issue e PR pela URL. Ignorar outro dono. Recusar vínculo duplo, arquivado ou resposta parcial. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/triagem.py` | Responsável | Simulação local | Sem responsável permite iniciar. Outra pessoa impede assumir. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/triagem.py` | PR e branch | Leitura real e simulação local | Separar menção de vínculo e contar branch local e remota uma vez. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/triagem.py` | QA após merge | Simulação local | Priorizar correção de QA na issue fechada com PR integrado. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/pr-create.py` | Prévia | Simulação local | Exibir quatro campos sem gravar. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/pr-create.py` | Edição | Simulação local | Bloquear PR fechado ou SHA diferente e detectar divergência do texto relido. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/metadados.py` | Publicação | Simulação local | Recusar branch e corpo que identificam outra issue. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/ship-main.sh` | Merge | Bash com gh simulado local | Recusar erro de consulta, verificação ausente na resposta ou SHA divergente na exceção. Sem gravação a reverter. | Conferido |
+| 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/lote.py` | Cobertura | Simulação com entrada corrigida local | Distinguir contador ausente de zero em dicionário por issue. Sem gravação a reverter. | Conferido |
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-global.sql` | Reunir na definição inicial os campos existentes de SMS e certificado | Inicialização SQL | Sem conversão de credenciais. Se o esquema for incompatível, preservar a base e voltar à versão compatível. | Consolidado |
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-assineai.sql` | Retirar a renomeação de tabela e colunas legadas | Inicialização SQL | O nome legado bloqueia a inicialização antes de criar uma tabela paralela. Preservar a base e voltar à versão compatível. | Consolidado |

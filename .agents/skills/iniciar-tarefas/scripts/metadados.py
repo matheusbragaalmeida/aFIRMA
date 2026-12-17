@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 import time
-from projeto import REPO, OWNER, NUMBER, PROJECT_TITLE, gh, project, field, items, issue, item_for
+from projeto import REPO, OWNER, NUMBER, PROJECT_TITLE, gh, project, field, itens_da_url, issue, item_for
 
 def milestone_names():
     return {x['title'] for x in gh('api', f'repos/{REPO}/milestones?state=all&per_page=100', json_out=True)}
@@ -26,8 +26,7 @@ def set_item_status(url, status):
 
 def ensure_item(url):
     for attempt in range(3):
-        matches=[i for i in items() if i.get('content',{}).get('url')==url]
-        if len(matches)>1: raise SystemExit('Item duplicado no Project')
+        matches=itens_da_url(url)
         if matches: return matches[0]
         if attempt < 2: time.sleep(1)
     gh('project','item-add',NUMBER,'--owner',OWNER,'--url',url)
@@ -40,8 +39,8 @@ def ensure_item(url):
 def claim(a):
     project()
     i=issue(a.issue)
-    try: previous_status=item_for(i['url']).get('status')
-    except SystemExit: previous_status=None
+    vinculos=itens_da_url(i['url'])
+    previous_status=vinculos[0].get('status') if vinculos else None
     if a.label not in known_labels(): raise SystemExit(f'Label inexistente: {a.label}')
     if a.milestone not in milestone_names(): raise SystemExit(f'Milestone inexistente: {a.milestone}; escolha/crie antes de assumir')
     me=gh('api','user','--jq','.login')
