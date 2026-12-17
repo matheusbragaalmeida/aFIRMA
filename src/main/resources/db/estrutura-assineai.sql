@@ -1,25 +1,3 @@
-DO $$
-DECLARE
-    coluna text;
-BEGIN
-    IF to_regclass('"AssineAI"') IS NOT NULL THEN
-        IF to_regclass('"AssineAi"') IS NOT NULL THEN
-            RAISE EXCEPTION 'As tabelas AssineAI e AssineAi coexistem; confira os registros antes de renomear';
-        END IF;
-        ALTER TABLE "AssineAI" RENAME TO "AssineAi";
-        FOR coluna IN
-            SELECT attname FROM pg_attribute
-            WHERE attrelid = '"AssineAi"'::regclass AND attnum > 0 AND NOT attisdropped
-              AND attname LIKE 'AssineAI%'
-        LOOP
-            EXECUTE format('ALTER TABLE "AssineAi" RENAME COLUMN %I TO %I',
-                           coluna, 'AssineAi' || substr(coluna, 9));
-        END LOOP;
-    END IF;
-END;
-$$;
-@@
-
 CREATE TABLE IF NOT EXISTS "AssineAi" (
     "AssineAiId" uuid PRIMARY KEY,
     "AssineAiNome" varchar(255),

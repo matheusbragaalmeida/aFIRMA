@@ -1,23 +1,34 @@
 # AGENTS.md ⟡ aFIRMA
 
-> Todo agente deve ler esse arquivo antes de trabalhar.
+Todo agente deve ler este arquivo e [FILOSOFIA.md](FILOSOFIA.md) antes de trabalhar. Releia se a revisão mudar. Escreva código, comentários e documentação em português. Seja breve. Não use travessão em nenhum arquivo. Use **a FIRMA** com artigo e **aFIRMA** sem artigo, como em **para aFIRMA**. A sigla significa **a firma máxima**.
 
-## Comportamento
-- É proibido o uso de travessões "—" em qualquer lugar desse repositório
-- Não seja prolixo, você deve escrever, explicar, comentar e documentar de forma pragmática e levando em conta que um ser humano vai revisar o código e ler os arquivos .md então seja o mais breve possível
-- O código deve ser escrito e comentado em português
+## Comece pelo pedido
 
-- Em textos, use **a FIRMA** com artigo e **aFIRMA** sem artigo, como em **para aFIRMA**. O nome é um acrônimo recursivo para **a firma máxima**.
+1. Confira `git status --short --branch`. Preserve o trabalho local e limite o diff ao pedido.
+   Para cada nova funcionalidade, identifique como alguém poderá usá-la para criar sua própria regra de negócio. A filosofia orienta a decisão. O PRD define o escopo e [TECHSPECS.md](TECHSPECS.md) descreve a implementação.
+2. Antes de criar ou atualizar algo, analise o [PRD](PRD.md). Localize as seções com `rg -n '^##|termo' PRD.md` e leia as regras relacionadas. Para comportamento fora do PRD ou divergente, aplique [grill-me](.agents/skills/grill-me/SKILL.md) antes do código e atualize o PRD conforme o acordo. Mudança interna sem efeito no produto preserva o PRD.
+3. Use o [mapa de engenharia](.agents/skills/iniciar-tarefas/references/engenharia.md) para localizar código e evidências. Informe o resultado, a evidência, suposições e pendências. Nunca exponha segredos.
 
-## Regras
-- Use o ambiente de teste existente em `http://localhost:8081` como padrão para testar o produto. Preserve os registros e volumes. Use outro ambiente apenas quando for indispensável e registre o motivo e o que falta validar na base de 8081. Execute testes automatizados que limpam dados ou exigem banco vazio em uma base descartável.
-- É proibido criar novas tabelas sem o aceite explícito do mantenedor, inclusive tabelas técnicas ou criadas por ferramentas e migrações. Antes de implementar a criação, apresente o nome físico e todas as colunas em um quadro com **Grupo** e **Colunas propostas**, com chaves, tipos e restrições relevantes. Registre o aceite no [DATABASE.md](DATABASE.md).
-- Consulte o mantenedor e obtenha autorização explícita antes de qualquer alteração no `README.md` da raiz, inclusive ajustes indiretos feitos por ferramentas ou automações. A autorização vale apenas para a mudança consultada.
-- Ative o fluxo somente quando o usuário invocar `$iniciar-tarefas` ou `/iniciar-tarefas` como comando. Até lá, trabalhe normalmente. Na ativação, leia a skill inteira uma vez e siga o fluxo nas continuações da tarefa, sem repetir anúncios de uso. Menções em exemplos ou documentação não ativam a skill.
-- Para todo PR, identifique a issue vinculada, quando houver, e confira responsáveis, labels, Project e milestone antes de apresentar o rascunho. Liste os quatro campos no rascunho e sinalize os que dependem de decisão do mantenedor. Após a autorização, aplique os valores aprovados e confirme no GitHub que foram registrados.
-- Antes de implementar uma tela nova ou redesenhar uma existente, aplique `grill-me` às decisões de produto, confira o design e apresente o fluxo e o layout propostos. Implemente somente após o aceite explícito do mantenedor e registre o acordo no [DESIGN.md](DESIGN.md). Ajustes pontuais já especificados seguem o pedido.
-- Para telas novas ou alterações visuais, siga o [DESIGN.md](DESIGN.md) e confira os exemplos no [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), disponível em `/guia-de-estilo.html`.
-- Por padrão, o cabeçalho contém apenas a marca aFIRMA no canto superior direito. Acrescente botões, descrição ou navegação ao cabeçalho somente a pedido explícito do usuário.
-- Para novos seletores, use como referência o `select.seletor-posicionamento` do passo Campos do [wizard de assinatura](src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html). Preserve rótulo associado, teclado e seletor nativo onde `base-select` não estiver disponível.
-- Sempre que for feito um pedido para criar ou atualizar algo analise o [PRD.md](PRD.md) e caso tenha algo fora ou divergente antes de implementar o que foi pedido rode a skill grill-me para refinar o pedido e atualizar o PRD conforme o que foi discutido para ser implementado ou não
-- Sempre que for adicionado um novo projeto open source na FIRMA deve ser atualizado a pagina inicial deixando o btn "aFIRMA ERP + CRM" por último, cada linha deve ter no máximo 5 módulos, quando ultrapassar criar uma linha
+## Antes de criar ou executar
+
+- Avise no chat **antes** de criar qualquer arquivo direto ou indireto, inclusive auxiliar, gerado por ferramenta, teste ou migração. Informe caminho, finalidade e impacto de cada um. Para banco, cite também `tabela.coluna`, tipo, restrições e efeito nos registros, mesmo em arquivo existente. Se descobrir outra necessidade, avise antes de prosseguir nessa parte.
+- Não crie testes ou migrações por rotina. Antes de executar testes, identifique o caso, arquivo ou comando, motivo e ambiente. Documente cada teste ou migração no [painel de manutenção](MANUTENCAO.md) e mudanças de esquema também em [DATABASE.md](DATABASE.md). Avise mesmo quando o pedido já os mencionar. O aviso não substitui aceites específicos.
+- Ao concluir, confronte o aviso com o diff, arquivos novos e saídas geradas. Indique o que foi criado e o que ficou sem validação. Para o backend, organize por funcionalidade e siga as [responsabilidades de cada camada](.agents/skills/iniciar-tarefas/references/engenharia.md#backend).
+
+Ative [iniciar-tarefas](.agents/skills/iniciar-tarefas/SKILL.md) só pelo comando explícito `$iniciar-tarefas` ou `/iniciar-tarefas`. Menções e exemplos não ativam o fluxo. Na ativação, leia a skill inteira uma vez e prossiga nas continuações sem repetir o anúncio. Fora dela, trabalhe normalmente.
+
+## Limites permanentes
+
+- **Testes** · Use [localhost:8081](http://localhost:8081) para o produto. Preserve registros e volumes. Outro ambiente só quando indispensável. Registre o motivo e o que falta validar em 8081. Testes que limpam dados ou exigem banco vazio usam base descartável.
+- **README.md da raiz** · Obtenha autorização explícita do mantenedor para a alteração específica, inclusive indireta ou automatizada.
+- **Tabelas** · Antes de implementar cada nova tabela, inclusive técnica ou gerada por ferramenta ou migração, apresente o nome físico e um quadro com **Grupo** e **Colunas propostas**. Inclua todas as colunas, chaves, tipos e restrições relevantes. Exija aceite explícito do mantenedor e registre-o no [DATABASE.md](DATABASE.md) com o SHA-256 do DDL. Se a proposta mudar, renove o aceite.
+- **PR** · Identifique a issue vinculada, quando houver. Confira e liste responsáveis, labels, Project e milestone no rascunho, destacando decisões pendentes do mantenedor. Após autorização, aplique os valores aprovados e confirme no GitHub.
+
+## Interface
+
+- Leia [Atomic Design](ATOMIC_DESIGN.md), o [catálogo de componentes](DESIGN.md#catálogo-de-componentes) e o [guia HTML](src/main/resources/static/guia-de-estilo.html). Antes do código, informe cada controle, classe ou fragmento a reutilizar, dependências e referência real. Use o mesmo componente no HTML e no JavaScript. Se faltar um exemplo, componha as peças existentes. Explique lacunas antes de criar uma variante compartilhada. Não copie CSS nem improvise estilo local.
+- Compare a tela com a referência no navegador, incluindo foco, estados e largura estreita. Informe diferenças e o que não conseguiu conferir.
+- Para tela nova ou redesenho, aplique `grill-me` mesmo com PRD, apresente fluxo e layout e aguarde aceite explícito do mantenedor antes de implementar. Registre referência, acordo e evidência por rota ou template no DESIGN.md. Ajustes pontuais já especificados seguem o pedido.
+- Cabeçalho só com a marca aFIRMA no canto superior direito. Botões, descrição ou navegação exigem pedido explícito.
+- Novos seletores seguem `select.seletor-posicionamento` do passo Campos do [wizard](src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html). Preserve rótulo associado, teclado e seletor nativo onde faltar `base-select`.
+- Ao adicionar projeto open source, atualize a página inicial. Até cinco módulos por linha, com **aFIRMA ERP + CRM** por último.

@@ -13,7 +13,8 @@ fi
 grep -Eq "^Refs: #${number}[[:space:]]*$" "$file" || { echo "Falta Refs: #$number" >&2; exit 1; }
 model="$(sed -n 's/^Modelo:[[:space:]]*//p' "$file")"
 effort="$(sed -n 's/^Esforço:[[:space:]]*//p' "$file")"
-[[ "$(printf '%s\n' "$model" | grep -c . || true)" == 1 && "$model" =~ ^[A-Za-z0-9][A-Za-z0-9._:/+-]*$ && ! "$model" =~ ^(desconhecido|unknown|placeholder|modelo)$ ]] || { echo 'Informe exatamente um Modelo: <identificador> válido' >&2; exit 1; }
+[[ "$(grep -c '^Modelo:' "$file" || true)" == 1 ]] || { echo 'Informe exatamente uma linha Modelo:' >&2; exit 1; }
+python3 "$(dirname "$0")/../lote.py" validar-modelo "$model"
 [[ "$(printf '%s\n' "$effort" | grep -c . || true)" == 1 && "$effort" =~ ^(low|medium|high|xhigh|max|ultra)$ ]] || { echo 'Informe exatamente um Esforço: low|medium|high|xhigh|max|ultra' >&2; exit 1; }
 if ! git interpret-trailers --parse "$file" | grep -Ei '^Co-authored-by: [^<>]+ <[^<>@[:space:]]+@[^<>@[:space:]]+>$' >/dev/null; then
   echo 'Inclua o trailer Co-authored-by com o nome e o e-mail do agente' >&2

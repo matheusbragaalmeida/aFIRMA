@@ -4,6 +4,24 @@ O Trator GLOBAL, em `/afirma/trator`, usa a estrutura visual do Trator de assina
 
 O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/guia-de-estilo.html`, reúne exemplos interativos.
 
+## Catálogo de componentes
+
+Siga [Atomic Design](ATOMIC_DESIGN.md). O guia cobre exemplos selecionados. Na ausência de um exemplo, procure a implementação em uso e componha o controle com os mesmos fundamentos. Um módulo legado pode ter exceções. Não as propague.
+
+| Peça | Reuso direto | Onde conferir |
+| --- | --- | --- |
+| Ação principal de formulário | `.botao-navegacao-wizard` em `assinatura.css` | [Mostrar recado](src/main/resources/static/guia-de-estilo.html#controles) |
+| Ação secundária | `.botao-carteira` em `assinatura.css` | Restaurar no guia |
+| Voltar no wizard | `.botao-secundario.botao-navegacao-wizard` dentro de `.navegacao-preparacao` | [Navegação](src/main/resources/static/guia-de-estilo.html#fluxos) |
+| Campo com rótulo | `.campo` com `label[for]` e controle com `id`. Grade `.campos` em `assinatura.css` | Signatário no guia |
+| Lista de opções | `select.seletor-posicionamento` com `envelopes.css` e os fundamentos de `assinatura.css` | Campo no guia e passo Campos do wizard |
+| Senha | `.entrada-senha`, `.botao-olho` e `visibilidade-senha.js` | Senha no guia. O fragmento legado `campo-credencial` sozinho não tem o botão de olho |
+| Fechar diálogo | [Átomo fechar](src/main/resources/templates/fragmentos/atomos/botao-fechar.html) com `data-firma-fechar` | [Navegação](src/main/resources/templates/fragmentos/organismos/navegacao-firma.html) |
+| Ações de linha | `FirmaTabela.botaoAcao` e `FirmaTrator.preencherAcoes` | Ações por linha no guia |
+| Tabela e recados | `FirmaTrator.montar` e `FirmaMensagens.mostrar` | [Fluxos e estados](src/main/resources/static/guia-de-estilo.html#fluxos) |
+
+Use o botão da função correspondente. A classe `.acao` depende do contexto do Trator. Para um formulário fora dele, consulte os dois primeiros exemplos. Estilos locais organizam a posição das peças. A aparência e os estados do controle pertencem ao componente compartilhado.
+
 ## Aprovação de telas
 
 Ao propor uma tela nova ou um redesenho, localize a tela anterior no código e indique o que será reaproveitado. Se for inédita, indique o componente de referência do guia de estilo. Use `grill-me` para decidir navegação, conteúdo, ações e estados. Apresente o desenho e aguarde o aceite explícito do mantenedor antes de implementá-lo. Confira no navegador se a tela corresponde ao que foi aprovado.
@@ -50,7 +68,7 @@ O CSS já define as sombras sólidas e deslocadas `--hard-shadow` e `--electric-
 
 **Senhas.** Todo campo de senha começa oculto e inclui o botão de olho, inclusive quando a senha vem de um serviço externo. Use `.entrada-senha`, `.botao-olho` e `/js/visibilidade-senha.js`. Associe o botão ao campo com `aria-controls`, forneça um rótulo acessível e reflita o estado em `aria-pressed`. Confira se o botão alterna a visibilidade pelo teclado no [guia de estilo HTML](src/main/resources/static/guia-de-estilo.html).
 
-**Seletores.** Reaproveite o `select.seletor-posicionamento` do passo Campos do [wizard de assinatura](src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html) com os estilos de [envelopes.css](src/main/resources/static/css/envelopes.css). Associe o rótulo ao campo. Alinhe o texto ao início do campo e ao centro na vertical, com altura e tipografia iguais às dos campos vizinhos. Preserve o seletor nativo nos navegadores sem `base-select`.
+**Seletores.** Reaproveite o `select.seletor-posicionamento` do passo Campos do [wizard de assinatura](src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html) com os estilos de [envelopes.css](src/main/resources/static/css/envelopes.css). Associe o rótulo ao campo. Alinhe o texto ao início do campo e ao centro na vertical, com altura e tipografia iguais às dos campos vizinhos. Preserve o seletor nativo nos navegadores sem `base-select`. O hook e o CI identificam novos `select` sem a classe nos templates, fragmentos e HTML estático. Confira manualmente controles criados por JavaScript e o CSS efetivamente carregado.
 
 ## Estrutura das tabelas
 

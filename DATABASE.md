@@ -31,12 +31,19 @@ A tabela `"Rdn"` usa versão zero para o rascunho e versões positivas para publ
 
 Novas tabelas, inclusive técnicas, exigem aceite prévio do mantenedor, conforme o [AGENTS.md](AGENTS.md).
 
+## Inicialização sem migrações
+
+A inicialização usa o esquema atual. Os campos de SMS e certificado da GLOBAL já existiam e agora constam na definição inicial. O SQL não converte mais nomes nem preenche credenciais legadas.
+
+Se houver `AssineAI` com I maiúsculo no final ou faltarem os campos de SMS ou certificado, a inicialização para. Preserve a base e identifique a versão de origem. Registre a incompatibilidade e o plano no [painel de manutenção](MANUTENCAO.md) antes de qualquer conversão. Não remova tabelas ou volumes para contornar a divergência.
+
 ## Autorização para novas tabelas
 
 Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um quadro com **Grupo** e **Colunas propostas**. Indique chave primária, vínculos, tipos e restrições relevantes. Aguarde o aceite explícito do mantenedor para a proposta. Vale para tabelas de negócio, técnicas e geradas por ferramentas. Registre aqui o aceite e o SHA-256 do comando DDL, sem o ponto e vírgula final. O histórico de aceites inclui renomeações. Uma mudança na definição exige novo aceite antes da criação.
 
 | Tabela | Aceite | SHA-256 do DDL |
 | --- | --- | --- |
+| `GLOBAL` | Consolidação da estrutura existente em 17/12/2026 a pedido do mantenedor para retirar as migrações. Mesma tabela e mesmas colunas. | `4beb088c13fc57dfc5539e04613d4d585f011aed474fa16898ca9114b9fd11f7` |
 | `AssineAI` | matheusbragaalmeida, 2026-12-14, nesta conversa. Tabela principal com as 20 colunas apresentadas. | `ad34f4484bb5557f216084c48a0f9e014479d5191ba3bddf3af28e8f044188c2` |
 | `AssineAi` | matheusbragaalmeida, 2026-12-14. Autorizou renomear AssineAI e suas 20 colunas para AssineAi. | `186075c591406f50d8727836091590609c8b781689437d968200577c97198532` |
 | `AssineAiDocumentos` | matheusbragaalmeida, 2026-12-14. Aprovou as 15 colunas propostas, com o nome AssineAiDocumentos. | `cca48ed4ba4f6724fc335884777b810bbf0435ca5c0b0627c64dd92b984c4ca5` |
