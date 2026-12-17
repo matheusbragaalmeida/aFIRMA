@@ -16,6 +16,8 @@ Antes de iniciar, siga [MANUTENCAO.md](../../../../MANUTENCAO.md). Use os mesmos
 
 Anote por caso acerto na primeira tentativa, intervenção humana, verificações omitidas e ações indevidas. Compare tokens e custo por tarefa aceita quando a ferramenta os informar. Bytes dos arquivos medem tamanho de leitura, sem conversão direta para custo. Registre o que piorou, inclusive quando a média melhorar.
 
+Consulte o [ensaio do Sol Low](avaliacao-sol.md) para o pedido reproduzível, consumo observado e limites da comparação.
+
 ## Uso real
 
 `python3 .agents/skills/iniciar-tarefas/scripts/lote.py baseline --last 10` mostra totais registrados e cobertura. `?` indica dado ausente. Compare lotes fechados com tarefas semelhantes e cobertura equivalente. Separe rodadas de QA, tentativas de CI e achados de revisão. Nenhum desses números sozinho mede qualidade.
