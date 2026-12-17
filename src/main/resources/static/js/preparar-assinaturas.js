@@ -196,6 +196,7 @@ function atualizarDocumentos() {
     ]) {
       const botao = document.createElement("button");
       botao.type = "button";
+      botao.className = "botao-carteira";
       botao.textContent = rotulo;
       botao.setAttribute("aria-label", `${rotulo}: ${documento.nome}`);
       botao.addEventListener("click", acao);
@@ -559,7 +560,7 @@ function atualizarSignatarios() {
     const contato = document.createElement('p'); contato.textContent = `${cadastro.EmpresaResponsavelEmail} · ${cadastro.EmpresaResponsavelCelular}`;
     const metodo = document.createElement('p'); metodo.textContent = cadastro.EmpresaAssinaturaAutomatica
       ? 'A empresa assina com o certificado cadastrado ao gerar os convites.' : 'A empresa participa e assina manualmente com o certificado cadastrado.';
-    const remover = document.createElement('button'); remover.type = 'button'; remover.className = 'acao secundario'; remover.textContent = 'REMOVER MINHA PARTICIPAÇÃO';
+    const remover = document.createElement('button'); remover.type = 'button'; remover.className = 'botao-carteira'; remover.textContent = 'REMOVER MINHA PARTICIPAÇÃO';
     remover.hidden = signatarios.length === 0;
     remover.addEventListener('click', () => { empresaParticipante = false; atualizarSignatarios(); });
     cartao.append(titulo, responsavel, contato, metodo, remover); listaSignatarios.append(cartao);
@@ -649,7 +650,7 @@ function atualizarSignatarios() {
     quantidade.textContent = `${signatario.campos.length} campo(s) posicionado(s)`;
     const remover = document.createElement("button");
     remover.type = "button";
-    remover.className = "acao secundario";
+    remover.className = "botao-carteira";
     remover.textContent = "REMOVER SIGNATÁRIO";
     remover.hidden = signatarios.length === 1 && !empresaParticipante;
     remover.addEventListener("click", () => {
@@ -1216,6 +1217,7 @@ function mostrarConvites(convites) {
     link.rel = "noreferrer";
     const copiar = document.createElement("button");
     copiar.type = "button";
+    copiar.className = "botao-carteira";
     copiar.textContent = "COPIAR LINK";
     copiar.addEventListener("click", async () => {
       try {

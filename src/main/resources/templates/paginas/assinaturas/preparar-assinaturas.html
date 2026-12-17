@@ -95,7 +95,7 @@ Permitir certificado vencido
 <label class="campo">E-MAIL<input type="email" maxlength="254" placeholder="pessoa@empresa.com"/></label>
 <label class="campo">WHATSAPP<input type="tel" maxlength="32" placeholder="(11) 99999-9999"/></label>
 <div class="campo-largo">
-<button class="acao secundario" type="button">REMOVER OBSERVADOR</button>
+<button class="botao-carteira" type="button">REMOVER OBSERVADOR</button>
 </div>
 </fieldset>
 </template>
@@ -135,7 +135,7 @@ Permitir certificado vencido
 </div>
 <p aria-live="polite" class="resumo-campos" id="resumo-campos" role="status" tabindex="-1"></p>
 <div class="paginacao">
-<button id="pagina-anterior" type="button">← ANTERIOR</button><span id="numero-pagina">Página</span><button id="pagina-seguinte" type="button">PRÓXIMA →</button>
+<button class="botao-carteira" id="pagina-anterior" type="button">← ANTERIOR</button><span id="numero-pagina">Página</span><button class="botao-carteira" id="pagina-seguinte" type="button">PRÓXIMA →</button>
 </div>
 <p aria-live="polite" data-firma-mensagem="" hidden="" id="estado-pdf" role="status"></p>
 <div class="visualizador" hidden="" id="visualizador">
@@ -159,7 +159,7 @@ Permitir certificado vencido
 </div>
 <div class="etapa" id="revisao-assinatura"></div>
 <div class="rodape-formulario">
-<button class="botao-primario botao" id="criar-envelope" type="button">
+<button class="botao-navegacao-wizard" id="criar-envelope" type="button">
             GERAR CONVITES ↗
           </button>
 
@@ -247,8 +247,8 @@ Permitir certificado vencido
 <input id="nome-nova-funcao" maxlength="255" pattern=".*\S.*" required autofocus/>
 </div>
 <div class="rodape-formulario">
-<button class="botao-primario botao" type="submit">ADICIONAR</button>
-<button class="botao-secundario botao" type="submit" value="cancelar" formnovalidate>CANCELAR</button>
+<button class="botao-navegacao-wizard" type="submit">ADICIONAR</button>
+<button class="botao-carteira" type="submit" value="cancelar" formnovalidate>CANCELAR</button>
 </div>
 </form>
 </dialog>
@@ -260,13 +260,13 @@ Permitir certificado vencido
 <input id="novo-nome-documento" maxlength="255" pattern=".*\S.*" required autofocus/>
 </div>
 <div class="rodape-formulario">
-<button class="botao-primario botao" type="submit" value="salvar">SALVAR</button>
-<button class="botao-secundario botao" type="submit" value="cancelar" formnovalidate>CANCELAR</button>
+<button class="botao-navegacao-wizard" type="submit" value="salvar">SALVAR</button>
+<button class="botao-carteira" type="submit" value="cancelar" formnovalidate>CANCELAR</button>
 </div>
 </form>
 </dialog>
 <div class="navegacao-preparacao" hidden="">
-<button class="botao-secundario botao botao-navegacao-wizard" id="voltar-wizard" type="button" disabled>← VOLTAR</button>
+<button class="botao-secundario botao-navegacao-wizard" id="voltar-wizard" type="button" disabled>← VOLTAR</button>
 <nav aria-label="Etapas da preparação de assinaturas" class="modulos-wizard">
 <div class="modulo-wizard ativo" id="btn-step-1" aria-current="step">
 <span class="modulo-icone">1</span>
@@ -285,7 +285,7 @@ Permitir certificado vencido
 <span class="modulo-texto"><strong>FINALIZAR</strong></span>
 </div>
 </nav>
-<button class="botao-primario botao botao-navegacao-wizard" id="avancar-wizard" type="button">AVANÇAR →</button>
+<button class="botao-navegacao-wizard" id="avancar-wizard" type="button">AVANÇAR →</button>
 </div>
 </body>
 </html>
