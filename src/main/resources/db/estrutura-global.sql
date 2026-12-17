@@ -1,15 +1,29 @@
 -- Interrompa a instalação antes de escrever em um esquema antigo.
 DO $$
+DECLARE
+    cadastro regclass := to_regclass('"GLOBAL"');
+    divergente text;
 BEGIN
     IF to_regclass('"AssineAI"') IS NOT NULL THEN
-        RAISE EXCEPTION 'Esquema legado AssineAI. Confira DATABASE.md antes de iniciar.';
+        RAISE EXCEPTION 'Esquema legado AssineAI. Preserve a base e recupere a versão compatível conforme DATABASE.md.';
     END IF;
-    IF to_regclass('"GLOBAL"') IS NOT NULL THEN
-        PERFORM "GlobalUsuarioSms", "GlobalSenhaSms", "GlobalCertificadoDigital",
-                "GlobalSenhaCertificadoDigital" FROM "GLOBAL" LIMIT 0;
+    IF cadastro IS NOT NULL THEN
+        SELECT esperado.nome INTO divergente
+        FROM (VALUES
+            ('GlobalUsuarioSms', 'character varying(63)'),
+            ('GlobalSenhaSms', 'bytea'),
+            ('GlobalCertificadoDigital', 'bytea'),
+            ('GlobalSenhaCertificadoDigital', 'bytea')
+        ) AS esperado(nome, tipo)
+        LEFT JOIN pg_catalog.pg_attribute coluna
+            ON coluna.attrelid = cadastro AND coluna.attname = esperado.nome AND NOT coluna.attisdropped
+        WHERE coluna.attname IS NULL OR coluna.attnotnull
+            OR pg_catalog.format_type(coluna.atttypid, coluna.atttypmod) <> esperado.tipo
+        LIMIT 1;
+        IF FOUND THEN
+            RAISE EXCEPTION 'Esquema GLOBAL incompatível no campo %. Preserve a base e recupere a versão compatível conforme DATABASE.md.', divergente;
+        END IF;
     END IF;
-EXCEPTION WHEN undefined_column THEN
-    RAISE EXCEPTION 'Esquema GLOBAL incompatível. Confira DATABASE.md antes de iniciar.';
 END;
 $$;
 @@
