@@ -33,9 +33,18 @@ Novas tabelas, inclusive técnicas, exigem aceite prévio do mantenedor, conform
 
 ## Inicialização sem migrações
 
-A inicialização usa o esquema atual. Os campos de SMS e certificado da GLOBAL já existiam e agora constam na definição inicial. O SQL não converte mais nomes nem preenche credenciais legadas.
+O [Spring](src/main/resources/application.yaml) lê [GLOBAL](src/main/resources/db/estrutura-global.sql), [AssineAi](src/main/resources/db/estrutura-assineai.sql) e [Rdn](src/main/resources/db/estrutura-rdn.sql), nessa ordem. Em base vazia, instala a estrutura atual. O JAR exclui `db/migration/`, inclusive em builds incrementais. Os 73 arquivos históricos desse diretório podem ser consultados com `git ls-tree -r 7ee3778^ -- src/main/resources/db/migration`. A [#326](https://github.com/matheusbragaalmeida/aFIRMA/issues/326) trata das conversões antigas.
 
-Se houver `AssineAI` com I maiúsculo no final ou faltarem os campos de SMS ou certificado, a inicialização para. Preserve a base e identifique a versão de origem. Registre a incompatibilidade e o plano no [painel de manutenção](MANUTENCAO.md) antes de qualquer conversão. Não remova tabelas ou volumes para contornar a divergência.
+Antes de qualquer escrita, o primeiro script recusa a tabela legada `AssineAI`, inclusive se coexistir com `AssineAi`. Se já houver `GLOBAL`, quatro colunas precisam existir e aceitar nulo.
+
+| Coluna | Tipo |
+| --- | --- |
+| `GlobalUsuarioSms` | `varchar(63)` |
+| `GlobalSenhaSms`, `GlobalCertificadoDigital`, `GlobalSenhaCertificadoDigital` | `bytea` |
+
+O inicializador não renomeia tabelas ou colunas, não copia `GlobalCredencialSms` nem preenche o usuário de SMS. A conferência é restrita aos nomes e definições acima. Não garante a integridade das credenciais, outros campos ou vínculos. Consulte os [ensaios da #342](MANUTENCAO.md#registro-de-testes-e-mudanças-de-banco).
+
+**Se o início for bloqueado**, interrompa a atualização e preserve a base e os volumes. Registre a mensagem sem dados privados, o SHA ou digest da versão de origem e a divergência no painel. Confira em cópia isolada se a última versão compatível consegue ler os registros antes de recuperá-la. Se a origem for desconhecida, mantenha a base preservada até definir o plano. Não use o reinício da instalação para corrigir o esquema.
 
 ## Autorização para novas tabelas
 
