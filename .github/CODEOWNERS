@@ -23,6 +23,8 @@
 /src/main/resources/templates/paginas/acesso/ @matheusbragaalmeida
 /src/main/resources/templates/paginas/global/ @matheusbragaalmeida
 /src/main/resources/templates/paginas/assinaturas/ @matheusbragaalmeida
+/src/main/resources/templates/fragmentos/moleculas/campo-credencial.html @matheusbragaalmeida
+/src/main/resources/static/js/sistema.js @matheusbragaalmeida
 /src/main/resources/static/js/*passkey*.js @matheusbragaalmeida
 /src/main/resources/static/js/trator-global.js @matheusbragaalmeida
 /src/main/resources/static/js/instalacao.js @matheusbragaalmeida
@@ -43,6 +45,9 @@
 /chat-baileys/ @matheusbragaalmeida
 /frontend/email/ @matheusbragaalmeida
 /src/main/resources/relacionamento/ @matheusbragaalmeida
+/src/main/resources/templates/fragmentos/organismos/inventor*.html @matheusbragaalmeida
+/src/main/resources/templates/paginas/relacionamento/ @matheusbragaalmeida
+/src/main/resources/static/js/inventor*.js @matheusbragaalmeida
 /src/main/resources/static/js/blockchain.js @matheusbragaalmeida
 /src/main/resources/static/js/firma-canais.js @matheusbragaalmeida
 /src/main/resources/static/js/nostr-empresa.js @matheusbragaalmeida

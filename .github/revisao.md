@@ -18,6 +18,12 @@ A coluna **Responsável** indica quem o GitHub deve solicitar em PR de outra pes
 | Certificados | `src/main/java/com/afirma/assina/CofreCertificadoEmpresa.java` | @matheusbragaalmeida |
 | Assinaturas | `src/main/java/com/afirma/assina/ServicoColetaAssineAi.java` | @matheusbragaalmeida |
 | Integração | `chat-baileys/conexao.cjs` | @matheusbragaalmeida |
+| Contexto de acesso | `src/main/resources/static/js/sistema.js` | @matheusbragaalmeida |
+| Campo de senha | `src/main/resources/templates/fragmentos/moleculas/campo-credencial.html` | @matheusbragaalmeida |
+| Publicação | `src/main/resources/static/js/inventor.js` | @matheusbragaalmeida |
+| Credenciais de conexão | `src/main/resources/static/js/inventor-configuracao.js` | @matheusbragaalmeida |
+| Formulário de conexão | `src/main/resources/templates/fragmentos/organismos/inventor-configuracao.html` | @matheusbragaalmeida |
+| Relacionamento | `src/main/resources/templates/paginas/relacionamento/relacionamento.html` | @matheusbragaalmeida |
 | Sobreposição | `src/main/resources/static/js/documentos-assinatura.js` | @matheusbragaalmeida |
 | Caminho comum | `trator.png` | Nenhum |
 
