@@ -139,13 +139,13 @@ Se um signatário obrigatório recusar, encerre o envelope como **Recusado** e i
 
 ## Trator Regras de Negócio
 
-O Trator lista processos de negócio e abre seus diagramas BPMN para edição. **+ Assinatura** é a primeira regra cadastrada. O editor compõe fluxos com telas e ações previamente cadastradas na FIRMA. O rascunho inicial de **+ Assinatura** é registrado ao abrir a lista de regras. Ao selecionar uma etapa no editor, a descrição aparece abaixo do diagrama.
+A aba **Regra de Negócio**, imediatamente após **GLOBAL**, abre o Trator de Regras de Negócio. O Trator lista processos de negócio e abre seus diagramas BPMN para edição. **+ Assinatura** é a primeira regra cadastrada. O editor compõe fluxos com telas e ações previamente cadastradas na FIRMA. O rascunho inicial de **+ Assinatura** é registrado ao abrir a lista de regras. Ao selecionar uma etapa no editor, a descrição aparece abaixo do diagrama.
 
 O Trator de Assinatura continua sendo o local para criar, consultar e acompanhar envelopes, inclusive os criados antes da existência do Trator Regras de Negócio. O Trator Regras de Negócio é o local para construir, revisar e publicar os diagramas. A publicação de uma regra mantém os envelopes no Trator de Assinatura.
 
 Nos detalhes do envelope, o Trator de Assinatura exibe o BPMN em modo de consulta visual e interativa, junto ao histórico. Ao passar o mouse ou focar uma etapa pelo teclado, a pessoa vê um resumo com estado, responsável, horários e campos úteis para entender o que ocorreu. Ao selecionar a etapa, abre os detalhes completos que tem permissão para consultar. Tokens, códigos de verificação e senhas ficam fora de ambas as visualizações. A interface segue o design do Trator e toma como referência funcional o acompanhamento de processos do [GeneXus GXflow](https://training.genexus.com/en/learning/pdf/first-steps-to-automate-processes-with-genexus#page=41).
 
-No AssineAi, **Visualizar** e **Histórico** alternam o conteúdo abaixo da própria linha. Apenas uma linha fica aberta. O BPMN pode ocupar a área do navegador e voltar à linha sem perder a seleção ou o zoom. O acompanhamento vale para assinaturas criadas a partir desta entrega. Enquanto o editor de regras estiver indisponível na instalação, cada criação registra uma cópia da versão incluída na aplicação.
+No AssineAi, **Visualizar** e **Histórico** alternam o conteúdo abaixo da própria linha. Apenas uma linha fica aberta. O BPMN pode ocupar a área do navegador e voltar à linha sem perder a seleção ou o zoom. O acompanhamento vale para assinaturas criadas a partir desta entrega. Até a primeira publicação no RDN, cada criação registra uma cópia do modelo incluído na aplicação. Depois, a criação registra a publicação vigente e guarda uma cópia do diagrama no histórico.
 
 Quando uma etapa se repetir por signatário ou por tentativa, mantenha uma única etapa no diagrama com um resumo, como **2 enviados, 1 pendente**. Nos detalhes, mostre os eventos em ordem cronológica com o signatário e a tentativa associados.
 

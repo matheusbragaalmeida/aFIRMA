@@ -10,7 +10,7 @@ Referência para agentes que vão trabalhar no repositório. Leia primeiro [AGEN
 | Núcleo web | Spring Boot 4.1.3, Spring MVC, Tomcat 11.0.29, Thymeleaf e Spring Security. Jackson 3.1.9 e BOM Jackson 2.21.9 conforme o POM. | [POM](pom.xml) |
 | Interface principal | HTML renderizado com Thymeleaf, CSS e JavaScript nativo. O Trator usa `FirmaTrator` e `FirmaTabela`. O visualizador BPMN interno usa bpmn-js 18.33.1 versionado no repositório. | [templates](src/main/resources/templates), [estáticos](src/main/resources/static), [Trator](TRATOR.md) |
 | Editor de e-mail interno | Node.js 22 na CI, npm com lockfile, React 19.2.7, Maily Core 0.3.7, Maily Render 0.2.3, esbuild 0.28.2 e PostCSS 8.5.33. O build atualiza os assets versionados em `static/js/vendor`. | [manifesto](frontend/email/package.json), [lockfile](frontend/email/package-lock.json) |
-| Dados | Imagens `postgres:18` e `redis:8` no Compose de desenvolvimento. Spring JDBC e Spring Data JPA estão no POM. A inicialização atual executa `estrutura-global.sql` e `estrutura-assineai.sql`, nessa ordem, com separador `@@`. Flyway está desativado e Hibernate usa `ddl-auto: none`. | [Compose dev](compose.dev.yaml), [Spring](src/main/resources/application.yaml), [SQL](src/main/resources/db) |
+| Dados | Imagens `postgres:18` e `redis:8` no Compose de desenvolvimento. Spring JDBC e Spring Data JPA estão no POM. A inicialização atual executa `estrutura-global.sql`, `estrutura-assineai.sql` e `estrutura-rdn.sql`, nessa ordem, com separador `@@`. Flyway está desativado e Hibernate usa `ddl-auto: none`. | [Compose dev](compose.dev.yaml), [Spring](src/main/resources/application.yaml), [SQL](src/main/resources/db) |
 | Arquivos e assinatura | MinIO `RELEASE.2025-09-07T16-13-09Z` compilado no Docker com Go 1.25, SDK MinIO 9.0.3, PDFBox 3.0.8, OpenPDF 3.0.5 e Bouncy Castle 1.86. | [Dockerfile](Dockerfile.dev), [POM](pom.xml) |
 | Identidade | WebAuthn via Spring Security, com Bitwarden como autenticador do piloto. O navegador usa sessão por passkey. | [PASSKEYS.md](PASSKEYS.md), [POM](pom.xml) |
 | IA no backend | Spring AI 2.1.0-RC1 com cliente compatível com OpenAI. Endpoint e modelo são configuráveis em `application.yaml`. | [POM](pom.xml), [Spring](src/main/resources/application.yaml) |
@@ -25,7 +25,7 @@ Use Git, Docker e Docker Compose v2.24.4 ou mais recente. Para executar os gates
 docker compose -f compose.local.yaml up -d --build
 ```
 
-O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.gateway.yaml). Use `compose.dev.yaml` para o núcleo isolado em um worktree. O perfil Spring dos dois ambientes é `local-test`. Nginx faz o proxy local. Para o login por passkey, abra a origem configurada em `APP_PASSKEY_ORIGEM`, por padrão `http://localhost:8081`. Use `localhost` também ao acessar links que dependem dessa origem. A porta padrão do Mailpit é 8025, com SMTP interno na 1025.
+O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.gateway.yaml). O QA do produto usa o ambiente existente em `http://localhost:8081`, com seus registros e volumes. Use `compose.dev.yaml` em outro ambiente apenas quando o isolamento for indispensável. O perfil Spring dos dois ambientes é `local-test`. Nginx faz o proxy local. Para o login por passkey, abra a origem configurada em `APP_PASSKEY_ORIGEM`, por padrão `http://localhost:8081`. Use `localhost` também ao acessar links que dependem dessa origem. A porta padrão do Mailpit é 8025, com SMTP interno na 1025.
 
 | Serviço | Versão ou fonte usada no ambiente completo | Porta local padrão |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.
 
 Fontes das imagens e builds: [gateway](compose.gateway.yaml), [Mathesar](compose.mathesar.yaml), [Baileys](chat-baileys/package-lock.json), [BPMN](docker/bpmn/Dockerfile) e [Maily](docker/maily/Dockerfile). Algumas imagens usam tags móveis, como `nginx:alpine` e as tags `latest` dos serviços auxiliares em [compose.yaml](compose.yaml). Para reproduzir uma imagem exata, registre o digest usado na execução.
 
-Use [.env.example](.env.example) e os YAML de configuração para descobrir nomes de variáveis. Mantenha senhas, tokens, chaves e certificados reais fora do Git. Em QA, use banco e destinatários fictícios, Mailpit e volumes dedicados ao worktree.
+Use [.env.example](.env.example) e os YAML de configuração para descobrir nomes de variáveis. Mantenha senhas, tokens, chaves e certificados reais fora do Git. Em QA, use registros e destinatários fictícios e Mailpit. Reserve bancos descartáveis para testes automatizados que exigem banco vazio ou limpam dados.
 
 ## Onde trabalhar e como validar
 

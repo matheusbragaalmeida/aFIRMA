@@ -18,7 +18,7 @@ final class FiltroSessaoPasskey extends OncePerRequestFilter {
     static final String IDENTIDADE = FiltroSessaoPasskey.class.getName() + ".identidade";
     private static final Set<String> LEITURAS = Set.of("GET", "HEAD", "OPTIONS");
     private static final List<String> ADMINISTRATIVAS = List.of("/api/envelopes", "/api/assineai",
-            "/api/regras-negocio", "/api/advai", "/api/firma", "/api/pdfs", "/api/relacionamento", "/api/chat",
+            "/api/advai", "/api/firma", "/api/pdfs", "/api/relacionamento", "/api/chat",
             "/api/canais/oficiais", "/api/blockchain");
     private final SessaoPasskey sessoes;
     private final ConfiguracaoPasskey.OrigemPasskey origem;

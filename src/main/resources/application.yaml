@@ -4,7 +4,7 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/estrutura-global.sql,classpath:db/estrutura-assineai.sql
+      schema-locations: classpath:db/estrutura-global.sql,classpath:db/estrutura-assineai.sql,classpath:db/estrutura-rdn.sql
       separator: "@@"
   ai:
     openai:

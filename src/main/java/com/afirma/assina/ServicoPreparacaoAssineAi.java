@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.nio.charset.StandardCharsets;
-import org.springframework.core.io.ClassPathResource;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,15 +28,17 @@ class ServicoPreparacaoAssineAi {
     private final ArmazenamentoMinio arquivos;
     private final ObjectMapper json;
     private final HistoricoAssineAi historico;
+    private final RegrasNegocio regras;
 
     ServicoPreparacaoAssineAi(JdbcTemplate banco, ValidadorPedidoAssinatura validador, ServicoCamposPdf pdfs,
-            ArmazenamentoMinio arquivos, ObjectMapper json, HistoricoAssineAi historico) {
+            ArmazenamentoMinio arquivos, ObjectMapper json, HistoricoAssineAi historico, RegrasNegocio regras) {
         this.banco = banco;
         this.validador = validador;
         this.pdfs = pdfs;
         this.arquivos = arquivos;
         this.json = json;
         this.historico = historico;
+        this.regras = regras;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -58,18 +58,18 @@ class ServicoPreparacaoAssineAi {
         String criador = acesso.identidade();
         var agora = OffsetDateTime.now(ZoneOffset.UTC);
         var expira = agora.plusDays(7);
+        var regra = regras.modeloAssinatura();
         int incluido = banco.update("""
             INSERT INTO "AssineAi" ("AssineAiId", "AssineAiNome", "AssineAiNomeEmpresa", "AssineAiNomeDocumento",
-                "AssineAiCriador", "AssineAiCriadaEm", "AssineAiExpiraEm", "AssineAiStatus", "AssineAiQuantidadeDocumentoAssinado")
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'AGUARDANDO_ASSINATURA', 0) ON CONFLICT ("AssineAiId") DO NOTHING
+                "AssineAiCriador", "AssineAiCriadaEm", "AssineAiExpiraEm", "AssineAiStatus",
+                "AssineAiQuantidadeDocumentoAssinado", "AssineAiRegraPublicacaoId")
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'AGUARDANDO_ASSINATURA', 0, ?) ON CONFLICT ("AssineAiId") DO NOTHING
             """, id, texto(pedido.nomeAssinatura(), 255), texto(pedido.nomeEmpresa(), 120),
-                texto(pedido.documentos().getFirst().nome(), 255), criador, agora, expira);
+                texto(pedido.documentos().getFirst().nome(), 255), criador, agora, expira, regra.id());
         if (incluido == 0) return convites(id, criador, chaves);
 
-        String bpmn = new ClassPathResource("static/js/processos/assinatura-referencia.bpmn")
-                .getContentAsString(StandardCharsets.UTF_8);
         historico.registrar(id, null, "ASSINATURA_CRIADA", "AGUARDANDO_ASSINATURA", criador,
-                Map.of("bpmn", bpmn, "versaoRegra", "1"));
+                Map.of("bpmn", regra.bpmn(), "versaoRegra", regra.versao()));
         if (!arquivos.ativo()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MinIO indisponível.");
         var documentos = new ArrayList<Documento>();
         long bytes = 0;
