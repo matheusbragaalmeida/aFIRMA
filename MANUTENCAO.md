@@ -73,6 +73,16 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-assineai.sql` | Retirar a renomeação de tabela e colunas legadas | Inicialização SQL | O nome legado bloqueia a inicialização antes de criar uma tabela paralela. Preservar a base e voltar à versão compatível. | Consolidado |
 | 17/12/2026 · #338 | Formulário de `src/main/resources/static/guia-de-estilo.html` | Conferir reuso, foco e ícone criado por JavaScript | Chrome via DevTools em 8081, guia estático, 390 e 1280 px | Abrir com Enter, escolher Rubrica, revelar a senha e mostrar o recado. Restaurar repõe Assinatura e oculta a senha. Sem persistência. | Conferido nas duas larguras com o menu aberto antes da seleção. Alternativa sem `base-select` pendente. |
 
+## Preparação do AssineAi · #345
+
+Em 17/12/2026, o JDK 25 recompilou 216 fontes com `./mvnw -B -ntp clean package -DskipTests`. O JAR local e o servido em 8081 tinham SHA-256 iniciado em `62c1c4519d2b`. Sem suíte ou alteração de esquema.
+
+| Cenário | Conferência e resultado |
+| --- | --- |
+| `scripts/verificar-fronteiras.py` | 46 controladores, 70 serviços fora do adaptador e sete exceções JDBC. Saiu o par de `ControlePreparacaoAssineAi`. |
+| `ControlePreparacaoAssineAi.java` · GET sem sessão | A primeira consulta ocorreu durante a inicialização. Com o Tomcat pronto, curl recebeu 401 em recursos e 302 na página. |
+| `ServicoPreparacaoAssineAi.java` · GET com sessão | Chrome e PostgreSQL 18 descartável. Após corrigir o caminho local do Playwright, duas sessões fictícias receberam 200, no-store, nome e e-mail próprios e os três canais indisponíveis. O wizard abriu para ambas. Descartar a base encerra as sessões. Sem validar login por passkey, criação de convite ou MinIO. |
+
 ## Fronteiras do backend
 
 Em 17/12/2026, para a [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331), o JDK 25 compilou 215 fontes com `./mvnw -B -ntp compile`. A CI passa a conferir as [duas regras](ARCHITECTURE.md#fronteiras-em-transição) com `python3 scripts/verificar-fronteiras.py`. A análise usa as classes de `target/classes`. Para o ensaio local, o verificador recebeu como argumento a cópia descartável `target/ensaio-fronteiras/classes` ou o diretório vazio `target/ensaio-fronteiras/vazio`. Sem execução do produto, acesso a dados ou alteração da compilação original.
