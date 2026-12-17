@@ -18,6 +18,8 @@ Vale também para trabalho local. Só a seção de lote depende do comando de at
 
 ## Backend
 
+Use o [mapa da arquitetura](../../../../ARCHITECTURE.md) para seguir o login ou a coleta até o efeito observável. Atualize-o ao mudar uma fronteira.
+
 Evolua por funcionalidade no monólito Spring. Mantenha instalação, acesso e assinatura com responsabilidades identificáveis. Use SOLID para orientar decisões locais.
 
 - O controlador traduz HTTP, valida a entrada e chama o caso de uso. O serviço coordena regras e transação. Concentre SQL em repositórios e integrações em adaptadores.

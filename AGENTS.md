@@ -7,7 +7,7 @@ Todo agente deve ler este arquivo e [FILOSOFIA.md](FILOSOFIA.md) antes de trabal
 1. Confira `git status --short --branch`. Preserve o trabalho local e limite o diff ao pedido.
    Para cada nova funcionalidade, identifique como alguém poderá usá-la para criar sua própria regra de negócio. A filosofia orienta a decisão. O PRD define o escopo e [TECHSPECS.md](TECHSPECS.md) descreve a implementação.
 2. Antes de criar ou atualizar algo, analise o [PRD](PRD.md). Localize as seções com `rg -n '^##|termo' PRD.md` e leia as regras relacionadas. Para comportamento fora do PRD ou divergente, aplique [grill-me](.agents/skills/grill-me/SKILL.md) antes do código e atualize o PRD conforme o acordo. Mudança interna sem efeito no produto preserva o PRD.
-3. Use o [mapa de engenharia](.agents/skills/iniciar-tarefas/references/engenharia.md) para localizar código e evidências. Informe o resultado, a evidência, suposições e pendências. Nunca exponha segredos.
+3. Use o [mapa de engenharia](.agents/skills/iniciar-tarefas/references/engenharia.md) para localizar código e evidências. Siga as rotas, permissões e efeitos no [mapa da arquitetura](ARCHITECTURE.md). Informe o resultado, a evidência, suposições e pendências. Nunca exponha segredos.
 
 ## Antes de criar ou executar
 

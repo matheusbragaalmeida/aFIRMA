@@ -1,0 +1,51 @@
+# Mapa da arquitetura da FIRMA
+
+Comece pela rota e siga até o efeito observável. A aplicação reúne os módulos em um monólito Spring. Este mapa descreve o código. O [PRD](PRD.md) define o que precisa funcionar e [TECHSPECS](TECHSPECS.md) descreve os ambientes.
+
+```text
+Navegador (Thymeleaf e JavaScript)
+  → Nginx local → filtros e segurança → Spring MVC
+                                        → instalação → contas externas e WhatsApp
+                                        → login → WebAuthn e sessão na GLOBAL
+                                        → Tratores → consultas e edição no PostgreSQL
+                                        → regras → rascunhos e publicações no PostgreSQL
+                                        → AssineAi → PostgreSQL, MinIO, Redis e e-mail
+```
+
+Cada seta indica uma chamada ou dependência. O navegador usa o autenticador do dispositivo. A chave privada permanece nele. O [proxy local](docker/dev-nginx.conf) encaminha as rotas gerais e inclui configurações de integrações. Antes do controlador, [FiltroEtapaInstalacao](src/main/java/com/afirma/assina/FiltroEtapaInstalacao.java) restringe os caminhos disponíveis e devolve 503 para módulos fora desta etapa. Confira também [SegurancaApi](src/main/java/com/afirma/assina/SegurancaApi.java).
+
+## Onde mexer e como observar o resultado
+
+| Entrada | Responsável, dados e integração | Falha e conferência em homologação |
+| --- | --- | --- |
+| `/instalacao` e `/api/instalacao` | [ControleInstalacao](src/main/java/com/afirma/assina/ControleInstalacao.java) verifica acesso local. [ServicoInstalacao.executar](src/main/java/com/afirma/assina/ServicoInstalacao.java) coordena [contas externas](src/main/java/com/afirma/assina/ContasServicosInstalacao.java) e WhatsApp. Grava o progresso em `GLOBAL.GlobalServicosInstalacao`. | Em instalação de teste, conferir o estado por serviço após recarregar. Uma etapa pendente deve continuar identificável. Preservar as contas já configuradas. |
+| `/entrar`, `/afirma/trator` | [Login e sessão](#do-login-à-página-protegida). [ControleTratorGlobal](src/main/java/com/afirma/assina/ControleTratorGlobal.java) lê o cadastro pelo usuário da sessão. Em `/api/global/cadastro`, delega o certificado ao [cofre](src/main/java/com/afirma/assina/CofreCertificadoEmpresa.java). | Sem sessão, a página redireciona. Com sessão, conferir o cadastro após recarregar. A API recusa e-mail inválido. |
+| `/assineai/trator` | [ControleTratorAssineAI.pagina](src/main/java/com/afirma/assina/ControleTratorAssineAI.java) consulta assinaturas. [trator-assineai.js](src/main/resources/static/js/trator-assineai.js) usa a [montagem comum](src/main/resources/static/js/trator-firma.js). | Conferir ordem e filtros após recarregar no mesmo navegador. Distinguir uma grade vazia de uma sessão expirada. Ver [Trator](TRATOR.md). |
+| `/preparar-assinaturas`, `/assineai/convite/{token}` | [Preparação e coleta](#do-convite-ao-histórico-e-ao-pdf) ligam signatários, arquivos e histórico. A sessão pública do convite é própria. | Verificar código recusado, versão do PDF e resultado após o último aceite com documentos fictícios. Não registrar o token. |
+| `/afirma/regras-de-negocio`, `/api/regras-negocio` | [ControlePaginaAssinatura.regrasNegocio](src/main/java/com/afirma/assina/ControlePaginaAssinatura.java) serve o editor. [ControleRegrasNegocio](src/main/java/com/afirma/assina/ControleRegrasNegocio.java) exige acesso. [RegrasNegocio.salvar e publicar](src/main/java/com/afirma/assina/RegrasNegocio.java) usam `Rdn`, com rascunho na versão zero e publicação em versão positiva. | Edição com revisão antiga retorna 409. Conferir que uma nova publicação preserva a regra gravada no histórico de assinaturas anteriores. |
+
+**Cobertura**. As cinco linhas descrevem conferências propostas. A [retirada das suítes](MANUTENCAO.md#cobertura-retirada-na-integração) deixou os fluxos sem regressão automatizada. Consulte os [avisos prévios](AGENTS.md#antes-de-criar-ou-executar) antes de executar e os [critérios de liberação](PRD.md#critérios-para-liberar-uma-opção) antes de considerar uma opção pronta.
+
+## Do login à página protegida
+
+1. [ControleLoginPasskey.pagina](src/main/java/com/afirma/assina/ControleLoginPasskey.java) pode encaminhar o primeiro acesso local para a instalação. No login, [entrar-passkey.js](src/main/resources/static/js/entrar-passkey.js) pede opções em `POST /api/passkey/login/opcoes`. O controlador verifica a origem. [LoginPasskey.iniciar](src/main/java/com/afirma/assina/LoginPasskey.java) gera o desafio e o vincula a um cookie temporário.
+2. O navegador chama `navigator.credentials.get` e envia a credencial a `POST /api/passkey/login`. `LoginPasskey.autenticar` consome o desafio válido, confere a credencial e o titular e registra o login. [SessaoPasskey.abrir](src/main/java/com/afirma/assina/SessaoPasskey.java) associa o resumo do segredo à credencial e à expiração em `GLOBAL.GlobalSessoesPasskey`. A resposta entrega o cookie da sessão e expira o do desafio.
+3. O navegador segue para `/afirma/trator`. `ControleTratorGlobal.pagina` chama `SessaoPasskey.buscar`, que verifica validade e presença da credencial. Sem sessão, volta a `/entrar`. Para páginas como `/preparar-assinaturas`, o [FiltroPaginasPasskey](src/main/java/com/afirma/assina/FiltroPaginasPasskey.java) faz essa barreira antes do controlador.
+4. O [FiltroSessaoPasskey](src/main/java/com/afirma/assina/FiltroSessaoPasskey.java) trata APIs administrativas selecionadas. Sem sessão ele deixa a cadeia prosseguir. Confira a autorização da rota e do controlador. Para verificar a saída, encerre pelo fluxo de [passkeys](PASSKEYS.md) e reabra uma página protegida.
+
+## Do convite ao histórico e ao PDF
+
+1. [ControlePreparacaoAssineAi.convites](src/main/java/com/afirma/assina/ControlePreparacaoAssineAi.java) exige sessão e origem em `POST /api/preparacao-assineai/convites`. [ServicoPreparacaoAssineAi.criar](src/main/java/com/afirma/assina/ServicoPreparacaoAssineAi.java) valida PDFs, grava o envelope e os signatários, guarda originais no [MinIO](src/main/java/com/afirma/assina/ArmazenamentoMinio.java) e registra `CONVITE_GERADO`. A geração do link por si só não comprova entrega.
+2. Para aplicar uma regra ao novo envelope, `RegrasNegocio.modeloAssinatura` seleciona a última publicação de **+ Assinatura** ou o BPMN de referência sem identificador de publicação. A criação grava o vínculo em `AssineAiRegraPublicacaoId` e copia versão e BPMN para o histórico. Executar processos personalizados completos continua previsto no [PRD](PRD.md#acompanhar-e-executar).
+3. [ControleConviteAssineAi](src/main/java/com/afirma/assina/ControleConviteAssineAi.java) abre a página. Sob `/api/assineai-convites/{token}`, [ApiConviteAssineAi](src/main/java/com/afirma/assina/ApiConviteAssineAi.java) consulta o resumo do token e os prazos. Em `/codigo` e `/autenticar`, [AcessoConviteAssineAi](src/main/java/com/afirma/assina/AcessoConviteAssineAi.java) coordena e-mail, limites e sessão temporária no Redis. Após a confirmação, `registrarAcesso` registra `CONVITE_ABERTO`. Sem a sessão, o PDF exige autenticação.
+4. Em `/assinar`, [ServicoColetaAssineAi.assinar](src/main/java/com/afirma/assina/ServicoColetaAssineAi.java) confere o aceite e a versão apresentada, aplica as marcas, guarda o PDF atualizado e grava `ASSINATURA_REGISTRADA` por [HistoricoAssineAi.registrar](src/main/java/com/afirma/assina/HistoricoAssineAi.java). Se a transação falhar, há uma tentativa de remover novos objetos. Confira banco e armazenamento separadamente.
+5. Após o último aceite, `concluirDocumentos` usa o certificado do criador quando disponível ou conserva a chave atual. Grava a chave do documento assinado. A coleta marca o envelope como finalizado e registra `ASSINATURA_FINALIZADA`. Confira eventos e documentos em [ControleDetalhesAssineAi.historico](src/main/java/com/afirma/assina/ControleDetalhesAssineAi.java), na rota `/assineai/assinaturas/{id}/historico`.
+6. **Atenção ao arquivo consultado.** `ApiConviteAssineAi.finalizado` em `/final` verifica o aceite do signatário e reúne as chaves atuais ou originais. A consulta de histórico usa a presença de `DocumentoAssinadoChaveMinio`. Ao validar a certificação, compare a versão entregue com a chave assinada e confira o selo. A equivalência precisa de demonstração em homologação.
+
+## Fronteiras em transição
+
+Siga as [responsabilidades do backend](.agents/skills/iniciar-tarefas/references/engenharia.md#backend). O controlador traduz HTTP, o serviço coordena regras e transações, o repositório concentra SQL e o adaptador acessa a integração. Hoje `ControlePreparacaoAssineAi.recursos` lê a GLOBAL com JDBC e `ServicoPreparacaoAssineAi.criar` combina SQL e armazenamento. A [#345](https://github.com/matheusbragaalmeida/aFIRMA/issues/345) avalia esse recorte.
+
+Para a [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331), avaliar duas regras sobre dependências novas. Controladores delegam persistência sem depender de `JdbcTemplate`. Serviços de negócio acessam armazenamento por adaptadores, sem importar o cliente do MinIO. Inventariar as exceções atuais antes de automatizar qualquer bloqueio.
+
+Atualize o mapa ao trocar rota, responsável, limite de acesso, integração, persistência ou evidência esperada. Use [DATABASE.md](DATABASE.md) para definições de esquema e [MANUTENCAO.md](MANUTENCAO.md) para resultados observados.
