@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class FiltroEtapaInstalacao extends OncePerRequestFilter {
     private static final Set<String> ROTAS = Set.of(
-            "/", "/institucional", "/entrar", "/instalacao", "/passkey/cadastro", "/afirma/trator", "/assineai/trator", "/preparar-assinaturas",
+            "/", "/institucional", "/entrar", "/instalacao", "/passkey/cadastro", "/afirma/trator", "/afirma/regras-de-negocio", "/assineai/trator", "/preparar-assinaturas",
             "/api/global/certificado", "/api/global/cadastro", "/api/preparacao-assineai/recursos", "/api/preparacao-assineai/paginas", "/api/preparacao-assineai/previsualizar",
             "/api/preparacao-assineai/convites",
             "/api/passkey/sessao", "/api/passkey/sair", "/api/passkey/login", "/api/passkey/login/opcoes",
@@ -29,7 +29,8 @@ class FiltroEtapaInstalacao extends OncePerRequestFilter {
             throws ServletException, IOException {
         String caminho = pedido.getServletPath();
         if (caminho.isEmpty()) caminho = "/";
-        if (ROTAS.contains(caminho) || caminho.equals("/assineai/convite") || caminho.startsWith("/assineai/convite/")
+        if (ROTAS.contains(caminho) || caminho.equals("/api/regras-negocio") || caminho.startsWith("/api/regras-negocio/")
+                || caminho.equals("/assineai/convite") || caminho.startsWith("/assineai/convite/")
                 || caminho.startsWith("/api/assineai-convites/")
                 || caminho.startsWith("/assineai/assinaturas/") || caminho.startsWith("/css/") || caminho.startsWith("/js/")
                 || caminho.startsWith("/fonts/")) {

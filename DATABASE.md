@@ -27,6 +27,8 @@ A permissão de uso de certificado vencido fica em `GlobalServicosInstalacao.cer
 
 A GLOBAL guarda a instalação e a identidade. A tabela `"AssineAi"` guarda os processos de assinatura. A tabela `"AssineAiDocumentos"` guarda os documentos vinculados e as referências dos PDFs no MinIO. A senha comum do cadastro fica fora do banco e a chave privada da passkey permanece no autenticador. A instalação carrega as definições SQL em `db/` na ordem configurada em `application.yaml`.
 
+A tabela `"Rdn"` usa versão zero para o rascunho e versões positivas para publicações imutáveis. As novas assinaturas guardam o identificador da publicação em `AssineAiRegraPublicacaoId` e uma cópia do BPMN no histórico. O [SQL do RDN](src/main/resources/db/estrutura-rdn.sql) declara a tabela no bootstrap, sem alterar tabelas ou dados anteriores.
+
 Novas tabelas, inclusive técnicas, exigem aceite prévio do mantenedor, conforme o [AGENTS.md](AGENTS.md).
 
 ## Autorização para novas tabelas
@@ -40,3 +42,4 @@ Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um q
 | `AssineAiDocumentos` | matheusbragaalmeida, 2026-12-14. Aprovou as 15 colunas propostas, com o nome AssineAiDocumentos. | `cca48ed4ba4f6724fc335884777b810bbf0435ca5c0b0627c64dd92b984c4ca5` |
 | `AssineAiSignatarios` | matheusbragaalmeida, aceite explícito nesta conversa para as 31 colunas apresentadas. | `6e2102616dc44b00d1d9ea2e92c6235733d8c1c311ca7737c71a4a9c70289e01` |
 | `AssineAiHistoricos` | matheusbragaalmeida, aceite explícito nesta conversa para as 10 colunas apresentadas. | `f44bdd1d2f9e7150138484793424e75efdd4a230107b6d2bb67e3ae878780f6e` |
+| `Rdn` | Mantenedor autorizou o quadro de colunas na conversa da issue #325, com rascunho na versão zero e publicações em versões positivas. | `86ed346a765d83c4c764c34b6cd6e46d33758caa1267a54a131251e98e0a0363` |

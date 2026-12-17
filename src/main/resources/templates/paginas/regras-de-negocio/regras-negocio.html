@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Regras de Negócio · aFIRMA</title>
+  <title>Trator de Regra de Negócio | aFIRMA</title>
   <link rel="icon" href="/css/favicon-afirma.png" type="image/png">
   <link rel="stylesheet" href="/css/assinatura.css">
   <link rel="stylesheet" href="/css/tabela-core.css">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/js/vendor/bpmn-js/bpmn-js.css">
   <link rel="stylesheet" href="/js/vendor/bpmn-js/bpmn-embedded.css">
   <link rel="stylesheet" href="/css/regras-negocio.css">
-  <script src="/js/acesso-compartilhado.js"></script>
+  <script src="/js/acesso-compartilhado.js" data-sem-sair></script>
   <script src="/js/mensagens-firma.js" defer></script>
   <script src="/js/tabela-core.js" defer></script>
   <script src="/js/trator-firma.js" defer></script>
@@ -26,11 +26,19 @@
     th:replace="~{fragmentos/modelos/trator :: estrutura('regras-negocio', '', ~{::conteudoTrator})}"><th:block th:fragment="conteudoTrator">
     <div id="regras-tabela" th:data-modelador="${!#strings.isEmpty(bpmnUrl)}"></div>
     <template id="regras-comandos">
-      <a class="acao" href="/afirma/trator">Assinaturas</a>
-      <button id="regras-nova" class="acao primaria" type="button">+ Regra</button>
+      <nav class="trator-firma" aria-label="Módulos do Trator">
+        <a class="trator-aba trator-marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span>.</span></a>
+        <a class="trator-aba" href="/afirma/trator">GLOBAL</a>
+        <a class="trator-aba" href="/afirma/regras-de-negocio" aria-current="page" aria-label="Regra de Negócio"><span class="trator-aba-duas-linhas">REGRA DE<br>NEGÓCIO</span></a>
+        <a class="trator-aba" href="/assineai/trator">AssineAi</a>
+      </nav>
     </template>
-    <template id="regras-abas"><a class="trator-aba" href="/afirma/regras-de-negocio" aria-current="page">Regras de Negócio</a></template>
-    <template id="regras-rodape"><span class="titulo-trator">Regras de Negócio</span></template>
+    <template id="regras-rodape">
+      <h1 class="titulo-trator">
+        <button id="alternar-largura-rdn" type="button" class="titulo-trator-largura">TRATOR DE <em>REGRA DE NEGÓCIO</em></button>
+      </h1>
+      <button id="regras-nova" class="acao acao-criacao-rodape" type="button">Nova Regra</button>
+    </template>
     <dialog id="regra-nova" class="modal-exportacao" aria-labelledby="regra-nova-titulo">
       <form>
         <h2 id="regra-nova-titulo">Nova regra</h2>

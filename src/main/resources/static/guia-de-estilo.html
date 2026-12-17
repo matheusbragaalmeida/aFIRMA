@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/envelopes.css">
   <link rel="stylesheet" href="/css/mensagens-firma.css">
   <link rel="stylesheet" href="/css/tabela-core.css">
+  <link rel="stylesheet" href="/css/documentos-assinatura.css">
   <link rel="stylesheet" href="/css/trator-firma.css">
   <link rel="stylesheet" href="/css/guia-de-estilo.css">
   <script src="/js/mensagens-firma.js" defer></script>
@@ -133,6 +134,26 @@
         <p>Abra <strong>Colunas</strong> para escolher os campos visíveis. Abra um cabeçalho para ordenar ou filtrar por valor.</p>
         <p>Os painéis usam fundo verde-escuro, borda do Trator, opções em linhas e verde-lima para a seleção. O ícone do filtro fica na borda direita do cabeçalho.</p>
         <div id="exemplo-trator-colunas"></div>
+      </div>
+      <div class="etapa" id="guia-trator-assineai">
+        <h3>Trator de Assinatura Digital</h3>
+        <div id="guia-assineai" class="lista-documentos guia-trator" data-largura="total">
+          <div id="exemplo-trator-assineai"></div>
+        </div>
+        <template id="guia-assineai-comandos">
+          <nav class="trator-firma" aria-label="Módulos do Trator">
+            <a class="trator-aba trator-marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span>.</span></a>
+            <a class="trator-aba" href="/afirma/trator">GLOBAL</a>
+            <a class="trator-aba" href="/afirma/regras-de-negocio" aria-label="Regra de Negócio"><span class="trator-aba-duas-linhas">REGRA DE<br>NEGÓCIO</span></a>
+            <a class="trator-aba" href="/assineai/trator" aria-current="page">AssineAi</a>
+          </nav>
+        </template>
+        <template id="guia-assineai-rodape">
+          <span class="titulo-trator">
+            <button id="guia-assineai-largura" type="button" class="titulo-trator-largura">TRATOR DE <em>ASSINATURA DIGITAL</em></button>
+          </span>
+          <a class="acao acao-criacao-rodape" href="/preparar-assinaturas">Nova Assinatura</a>
+        </template>
       </div>
       <div class="etapa" id="guia-acoes-trator">
         <h3>Ações por linha do Trator</h3>
