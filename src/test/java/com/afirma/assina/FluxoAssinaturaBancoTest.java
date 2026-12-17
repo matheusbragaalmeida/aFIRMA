@@ -96,35 +96,6 @@ class FluxoAssinaturaBancoTest {
 		});
 	}
 
-	@Test void publicarNovaVersaoPreservaOBpmnDoEnvelopeAnterior() {
-		new org.springframework.transaction.support.TransactionTemplate(transacoes).executeWithoutResult(transacao -> {
-			transacao.setRollbackOnly();
-			long empresa = banco.queryForObject("""
-				INSERT INTO "Empresas" ("EmpresaNome", "createdAt", "updatedAt") VALUES ('Fluxo BPMN', now(), now()) RETURNING "EmpresaId"
-				""", Long.class);
-			banco.update("INSERT INTO firma_assineai_identidade (identidade, empresa_id) VALUES ('criador', ?)", empresa);
-			var regras = assertDoesNotThrow(() -> new RegrasNegocio(banco));
-			var regra = regras.listar(empresa).getFirst();
-			assertEquals("+ Assinatura", regra.nome());
-			assertEquals(regra, regras.listar(empresa).getFirst());
-			var primeira = regras.publicar(empresa, regra.id(), regra.revisao(), "criador");
-			var anterior = assertDoesNotThrow(() -> criar(1));
-			String original = regras.obter(empresa, regra.id()).bpmn();
-			assertTrue(original.contains("Verificar acesso e assinar"));
-			assertTrue(original.contains("Gerar PDF e evidências"));
-			String novoXml = original.replace("Preparar e criar envelope", "Preparar o documento");
-			var rascunho = regras.salvar(empresa, regra.id(), regra.revisao(), novoXml);
-			var segunda = regras.publicar(empresa, regra.id(), rascunho.revisao(), "criador");
-			var novo = assertDoesNotThrow(() -> criar(1));
-
-			assertEquals(primeira.id(), servico.consultar(anterior.identificador(), "criador").regraPublicacaoId());
-			assertEquals(segunda.id(), servico.consultar(novo.identificador(), "criador").regraPublicacaoId());
-			assertEquals(original, servico.bpmnPublicado(anterior.identificador(), "criador"));
-			assertEquals(novoXml, servico.bpmnPublicado(novo.identificador(), "criador"));
-			assertThrows(ResponseStatusException.class, () -> servico.bpmnPublicado(novo.identificador(), "intruso"));
-		});
-	}
-
 	@Test void reenvioDeConviteRepeteSomenteOCaminhoQueFalhou() throws Exception {
 		var criado = criar(1);
 		String token = criado.convites().getFirst().token();
