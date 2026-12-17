@@ -1,180 +1,139 @@
-# PRD.md ⟡ aFIRMA
+# Requisitos e prioridades da FIRMA
 
 ## Visão do produto
 
-aFIRMA é um acrônimo recursivo para **a firma máxima**.
+Quem conhece o negócio deve poder desenhar como o trabalho acontece, decidir quando cada etapa avança e acompanhar o resultado em uma única interface. A FIRMA reúne ferramentas de gestão e relacionamento com clientes para executar as ações escolhidas.
 
-A FIRMA é o gateway dos projetos open source de ERP e CRM. Quem opera um processo deve conseguir iniciá-lo, acompanhar suas etapas e concluí-lo na FIRMA. A regra de negócio define o objetivo, a condição para avançar em cada etapa e o que encerra o processo. Cada sistema integrado executa a parte em que se especializa.
+A [filosofia](FILOSOFIA.md) explica os quatro pilares. Este documento define as entregas e seus critérios de aceite. As [especificações técnicas](TECHSPECS.md) detalham como os sistemas se integram.
 
-Cada projeto integrado deve rodar via Docker e ter um endereço próprio, com um link na FIRMA para acesso direto à sua interface quando necessário. A FIRMA se comunica com os sistemas por APIs ou webhooks. A [receita do ambiente Docker](README.md#instalação-local) reúne os serviços locais em um comando.
+## Prioridades
 
-A FIRMA é a única empresa da instalação. Usuários e sistemas integrados fazem parte da mesma operação.
-
-O [Trator](TRATOR.md) é a interface da tabela GLOBAL. Nele, a pessoa consulta e altera registros relacionados, inicia ações e acompanha o resultado no mesmo fluxo. O [DESIGN.md](DESIGN.md) é a referência visual.
-
-A FIRMA atende nutricionistas, advogados, médicos, pequenas empresas e artistas independentes. Antes de construir um componente, avalie projetos open source existentes pela maturidade, licença, manutenção e capacidade de integração.
-
-## Instalação inicial
-
-O operador abre o guia pelo botão **Entrar** no Docker local. Ao abrir o guia, o primeiro passo exibe os dados do administrador para revisão, inclusive ao retomar. O guia coleta os dados do primeiro administrador, recebe uma senha comum para DocuSeal, Chatwoot e Mathesar e cadastra a primeira passkey no Bitwarden. A FIRMA abre a sessão administrativa e encaminha o operador ao Trator quando todos os serviços obrigatórios estiverem prontos.
-
-A FIRMA provisiona ou confirma as contas de DocuSeal, Chatwoot e Mathesar. O Maily local usa o playground de edição. As etapas de SMS e WhatsApp são separadas e podem ser puladas individualmente. Nesse caso, o SMS fica sem configuração e a instalação pode terminar. A etapa **Configurar SMS** exibe o endereço HTTPS e o token do servidor privado de SMS e recebe o Username e o Password gerados pelo aplicativo. A FIRMA confirma o dispositivo pela API e cifra a senha de SMS antes de gravar. A senha da etapa **Senha dos serviços** é usada nos demais serviços. Em caso de falha, o guia indica o serviço.
-
-Em uma instância vazia do Chatwoot, a preparação local habilita o formulário nativo de primeiro cadastro. O guia informa e verifica os requisitos de composição da senha antes de solicitar a criação. Quando esse formulário não estiver disponível e o login falhar, o guia informa as duas condições. Essa resposta não confirma a existência de conta. Nova tentativa conserva o progresso dos demais serviços.
-
-Se o Chatwoot já estiver configurado, o guia permite vincular uma conta com as credenciais próprias do serviço. A conta deve administrar uma organização ativa. Se houver mais de uma, o operador escolhe qual vincular. O registro guarda o identificador da organização e do usuário confirmado pelo Chatwoot. A senha é usada durante a verificação.
-
-Se a configuração do Chatwoot local estiver bloqueada, o operador pode escolher **Reiniciar Chatwoot local** e digitar **APAGAR CHATWOOT**. A ação apaga contas, conversas, anexos, configurações e sessões dessa instância, restaura a configuração inicial e mostra que o Chatwoot aguarda cadastro, inclusive após recarga. O guia conserva o cadastro da FIRMA e o progresso dos outros serviços.
-
-No ambiente local dedicado, **Reiniciar configuração** apaga os volumes do projeto Docker e recria a FIRMA e os serviços. A limpeza remove cadastros, contas, passkeys, mensagens, anexos e sessões armazenados nesse ambiente. O navegador pede confirmação. O aplicativo Android e o WhatsApp ficam instalados no celular e exigem novo vínculo após a limpeza.
-
-O Mathesar é entregue com a conexão **FIRMA** associada à conta administrativa. O guia marca o serviço como pronto após confirmar o login e abrir a `GLOBAL` pela conexão. A edição grava nome, sobrenome e e-mail diretamente no banco da FIRMA.
-
-O guia coleta um único **Usuário**, gravado em `GlobalUsuarioLogin`. O Mathesar usa esse valor. O SMS Gateway gera o próprio usuário, gravado em `GlobalUsuarioSms`. A senha gerada fica cifrada em `GlobalSenhaSms`. DocuSeal e Chatwoot usam o e-mail nos fluxos que o exigem.
-
-O ambiente local pode disponibilizar o gateway privado no Wi-Fi com `compose.sms-android.yaml`. Use um certificado aceito pelo aplicativo, emitido para o IP local, e guarde `servidor.crt` e `servidor.key` fora do repositório. Configure `AFIRMA_SMS_HOST`, `AFIRMA_SMS_TLS_DIR`, `APP_INSTALACAO_SMS_ANDROID`, `SMS_TOKEN_LOCAL` e `APP_CHAVE_COFRE_CERTIFICADOS` em um arquivo de ambiente local. A porta HTTPS padrão é 18443. Use esse arquivo com o overlay do Compose. O proxy aceita apenas a API móvel e a rota de saúde.
-
-Para habilitar o botão, execute `scripts/reiniciar-instalacao-local.py` no host com o projeto dedicado, os mesmos arquivos Compose e arquivos de ambiente, e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. Inclua `compose.reinicio-instalacao.yaml` nos arquivos do Compose e use um diretório local privado em `AFIRMA_INSTALACAO_CANAL`. O Java acessa só o canal de limpeza.
-
-Em **Configurar SMS**, o botão **Testar conexão** verifica as credenciais do SMS Gateway e se o servidor reconhece o aparelho antes de avançar. O teste não envia SMS nem grava dados.
-
-A etapa **Conectar WhatsApp** oferece pareamento por QR code na ponte Baileys. O guia confirma a conexão com a ponte ou permite **Pular WhatsApp**. Pular o WhatsApp e pular o SMS são decisões independentes. A GLOBAL guarda o estado e a referência à sessão pareada. Os arquivos da Baileys ficam no volume da ponte.
-
-Se o WhatsApp estiver conectado, o guia cria ou reutiliza a caixa **WhatsApp da FIRMA** ao configurar o Chatwoot, adiciona o administrador e associa a caixa à sessão. A caixa recebe mensagens de texto do WhatsApp e envia as respostas do atendimento. A instalação só marca o Chatwoot como pronto depois de configurar o vínculo. Se o WhatsApp for pulado, a conta do Chatwoot pode ser configurada sem essa caixa.
-
-A `GLOBAL` registra os dados cadastrais, o identificador da conta em cada serviço e o estado da configuração. A senha comum do cadastro fica fora da `GLOBAL`. Quando uma integração precisa reter uma credencial técnica, o cofre cifra o segredo antes de persistir o valor. O cadastro do certificado digital da empresa é opcional. O arquivo e sua senha têm colunas próprias na `GLOBAL`, reservadas para valores cifrados. O operador pode autorizar o uso de um certificado vencido no próprio cadastro. Se o criador do processo tiver certificado cadastrado, o AssineAi o aplica a cada PDF final após os aceites. A configuração do certificado fica no Trator GLOBAL.
-
-### Reinício do esquema
-
-O novo esquema substitui todas as tabelas de aplicação da FIRMA, sem migrar seus registros. O primeiro recorte é a instalação inicial. Os demais dados e fluxos serão modelados em sequência, conforme necessidades observadas.
-
-Na instalação selecionada para o reinício, os serviços integrados mantêm seus esquemas nativos e começam com os dados da instalação anterior removidos.
-
-O nome físico da tabela é `GLOBAL`. Cada coluna começa com `Global` e descreve o dado em português, como `GlobalNomeUsuario` e `GlobalEmailUsuario`. O guia de instalação define os primeiros campos cadastrais. Senhas de cadastro ficam fora da tabela.
-
-Na primeira versão, as passkeys ficam dentro do registro do usuário na `GLOBAL`, na coluna `GlobalPasskeysUsuario`. A coleção começa vazia e permite cadastrar ou revogar cada credencial pelo seu identificador. O servidor guarda a chave pública e os metadados necessários para verificar a autenticação. A chave privada permanece no autenticador.
-
-Os testes unitários do esquema anterior saem da suíte. A cobertura será reconstruída em sequência, a partir dos comportamentos entregues.
-
-Nesta etapa, a página inicial, o guia de instalação e o Trator GLOBAL ficam disponíveis. Após entrar com passkey, o Trator mostra os dados cadastrais do usuário em uma tabela de consulta. Assinaturas, chat e demais módulos que consultavam o esquema removido ficam indisponíveis, inclusive suas rotinas em segundo plano. Cada fluxo volta quando for reconstruído sobre o novo esquema.
-
-`GlobalServicosInstalacao` guarda o resultado de cada serviço no registro do primeiro administrador. O estado inclui o identificador da conta e, quando houver bloqueio, o motivo. `GlobalIdentificadorWebAuthn` identifica o titular para o autenticador. Visões SQL permitem que a biblioteca WebAuthn leia e grave na GLOBAL. Os desafios, convites, sessões e eventos ficam no próprio registro da GLOBAL. A credencial de SMS, quando configurada, é cifrada pelo cofre antes de ser gravada nesse registro.
-
-## Acesso pelo navegador com passkey
-
-**ENTRAR** na página inicial abre o login assim que existe uma passkey administrativa. Após autenticar, o usuário acessa o Trator com as permissões da sua conta. Com sessão ativa, pode seguir direto ao Trator. O piloto exige Bitwarden instalado e uma passkey da FIRMA cadastrada nele. O servidor verifica a credencial WebAuthn e a verificação do usuário. O fornecedor da credencial é um requisito do piloto e da homologação.
-
-A sessão do navegador expira 24 horas após a autenticação, mesmo com atividade. Ao sair, o servidor encerra a sessão. A passkey fica cadastrada até revogação. A tela de login oferece somente passkey. O primeiro cadastro pode começar na tela de entrada e usa um convite de uso único, enviado ao e-mail de uma conta ativa, com validade de 15 minutos. O link volta à tela de entrada e solicita o cadastro ao autenticador. A recuperação de acesso usa o fluxo assistido.
-
-As telas administrativas exigem sessão por passkey. A entrada por chave de API, JWT ou senha foi retirada dessas telas. As integrações continuam com suas credenciais próprias. Os convites públicos e a verificação de documentos seguem as regras de acesso da assinatura digital.
-
-A liberação exige cadastro e login com Bitwarden em ambiente de teste, expiração, saída e revogação verificadas, regressão das integrações e execução do fluxo de assinatura com convite público. O [épico de acesso por passkey](https://github.com/matheusbragaalmeida/aFIRMA/issues/259) organiza a entrega.
-
-## Primeira entrega funcional: assinatura digital
-
-A tabela principal `"AssineAi"` guarda os processos de assinatura. O fluxo segue o que a FIRMA já usava para preparar, enviar e acompanhar assinaturas. Os nomes físicos das tabelas e colunas do módulo seguem o padrão do AssineAi legado. A criação de cada tabela depende de aprovação individual registrada no [DATABASE.md](DATABASE.md).
-
-No Trator de Assinatura, o seletor **Colunas** lista todos os campos consultáveis da tabela em uso. O operador escolhe quais exibir e pode preservar sua configuração. Arquivos são consultados por link conforme as permissões. Senhas, tokens e códigos de verificação ficam fora da grade.
-
-No cabeçalho, clicar em um valor aplica o filtro. Campos de texto ou período são aplicados após confirmação. Datas na grade do AssineAi mostram dia e hora em formato brasileiro. O filtro de data aceita atalhos e períodos com o último dia incluído por inteiro.
-
-Nos Tratores GLOBAL e de Assinatura Digital, arraste os cabeçalhos para mudar a ordem dentro da faixa livre ou fixada. A ordem das colunas e os filtros ativos são restaurados ao recarregar no mesmo navegador.
-
-O caminho por link manual usa o convite anterior. O signatário confirma o e-mail por código antes de abrir o PDF, percorre as páginas, registra assinatura desenhada ou rubrica e aceita o documento. O histórico aparece no Trator e o PDF final fica disponível quando todos terminarem. O aceite e os resumos dos documentos ficam no histórico. O selo ICP-Brasil e os outros meios de autenticação e entrega fazem parte das validações seguintes.
-
-A entrada é **Nova Assinatura** no Trator. O wizard atual já prepara documentos, envia convites, oferece uma tela de assinatura e guarda histórico. A validação manual feita até aqui investigou o envio de e-mail. O fluxo completo e as demais opções do wizard ainda precisam de revisão.
-
-1. Mapear o fluxo atual no BPMN, incluindo as etapas já implementadas, os canais de notificação, os métodos de assinatura e os pontos que ainda precisam de revisão.
-2. Revisar as telas do wizard e validar primeiro o caminho por e-mail, da preparação do documento até a disponibilização do PDF final, do histórico e das evidências.
-3. Revisar e liberar os demais canais e métodos um a um. Enquanto estiverem em revisão, as opções ficam visíveis e desabilitadas.
-
-### Inventário do wizard atual
-
-| Área | O que existe no código e entra na revisão |
+| Etapa | Resultado esperado |
 | --- | --- |
-| Preparação | Dados da empresa e dos signatários, documentos e campos. A criação usa `POST /api/envelopes/lote`. |
-| Notificação | E-mail, WhatsApp e SMS. Os convites também podem ser compartilhados manualmente. |
-| Autenticação do signatário | Assinatura na tela, códigos por e-mail, WhatsApp ou SMS e selfie. |
-| Assinatura da empresa | Participação opcional, com certificado cadastrado no fluxo automático e etapa manual quando configurada. |
-| Acompanhamento | Histórico do envelope e dos signatários, substituição de convite, cancelamento, verificação e acesso ao PDF e às evidências. |
-
-A criação de envelopes e a assinatura direta dispensam tipo de documento e declaração de formalidades. Os registros anteriores preservam suas evidências.
-
-A consulta inicial em BPMN usa o histórico disponível no envelope. A revisão deve verificar a diferença entre um envio aceito pelo provedor e uma entrega confirmada. Cada canal e método acima ainda exige a validação prevista para o lançamento.
-
-### Critérios para liberar uma opção
-
-A primeira entrega só termina quando o fluxo de assinatura estiver completo. A validação do caminho por e-mail é um marco intermediário. Inventarie todos os canais de notificação e métodos de assinatura que aparecem no wizard. Todos fazem parte da entrega, inclusive os que dependem de serviços externos. Configure e teste essas integrações em ambiente de teste. Qualquer opção adiada por decisão explícita deve sair do fluxo publicado.
-
-Cada opção exige uma execução real em ambiente de teste e um teste automatizado de regressão.
-
-A aceitação final exige que o responsável pelo produto percorra pessoalmente todas as etapas do wizard e valide os caminhos de sucesso dos canais e métodos previstos em ambiente de teste. Os testes automatizados são obrigatórios. Cenários de falha podem ser validados apenas por testes automatizados. A entrega permanece em aberto enquanto houver etapas pendentes na validação manual.
-
-| Opção | O que verificar |
-| --- | --- |
-| Canal de notificação | A mensagem chega pelo canal escolhido, o convite abre e falhas de envio aparecem no histórico. |
-| Método de assinatura | O signatário conclui pelo método escolhido. Quando todos os signatários obrigatórios terminam, o PDF final fica disponível e o histórico registra o resultado. |
-
-### Roteiro de aceite manual
-
-O ambiente local usa Mailpit para e-mail. Para testar convites e códigos por WhatsApp, configure a ponte Baileys e informe o UUID da sessão pareada em `APP_ASSINATURAS_WHATSAPP_SESSAO`. Para SMS, configure o gateway com as variáveis de `.env.example`. Para abrir os convites em outro aparelho, use um ambiente de teste com endereço acessível ao aparelho.
-
-1. No Trator Regras de Negócio, abra **+ Assinatura**, salve o rascunho, publique e confira a versão.
-2. No Trator de Assinatura, abra **Nova Assinatura**. Prepare um PDF e passe por todos os passos do wizard. Use destinatários de teste e confirme a entrega por e-mail, WhatsApp e SMS quando selecionar cada canal.
-3. Abra o convite como signatário e conclua os caminhos de sucesso da assinatura na tela, dos códigos por e-mail, WhatsApp e SMS e da selfie. Selecione também os caminhos de assinatura da empresa previstos no wizard.
-4. Quando todos terminarem, confira o estado do envelope, o PDF final e as evidências. Abra o BPMN nos detalhes, compare as etapas com o histórico e confira a versão publicada usada pelo envelope.
-5. Registre os caminhos aprovados e as pendências. A entrega fecha quando todos os passos tiverem sido validados pelo responsável pelo produto e os testes de regressão estiverem aprovados.
-
-### Cobertura de falhas
-
-Antes de liberar o fluxo, inventarie todos os cenários de falha identificados no código, nas telas e nas integrações de cada etapa. A cobertura inclui preparação e armazenamento do documento, envio e reenvio, abertura do convite, verificação de acesso, assinatura, finalização e entrega do PDF. Inclua entradas inválidas, falta de permissão, expiração, indisponibilidade de serviços, ações repetidas e concorrência onde se aplicarem.
-
-Para cada cenário, registre no plano de testes como reproduzi-lo, o estado esperado do documento, a mensagem para a pessoa afetada, o evento no histórico e a recuperação ou o encerramento esperado. Cubra cada cenário identificado com teste de regressão antes de liberar a etapa. Quando surgir uma falha nova, acrescente o cenário ao inventário e à cobertura.
-
-Uma falha pode ser recuperada no mesmo envelope enquanto o conteúdo a assinar permanecer igual. Se um convite falhar, reenvie apenas o convite pendente e preserve as assinaturas já coletadas. Alterar o conteúdo inicia uma nova coleta para a nova versão e preserva o histórico da versão anterior.
-
-Se o link de um convite expirar, o responsável pode emitir um novo link apenas para o signatário pendente, desde que o envelope esteja aberto e o conteúdo permaneça igual. O histórico registra o reenvio, e as assinaturas já coletadas são preservadas.
-
-Se um signatário obrigatório recusar, encerre o envelope como **Recusado** e invalide os convites pendentes. O responsável pode consultar quem recusou e as assinaturas já coletadas. Para retomar a negociação, pode criar um novo envelope a partir do anterior, mantendo o envelope recusado disponível no histórico.
+| Base de acesso | O administrador [configura a instalação](#instalação-inicial), [entra com passkey](#acesso-pelo-navegador-com-passkey) e consulta o cadastro no Trator. |
+| Primeira entrega funcional, em revisão | Concluir uma [assinatura digital](#primeira-entrega-funcional-assinatura-digital) e acompanhar a regra **+ Assinatura** do convite ao PDF final. Validar primeiro o e-mail, depois os demais canais e métodos. |
+| Evolução | Fazer o [Trator de Regras de Negócio](#trator-regras-de-negócio) executar processos personalizados a partir de regras publicadas. |
+| Em estudo | Aplicar as mesmas ações a outros negócios, como a [produção musical independente](#produção-musical-independente). |
 
 ## Trator Regras de Negócio
 
-A aba **Regra de Negócio**, imediatamente após **GLOBAL**, abre o Trator de Regras de Negócio. O Trator lista processos de negócio e abre seus diagramas BPMN para edição. **+ Assinatura** é a primeira regra cadastrada. O editor compõe fluxos com telas e ações previamente cadastradas na FIRMA. O rascunho inicial de **+ Assinatura** é registrado ao abrir a lista de regras. Ao selecionar uma etapa no editor, a descrição aparece abaixo do diagrama.
+Uma regra reúne um objetivo, etapas, condições para avançar e um resultado que encerra o processo. No caso da assinatura, o PDF final só fica disponível depois que todos os signatários obrigatórios concluem o aceite.
 
-O Trator de Assinatura continua sendo o local para criar, consultar e acompanhar envelopes, inclusive os criados antes da existência do Trator Regras de Negócio. O Trator Regras de Negócio é o local para construir, revisar e publicar os diagramas. A publicação de uma regra mantém os envelopes no Trator de Assinatura.
+No **Trator de Regras de Negócio**, a pessoa cria e publica a regra. No **Trator de Assinatura**, prepara e acompanha cada pedido de assinatura, chamado de **envelope**.
 
-Nos detalhes do envelope, o Trator de Assinatura exibe o BPMN em modo de consulta visual e interativa, junto ao histórico. Ao passar o mouse ou focar uma etapa pelo teclado, a pessoa vê um resumo com estado, responsável, horários e campos úteis para entender o que ocorreu. Ao selecionar a etapa, abre os detalhes completos que tem permissão para consultar. Tokens, códigos de verificação e senhas ficam fora de ambas as visualizações. A interface segue o design do Trator e toma como referência funcional o acompanhamento de processos do [GeneXus GXflow](https://training.genexus.com/en/learning/pdf/first-steps-to-automate-processes-with-genexus#page=41).
+### Criar e publicar
 
-No AssineAi, **Visualizar** e **Histórico** alternam o conteúdo abaixo da própria linha. Apenas uma linha fica aberta. O BPMN pode ocupar a área do navegador e voltar à linha sem perder a seleção ou o zoom. O acompanhamento vale para assinaturas criadas a partir desta entrega. Até a primeira publicação no RDN, cada criação registra uma cópia do modelo incluído na aplicação. Depois, a criação registra a publicação vigente e guarda uma cópia do diagrama no histórico.
+1. A aba **Regra de Negócio**, após **GLOBAL**, abre a lista de processos. O primeiro acesso à lista registra o rascunho de **+ Assinatura**.
+2. No editor visual, a pessoa combina telas e ações cadastradas na FIRMA. Ao selecionar uma etapa, vê a descrição abaixo do diagrama BPMN.
+3. **Salvar rascunho** mantém a edição. Antes de publicar, o editor aponta etapas sem vínculo válido com uma tela, ação ou evento conhecido. Uma etapa válida sem evento no histórico pode ser publicada e aparece como **sem registro**.
+4. **Publicar** registra versão, data e autor. Cada envelope conserva uma cópia do diagrama vigente na criação. Até a primeira publicação, vale o modelo incluído na aplicação. Versões posteriores só afetam novos envelopes.
 
-Quando uma etapa se repetir por signatário ou por tentativa, mantenha uma única etapa no diagrama com um resumo, como **2 enviados, 1 pendente**. Nos detalhes, mostre os eventos em ordem cronológica com o signatário e a tentativa associados.
+Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode acessar, editar e publicar. A gestão futura de cargos e funcionários definirá as permissões por conta.
 
-- **Salvar rascunho** guarda alterações em edição. **Publicar** coloca uma versão em produção e registra a versão, a data e quem publicou.
-- Na primeira fase, o diagrama publicado é a referência para acompanhar o wizard atual. As telas e os serviços atuais continuam executando o fluxo.
-- Ao criar um envelope, vincule-o à versão publicada naquele momento. Uma nova publicação vale para os envelopes criados depois. O acompanhamento dos envelopes anteriores mantém a versão de origem.
-- O acompanhamento destaca apenas etapas confirmadas pelos eventos existentes. Etapas sem evidência ficam marcadas como **sem registro**. A ausência de um evento fica registrada como lacuna do acompanhamento.
-- Vincule cada etapa do diagrama a uma tela, ação ou evento conhecido da FIRMA. Antes de publicar, o editor indica vínculos inválidos. Etapas com vínculo válido e sem evento de histórico podem ser publicadas como **sem registro**.
-- Inicialmente, qualquer login do espaço de trabalho pode acessar, editar e publicar. A gestão futura de cargos e funcionários vai determinar as telas e ações disponíveis para cada login.
-- Na fase de execução, o motor BPMN coordena tarefas, condições e transições usando as telas e ações cadastradas. Novas instâncias começam na versão publicada. Instâncias em andamento mantêm a versão de origem.
+### Acompanhar e executar
 
-Para aprovar a primeira entrega do Trator, o responsável pelo produto cria e publica um rascunho de **+ Assinatura**, acompanha uma assinatura real em ambiente de teste e compara o diagrama com o histórico do envelope. As etapas confirmadas devem estar destacadas, e as etapas sem evidência devem aparecer como **sem registro**.
+Na primeira fase, o diagrama publicado orienta o acompanhamento. As telas e os serviços existentes executam o fluxo de assinatura. Na fase seguinte, o motor de processos coordenará tarefas, condições e transições. Processos em andamento conservarão sua versão de origem.
 
-Avaliar o [bpmn-js](https://github.com/bpmn-io/bpmn-js) para edição e visualização e o [Flowable](https://github.com/flowable/flowable-engine) para execução em uma fase posterior. A escolha depende da validação da integração e das licenças.
+- **Visualizar** e **Histórico** alternam o conteúdo abaixo da linha do envelope. Apenas uma linha fica aberta. O diagrama pode ocupar a área do navegador e voltar à linha sem perder seleção ou zoom.
+- Ao passar o mouse ou focar uma etapa pelo teclado, a pessoa vê estado, responsável, horários e dados úteis. Ao selecionar, abre os detalhes permitidos. Senhas, tokens e códigos de verificação ficam fora das duas visualizações.
+- Destacar apenas etapas confirmadas pelo histórico. Exibir **sem registro** onde faltar evidência. Distinguir um envio aceito pelo provedor de uma entrega confirmada.
+- Agrupar repetições em uma etapa, por exemplo **2 enviados, 1 pendente**. Nos detalhes, ordenar os eventos por data e hora e identificar signatário e tentativa.
+
+O acompanhamento por versão vale para assinaturas criadas a partir desta entrega. Os envelopes anteriores permanecem consultáveis. Para aprovar o Trator, o responsável pelo produto deve criar e publicar a regra **+ Assinatura** e comparar o diagrama de uma assinatura real em homologação com o histórico, incluindo as lacunas.
+
+## Primeira entrega funcional: assinatura digital
+
+**Nova Assinatura** abre o assistente no Trator de Assinatura. O primeiro marco é validar o caminho completo por e-mail. Até aqui, a revisão manual cobriu apenas o envio do e-mail.
+
+### Inventário do wizard atual
+
+| Etapa | Escopo da revisão |
+| --- | --- |
+| Preparação | Empresa, signatários, documentos e campos. A criação de envelopes e a assinatura direta dispensam tipo de documento e declaração de formalidades. Preservar evidências anteriores. |
+| Convite | E-mail, WhatsApp, SMS e compartilhamento manual do link. |
+| Signatário | Assinatura na tela, rubrica, códigos por e-mail, WhatsApp ou SMS e selfie. |
+| Empresa | Participação opcional, etapa manual quando configurada, aplicação automática de certificado cadastrado e validação do selo ICP-Brasil. |
+| Acompanhamento | Histórico do envelope e de cada signatário, substituição de convite, cancelamento, verificação, PDF final e evidências. |
+
+No compartilhamento manual, reutilizar o convite existente. O signatário confirma o e-mail por código antes de abrir o PDF, percorre as páginas, desenha a assinatura ou rubrica e aceita o documento. O histórico registra o aceite e os resumos dos documentos. Se o criador tiver certificado cadastrado, o AssineAi o aplica a cada PDF final após os aceites.
+
+### Consulta no Trator
+
+**Colunas** permite escolher os campos consultáveis e preservar a seleção. Arquivos são acessíveis por link conforme as permissões. A grade exclui senhas, tokens e códigos de verificação. Nos Tratores GLOBAL e de Assinatura, a pessoa pode arrastar colunas dentro da faixa livre ou fixada. A ordem e os filtros ativos são restaurados ao recarregar no mesmo navegador.
+
+Clicar em um valor no cabeçalho aplica o filtro. Texto e período exigem confirmação. O AssineAi exibe datas e horas no formato brasileiro. O filtro aceita atalhos e inclui o último dia inteiro do período.
+
+### Critérios para liberar uma opção
+
+Mapear todas as etapas, canais e métodos no diagrama, inclusive os que dependem de serviços externos. Enquanto estiverem em revisão, manter as opções visíveis e desabilitadas. Retirar do fluxo publicado qualquer opção adiada por decisão explícita.
+
+Cada opção exige execução real em homologação, teste automatizado de regressão e validação pessoal do responsável pelo produto no caminho de sucesso. Para cada canal, confirmar recebimento e abertura do convite. Para cada método, confirmar conclusão, histórico e disponibilidade do PDF após todos os aceites. Falhas podem ser validadas apenas por automação.
+
+**A entrega permanece em revisão.** A suíte anterior foi retirada. Cada regressão obrigatória continua pendente até haver evidência. Antes de criar ou executar testes, seguir os avisos e registros de [manutenção](MANUTENCAO.md).
+
+### Roteiro de aceite manual
+
+1. Abrir **+ Assinatura** no Trator de Regras de Negócio, salvar, publicar e conferir a versão.
+2. Em **Nova Assinatura**, preparar um PDF e percorrer todos os passos. Usar destinatários fictícios e confirmar a entrega de cada canal no [ambiente configurado](TECHSPECS.md#sms-e-whatsapp).
+3. Abrir o convite como signatário. Percorrer cada método previsto, inclusive os caminhos da empresa.
+4. Conferir estado do envelope, PDF, evidências, versão da regra e correspondência entre diagrama e histórico.
+5. Registrar caminhos aprovados e pendências. A entrega só fecha após o aceite pessoal de todas as etapas e as regressões obrigatórias.
+
+### Cobertura de falhas
+
+Inventariar falhas de preparação, armazenamento, envio, reenvio, abertura, verificação, assinatura, finalização e entrega. Incluir entradas inválidas, falta de permissão, expiração, indisponibilidade, repetições e concorrência quando aplicáveis. Para cada falha, inclusive as descobertas depois, registrar reprodução, estado do documento, mensagem, evento no histórico e recuperação ou encerramento. Cobrir cada cenário com regressão antes de liberar a etapa.
+
+| Situação | Resultado esperado |
+| --- | --- |
+| Envio falhou ou o link expirou | Registrar a falha. Com envelope aberto e conteúdo intacto, reenviar ou renovar apenas o convite pendente. Registrar o reenvio e preservar as assinaturas. |
+| Conteúdo mudou | Iniciar nova coleta para a nova versão e manter o histórico anterior. |
+| Signatário obrigatório recusou | Encerrar como **Recusado**, invalidar convites pendentes e mostrar quem recusou e quem já assinou. Para retomar, criar outro envelope a partir do anterior e manter o recusado no histórico. |
+
+## Instalação inicial
+
+Cada instalação atende uma empresa. Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais.
+
+| Serviço | Comportamento esperado |
+| --- | --- |
+| DocuSeal, Chatwoot e Mathesar | Criar ou confirmar as contas. Mathesar usa o usuário informado. DocuSeal e Chatwoot usam e-mail onde exigido. O Maily local oferece o editor de demonstração. |
+| SMS opcional | Mostrar endereço HTTPS e token do gateway privado. Receber usuário e senha gerados no Android. **Testar conexão** verifica credenciais e reconhecimento do aparelho sem enviar SMS nem gravar dados. Cifrar a senha ao salvar. |
+| WhatsApp opcional | Parear por QR code e confirmar a conexão. É possível pular WhatsApp e SMS independentemente. |
+| Mathesar | Marcar como pronto após confirmar login e abrir a GLOBAL pela conexão **FIRMA**. |
+
+**Chatwoot.** Em instância vazia, habilitar o formulário nativo de cadastro e conferir os requisitos da senha antes do envio. Se o formulário estiver indisponível e o login falhar, informar ambas as condições sem concluir que existe uma conta. Para conta existente, verificar credenciais próprias e administração de organização ativa. Se houver várias, permitir escolher. Guardar identificadores da organização e do usuário. Usar a senha apenas na verificação.
+
+Com WhatsApp conectado, criar ou reutilizar a caixa **WhatsApp da FIRMA**, adicionar o administrador e associar a sessão antes de marcar o Chatwoot como pronto. A caixa recebe mensagens de texto e envia as respostas. Sem WhatsApp, a instalação pode prosseguir sem a caixa.
+
+**Reiniciar Chatwoot local** exige digitar **APAGAR CHATWOOT**. Apaga contas, conversas, anexos, configurações e sessões dessa instância. Mesmo após recarregar, o guia mostra que aguarda cadastro. Preserva o cadastro da FIRMA e os demais serviços.
+
+**Reiniciar configuração** só se aplica ao ambiente local dedicado. Após confirmação no navegador, apaga os volumes do projeto Docker e recria os serviços. Cadastros, contas, passkeys, mensagens, anexos e sessões são perdidos. Os aplicativos no celular permanecem instalados e exigem novo vínculo. [Configuração técnica](TECHSPECS.md#operação-local).
+
+### Reinício do esquema
+
+Instalações novas recebem a estrutura atual. Bases legadas não são convertidas automaticamente. Os módulos dependentes do esquema antigo permanecem indisponíveis até sua adaptação. Consulte a [compatibilidade do banco](DATABASE.md#inicialização-sem-migrações).
+
+## Acesso pelo navegador com passkey
+
+Após a primeira passkey administrativa, **Entrar** abre o login ou leva quem já tem sessão ao Trator. O piloto e a homologação exigem Bitwarden. O servidor verifica a credencial e a identidade do usuário. A sessão expira após 24 horas, mesmo com atividade. Sair encerra a sessão e preserva a credencial até revogação.
+
+A entrada administrativa aceita somente passkey. Integrações usam credenciais próprias. Convites públicos e verificação de documentos seguem as regras de assinatura. A tela de entrada permite iniciar o cadastro por convite de uso único, enviado ao e-mail de uma conta ativa e válido por 15 minutos. O link retorna à entrada para cadastrar a credencial. A recuperação é [assistida](PASSKEYS.md#recuperação).
+
+Para liberar o [acesso por passkey](https://github.com/matheusbragaalmeida/aFIRMA/issues/259), verificar cadastro e login com Bitwarden, expiração, saída, revogação, regressão das integrações e assinatura com convite público em ambiente de teste.
 
 ## Relacionamento com o cliente
 
-A FIRMA usa a ponte Baileys para os envios de assinatura por WhatsApp. O pareamento é feito por QR e os envios usam a sessão definida na configuração do ambiente.
+A ponte Baileys usa a sessão pareada por QR code para enviar convites de assinatura pelo WhatsApp.
 
 ## Catálogo de dados
 
-No Docker local, o Mathesar consulta a `GLOBAL` no banco real da FIRMA. O papel de integração lê apenas os campos cadastrais e altera somente nome, sobrenome e e-mail. Passkeys, sessões, configurações dos serviços e estrutura do banco ficam fora desse acesso.
+No ambiente local, a conexão **FIRMA** da conta administrativa do Mathesar lê apenas campos cadastrais da GLOBAL e permite editar nome, sobrenome e e-mail diretamente no banco. Excluir desse acesso passkeys, sessões, configurações dos serviços e estrutura do banco.
 
 ## Tabela GLOBAL
 
-A `GLOBAL` guarda a identidade e a instalação. Os processos de assinatura têm tabela própria. Os demais itens de negócio poderão se relacionar com registros da FIRMA conforme o esquema aprovado. Um cliente pode ter vários atendimentos, e cada atendimento pode se vincular aos documentos que gerou. A tabela também deve comportar tipos como paciente e faixa musical. O esquema físico, os campos comuns e os campos específicos de cada tipo ainda estão em aberto.
+A GLOBAL guarda identidade e instalação. A senha comum de cadastro fica fora da tabela. Credenciais técnicas retidas ficam cifradas. O certificado da empresa é opcional. No Trator GLOBAL, o operador pode cadastrá-lo e autorizar o uso de certificado vencido. Cifrar arquivo e senha em colunas próprias.
+
+O AssineAi guarda assinaturas em tabelas próprias, com nomenclatura do módulo legado. Cada nova tabela depende de aprovação individual em [DATABASE.md](DATABASE.md). Um cliente pode ter vários atendimentos vinculados a documentos. A GLOBAL deverá comportar registros de pacientes e faixas musicais. Os campos comuns e os específicos de cada tipo seguem em aberto.
 
 ## Produção musical independente
 
-O primeiro resultado desse fluxo é permitir que um artista prepare e acompanhe o lançamento de uma faixa dentro da FIRMA. A visão inclui distribuição, assinatura vinculada à música, documentação de direitos, acompanhamento de royalties e criação de NFTs. O sentido de assinatura musical, os documentos e o canal de distribuição ainda precisam ser definidos.
-
-Avaliar o [processador DDEX do Audius](https://docs.audius.co/distributors/self-serve/overview/) para ingestão e publicação no Audius e o [stardust-distro](https://github.com/daddykev/stardust-distro) para geração e entrega de pacotes DDEX. A assinatura digital vem primeiro.
+Após a assinatura digital, o primeiro objetivo nessa frente é preparar e acompanhar o lançamento de uma faixa. A visão inclui distribuição, assinatura vinculada à música, direitos, royalties e NFTs. Ainda é preciso definir o significado da assinatura musical, os documentos necessários e o canal de distribuição. Veja as [tecnologias em avaliação](TECHSPECS.md#tecnologias-em-avaliação).
