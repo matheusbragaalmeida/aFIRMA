@@ -49,6 +49,7 @@ Conferência pontual de 17/12/2026 em `src/main/resources/static/guia-de-estilo.
 | --- | --- |
 | Formulário | Tab exibiu foco de 3 px. Enter e setas selecionaram Rubrica (52 px de altura, fonte de 14 px). O olho revelou a senha. Restaurar ocultou a senha e voltou a Assinatura. |
 | Mensagens | Mostrar recado criou um status. Simular erro mudou de cor sob o mouse e exibiu alerta longo com o botão de fechar dentro da tela. Restaurar fechou o alerta. |
+| Alternativa nativa | Com o CSS desta branch e sem a regra de base-select na memória do Chrome, a seta selecionou Rubrica no controle nativo de 52 px. O diálogo abriu e devolveu o foco. Falta navegador sem suporte próprio. |
 | Diálogo | Foco no nome. Salvar recusou espaços e preservou Azul.pdf ao reabrir. Esc e Cancelar com campo vazio devolveram o foco a Renomear. |
 | Trator | Simular carregamento desabilitou o botão até concluir. Tab e Enter alternaram detalhes entre duas linhas e recolheram a última. |
 | Etapas | Voltar começou desabilitado. Avançar e Voltar levaram o foco ao título correto. |
