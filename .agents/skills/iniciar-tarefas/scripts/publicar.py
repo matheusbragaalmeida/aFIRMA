@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 import subprocess
 from pathlib import Path
 from projeto import REPO, gh, issue, item_for
+from metadados import conferir_vinculo, pr_info
 
 
 def comments(number):
@@ -64,6 +65,7 @@ def publish(args):
     p = subprocess.run([str(Path(__file__).with_name('verify-merged.sh')), str(args.pr)], text=True, capture_output=True)
     if p.returncode:
         raise SystemExit(p.stderr.strip() or 'PR não provado em main')
+    conferir_vinculo(args.number, pr_info(args.pr))
     body = body_from(args.body_file)
     if not args.execute:
         print(f'DRY RUN: publicar #{args.number} após {p.stdout.strip()}:\n{body}\nFechar issue e mover para EM PRODUÇÂO')

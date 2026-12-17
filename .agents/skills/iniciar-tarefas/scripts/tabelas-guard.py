@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Confere se o DDL novo tem autorização registrada no DATABASE.md."""
+"""Confere DDL autorizado e registros de manutenção no Git."""
 
 import argparse
 import hashlib
@@ -16,6 +16,11 @@ TABELA = re.compile(
     re.IGNORECASE,
 )
 AUTORIZACAO = re.compile(r'^\| `([^\x60]+)` \| [^|\n]+ \| `([a-f0-9]{64})` \|$', re.MULTILINE)
+MANUTENCAO = re.compile(
+    r'(?:^|/)(?:tests?|testes?|__tests__|migrations?|migracoes)/'
+    r'|(?:^|/)(?:test[_.-]|testar-|migrar-|v\d+__)'
+    r'|(?:tests?\.java|\.(?:test|spec)\.[cm]?[jt]sx?)$', re.IGNORECASE,
+)
 EXTENSOES = (
     '.sql', '.psql', '.ddl', '.java', '.kt', '.js', '.cjs', '.mjs',
     '.ts', '.py', '.rb', '.sh', '.xml', '.yaml', '.yml',
@@ -58,6 +63,13 @@ def main():
         antes, depois = ('HEAD' if tem_head.returncode == 0 else None), ''
 
     caminhos = git('diff', *diff, '--no-renames', '--name-only', '-z').decode().split('\0')
+    criados = git('diff', *diff, '--no-renames', '--diff-filter=A', '--name-only', '-z').decode().split('\0')
+    painel = arquivo(depois, 'MANUTENCAO.md')
+    registros = {linha for linha in painel.splitlines() if linha.startswith('| ') and linha.count('|') >= 7}
+    faltantes = [c for c in criados if MANUTENCAO.search(c) and not any(f'`{c}`' in linha for linha in registros)]
+    for caminho in faltantes:
+        print(f'Registre `{caminho}` e sua finalidade no quadro de MANUTENCAO.md.', file=sys.stderr)
+
     autorizadas = set(AUTORIZACAO.findall(arquivo(depois, 'DATABASE.md')))
     antigas, novas = Counter(), Counter()
     origens = {}
@@ -73,7 +85,7 @@ def main():
     for nome, resumo in sorted(bloqueadas):
         print(f'Tabela {nome} sem autorização registrada ({origens[nome, resumo]}).', file=sys.stderr)
         print(f'Resumo do DDL: {resumo}. Após o aceite, registre-o no DATABASE.md.', file=sys.stderr)
-    return bool(bloqueadas)
+    return bool(bloqueadas or faltantes)
 
 
 if __name__ == '__main__':

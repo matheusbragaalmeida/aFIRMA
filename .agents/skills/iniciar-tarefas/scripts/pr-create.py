@@ -36,34 +36,46 @@ i = issue(a.number)
 if not i['assignees'] or not i['labels'] or not i.get('milestone'):
     raise SystemExit('Issue sem assignee, label ou milestone; rode metadados.py claim ao pegar a tarefa')
 item_for(i['url'])
-existing = gh('pr', 'list', '--repo', REPO, '--head', branch, '--state', 'all', '--json', 'number,url,state,baseRefName', json_out=True)
+campos = 'number,url,state,baseRefName,title,body,headRefOid'
+existing = gh('pr', 'list', '--repo', REPO, '--head', branch, '--state', 'all', '--json', campos, json_out=True)
 if len(existing) > 1: raise SystemExit('Mais de um PR na branch; investigar')
-if existing:
-    pr = existing[0]
-    if pr['baseRefName'] != 'main': raise SystemExit('PR existente não aponta para main')
-    remote_body = gh('pr', 'view', str(pr['number']), '--repo', REPO, '--json', 'body', json_out=True)['body']
-    if remote_body != body:
-        if a.execute:
-            gh('pr', 'edit', str(pr['number']), '--repo', REPO, '--body-file', a.body_file)
-            verified = gh('pr', 'view', str(pr['number']), '--repo', REPO, '--json', 'body', json_out=True)['body']
-            if verified != body: raise SystemExit('Corpo do PR inconclusivo; releia antes de tentar de novo')
-        else:
-            print('DRY RUN: atualizar receita e corpo do PR existente')
-    sync_pr(argparse.Namespace(issue=a.number, pr=pr['number'], execute=a.execute))
-    print(json.dumps(pr, ensure_ascii=False)); raise SystemExit(0)
+if existing and (existing[0]['state'] != 'OPEN' or existing[0]['baseRefName'] != 'main'):
+    raise SystemExit('PR existente não está aberto para main. Confira a triagem.')
 if not a.execute:
     print(f'DRY RUN: PR {branch} -> main para {i["url"]}\n{a.title}\n{body}')
+    print(json.dumps({'responsáveis': [x['login'] for x in i['assignees']],
+                      'labels': [x['name'] for x in i['labels']],
+                      'Project': PROJECT_TITLE, 'milestone': i['milestone']['title']}, ensure_ascii=False))
     raise SystemExit(0)
-# Confirme o push no remoto antes de criar; saída ausente não justifica repetir.
-remote = subprocess.run(['git', '-C', str(wt), 'ls-remote', '--exit-code', '--heads', 'origin', branch], capture_output=True)
-if remote.returncode: raise SystemExit('Branch não encontrada no remoto; faça push e verifique')
+
+sha = subprocess.check_output(['git', '-C', str(wt), 'rev-parse', 'HEAD'], text=True).strip()
+remoto = subprocess.check_output(['git', '-C', str(wt), 'ls-remote', '--exit-code', '--heads',
+                                  'origin', f'refs/heads/{branch}'], text=True)
+if remoto.split() != [sha, f'refs/heads/{branch}']:
+    raise SystemExit('SHA remoto diverge do HEAD local. Confira o push.')
+
+def conferir_texto(pr):
+    return pr['title'] == a.title and pr['body'].replace('\r\n', '\n') == body
+
+if existing:
+    pr = existing[0]
+    if pr['headRefOid'] != sha: raise SystemExit('SHA do PR diverge do HEAD local')
+    if not conferir_texto(pr):
+        gh('pr', 'edit', str(pr['number']), '--repo', REPO, '--title', a.title, '--body-file', a.body_file)
+        pr = gh('pr', 'view', str(pr['number']), '--repo', REPO, '--json', campos, json_out=True)
+        if not conferir_texto(pr) or pr['headRefOid'] != sha:
+            raise SystemExit('Atualização do PR inconclusiva. Releia antes de tentar de novo.')
+    sync_pr(argparse.Namespace(issue=a.number, pr=pr['number'], execute=a.execute))
+    print(pr['url'])
+    raise SystemExit(0)
 cmd = ['gh', 'pr', 'create', '--repo', REPO, '--base', 'main', '--head', branch, '--title', a.title, '--body-file', a.body_file,
        '--milestone', i['milestone']['title'], '--project', PROJECT_TITLE]
 for assignee in i['assignees']: cmd += ['--assignee', assignee['login']]
 for label in i['labels']: cmd += ['--label', label['name']]
 proc = subprocess.run(cmd, cwd=wt, text=True, capture_output=True)
-after = gh('pr', 'list', '--repo', REPO, '--head', branch, '--state', 'all', '--json', 'number,url,state,baseRefName', json_out=True)
-if len(after) != 1 or after[0]['baseRefName'] != 'main':
+after = gh('pr', 'list', '--repo', REPO, '--head', branch, '--state', 'all', '--json', campos, json_out=True)
+if (len(after) != 1 or after[0]['baseRefName'] != 'main' or after[0]['state'] != 'OPEN'
+        or after[0]['headRefOid'] != sha or not conferir_texto(after[0])):
     raise SystemExit(f'PR inconclusivo: {proc.stderr.strip()}; leia o GitHub antes de tentar de novo')
 sync_pr(argparse.Namespace(issue=a.number, pr=after[0]['number'], execute=True))
-print(json.dumps(after[0], ensure_ascii=False))
+print(after[0]['url'])
