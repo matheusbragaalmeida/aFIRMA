@@ -19,13 +19,27 @@ O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os da
 
 ## Cobertura retirada na integração
 
-A retirada das suítes em [#341](https://github.com/matheusbragaalmeida/aFIRMA/issues/341) inclui três arquivos que chegaram depois da limpeza inicial. Estes comportamentos ficam sem regressão automatizada.
+O [PR #347](https://github.com/matheusbragaalmeida/aFIRMA/pull/347) integrou a retirada em `c4e00b5`. A conferência da [#341](https://github.com/matheusbragaalmeida/aFIRMA/issues/341) em `98fa94a` confirmou o mesmo inventário. Para listar os arquivos retirados, use `git diff --name-only --diff-filter=D a2b1b2d c4e00b5`. As quantidades incluem auxiliares e dados.
+
+| Origem | Perda de cobertura ou de apoio |
+| --- | --- |
+| `src/test` · 10 arquivos Java, 19 JavaScript e 7 recursos | Assinatura e restauração, instalação, passkeys, Tratores, relacionamento, integrações e vetores de Nostr. |
+| `scripts/` · 12 arquivos | Conferências de PDFs, campos, preservação de dados, tabelas, mensagens e chat. |
+| `.agents/skills/iniciar-tarefas/` · 3 testes, 2 scripts e 1 guia | Regressões das operações do GitHub e dos controles locais, conferência de acesso e diagnóstico de testes instáveis. Os resultados da versão 7.3 valem apenas para aquela versão. |
+
+Três arquivos chegaram depois da limpeza inicial e entraram nessa contagem.
 
 | Arquivo retirado | Cobertura perdida |
 | --- | --- |
 | `src/test/java/com/afirma/assina/RdnBancoTest.java` | Vínculo à versão publicada da regra e preservação do histórico de assinaturas. |
 | `src/test/js/chatwoot-instalacao.test.cjs` | Restauração da caixa do Chatwoot e encaminhamento único de respostas. |
 | `.agents/skills/iniciar-tarefas/tests/test-telas.py` | Conferência das regras de aprovação de telas no índice e na CI. O verificador continua ativo. |
+
+**CI.** O [POM](pom.xml) deixou de incluir as dependências de teste. A [CI de 98fa94a](https://github.com/matheusbragaalmeida/aFIRMA/actions/runs/50100991004) compilou a aplicação Java. O Maven parou na fase `compile`, sem a etapa anterior de testes com PostgreSQL. Passaram as verificações de JavaScript, Compose, dependências, segredos e CodeQL. A varredura da imagem bloqueou a publicação. Os PRs continuam sujeitos aos verificadores de telas e tabelas. A busca na CI, na skill e nos guias não encontrou chamadas às suítes retiradas.
+
+**Trator.** A [#296](https://github.com/matheusbragaalmeida/aFIRMA/issues/296) pressupõe `scripts/verificar-tabela.py`, retirado na integração, e os quatro testes de BPMN, já retirados em `7ee3778`. Antes de retomar a issue, priorize riscos atuais como restaurar ordem e filtros após recarregar a [grade](PRD.md#consulta-no-trator) com sessão válida.
+
+**Assinatura em revisão.** Comece pelo convite por e-mail até o PDF final. Cada opção ainda exige [regressão, execução real em homologação e aceite pessoal](PRD.md#critérios-para-liberar-uma-opção). Inclua as [falhas](PRD.md#cobertura-de-falhas) ao planejar cada etapa. Avise antes de criar ou executar casos e registre o resultado neste painel.
 
 ## Aviso prévio
 
