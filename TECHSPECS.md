@@ -1,6 +1,14 @@
-# Especificações técnicas da aFIRMA
+# Especificações técnicas da FIRMA
 
-Referência para agentes que vão trabalhar no repositório. Leia primeiro [AGENTS.md](AGENTS.md) e [PRD.md](PRD.md). Consulte [DESIGN.md](DESIGN.md) e [TRATOR.md](TRATOR.md) para interface e [DATABASE.md](DATABASE.md) para esquema. Ao alterar uma tecnologia ou versão, atualize esta referência junto da configuração que a define.
+Comece pela [instalação local](README.md#instalação-local). Consulte o [PRD](PRD.md) para os requisitos e a [filosofia](FILOSOFIA.md) para as decisões de produto. Ao alterar uma tecnologia ou versão, atualize esta referência junto da configuração que a define.
+
+## Como as ferramentas trabalham juntas
+
+Cada instalação atende uma empresa. A FIRMA oferece uma interface comum para os processos e funciona como gateway dos projetos de ERP e CRM. Cada projeto integrado deve rodar em Docker, ter um link de acesso direto na FIRMA e se comunicar por API ou webhook. Antes de construir um componente, avalie a maturidade, a licença, a manutenção e a integração de projetos open source existentes.
+
+O [Trator](TRATOR.md) reúne consultas e ações sobre registros relacionados. A montagem usa `FirmaTrator` e `FirmaTabela`. Os módulos fornecem dados, comandos e permissões. A interface segue [DESIGN.md](DESIGN.md) e [Atomic Design](ATOMIC_DESIGN.md).
+
+O [wizard de assinatura](src/main/resources/static/js/preparar-assinaturas.js) usa `POST /api/preparacao-assineai/convites` na preparação AssineAi. O caminho legado usa `POST /api/envelopes/lote`. Confira o fluxo ativo antes de alterar uma rota.
 
 ## Stack de desenvolvimento
 
@@ -10,7 +18,7 @@ Referência para agentes que vão trabalhar no repositório. Leia primeiro [AGEN
 | Núcleo web | Spring Boot 4.1.3, Spring MVC, Tomcat 11.0.29, Thymeleaf e Spring Security. Jackson 3.1.9 e BOM Jackson 2.21.9 conforme o POM. | [POM](pom.xml) |
 | Interface principal | HTML renderizado com Thymeleaf, CSS e JavaScript nativo. O Trator usa `FirmaTrator` e `FirmaTabela`. O visualizador BPMN interno usa bpmn-js 18.33.1 versionado no repositório. | [templates](src/main/resources/templates), [estáticos](src/main/resources/static), [Trator](TRATOR.md) |
 | Editor de e-mail interno | Node.js 22 na CI, npm com lockfile, React 19.2.7, Maily Core 0.3.7, Maily Render 0.2.3, esbuild 0.28.2 e PostCSS 8.5.33. O build atualiza os assets versionados em `static/js/vendor`. | [manifesto](frontend/email/package.json), [lockfile](frontend/email/package-lock.json) |
-| Dados | Imagens `postgres:18` e `redis:8` no Compose de desenvolvimento. Spring JDBC e Spring Data JPA estão no POM. A inicialização atual executa `estrutura-global.sql`, `estrutura-assineai.sql` e `estrutura-rdn.sql`, nessa ordem, com separador `@@`. Flyway está desativado e Hibernate usa `ddl-auto: none`. | [Compose dev](compose.dev.yaml), [Spring](src/main/resources/application.yaml), [SQL](src/main/resources/db) |
+| Dados | Imagens `postgres:18` e `redis:8` no Compose de desenvolvimento. Spring JDBC e Spring Data JPA estão no POM. A lista de scripts e a ordem vêm de `spring.sql.init.schema-locations`. O separador é `@@`. Hibernate usa `ddl-auto: none`. Consulte a [compatibilidade de esquema](DATABASE.md#inicialização-sem-migrações). | [Compose dev](compose.dev.yaml), [Spring](src/main/resources/application.yaml), [SQL](src/main/resources/db) |
 | Arquivos e assinatura | MinIO `RELEASE.2025-09-07T16-13-09Z` compilado no Docker com Go 1.25, SDK MinIO 9.0.3, PDFBox 3.0.8, OpenPDF 3.0.5 e Bouncy Castle 1.86. | [Dockerfile](Dockerfile.dev), [POM](pom.xml) |
 | Identidade | WebAuthn via Spring Security, com Bitwarden como autenticador do piloto. O navegador usa sessão por passkey. | [PASSKEYS.md](PASSKEYS.md), [POM](pom.xml) |
 | IA no backend | Spring AI 2.1.0-RC1 com cliente compatível com OpenAI. Endpoint e modelo são configuráveis em `application.yaml`. | [POM](pom.xml), [Spring](src/main/resources/application.yaml) |
@@ -19,7 +27,7 @@ Frameworks e bibliotecas sem versão própria no POM seguem o gerenciamento de d
 
 ## Ambiente local e integrações
 
-Use Git, Docker e Docker Compose v2.24.4 ou mais recente. Para executar os gates no host, tenha JDK 25, Node.js 22 com npm, Python 3, GitHub CLI, jq e curl. A CI instala também as ferramentas Poppler para conferência de PDFs. A primeira instalação completa segue a [receita do README](README.md#instalação-local).
+Para desenvolvimento no host, use JDK 25, Node.js 22 com npm e Python 3. O fluxo de engenharia também usa GitHub CLI, jq e curl. Para subir os serviços, siga os [pré-requisitos do README](README.md#instalação-local) e execute a partir da raiz.
 
 ```bash
 docker compose -f compose.local.yaml up -d --build
@@ -27,20 +35,60 @@ docker compose -f compose.local.yaml up -d --build
 
 O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.gateway.yaml). O QA do produto usa o ambiente existente em `http://localhost:8081`, com seus registros e volumes. Use `compose.dev.yaml` em outro ambiente apenas quando o isolamento for indispensável. O perfil Spring dos dois ambientes é `local-test`. Nginx faz o proxy local. Para o login por passkey, abra a origem configurada em `APP_PASSKEY_ORIGEM`, por padrão `http://localhost:8081`. Use `localhost` também ao acessar links que dependem dessa origem. A porta padrão do Mailpit é 8025, com SMTP interno na 1025.
 
-| Serviço | Versão ou fonte usada no ambiente completo | Porta local padrão |
-| --- | --- | --- |
-| DocuSeal | Imagem `docuseal/docuseal:3.4.0`, configurável no gateway | 3000 |
-| Chatwoot | Imagem `chatwoot/chatwoot:v4.10.0`, configurável no gateway, com `pgvector/pgvector:pg16` | 3100 |
-| WhatsApp | Ponte própria em Node.js 22 no Docker, Baileys 6.7.24, Pino 9.14.0 e QRCode 1.5.4 no lockfile. O pareamento ocorre no guia de instalação. | Interna no gateway |
-| SMS Gateway | Imagem capcom6 fixada por digest no gateway, com `mariadb:11.4`. O [overlay Android](compose.sms-android.yaml) oferece HTTPS na porta 18443 por padrão. | 3001 |
-| Mathesar | Imagem `mathesar/mathesar:0.12.0`. O catálogo se conecta à GLOBAL com o papel de integração definido no projeto. | 8000 |
-| Mailpit | Imagem `axllent/mailpit:v1.31.1` | 8025 |
-| Modelador BPMN | Exemplo bpmn-js fixado no commit `99b83fceb25b37dd54ba555fbb0da425a8743732`, compilado com Node.js 22. | 3201 |
-| Maily externo | Aplicação fixada no commit `12436cef3af005a818ffe576003599910de5808b`, Node.js 22, pnpm 9.15.4 e React Router Serve 7.6.0. | 3202 |
+## Serviços locais
 
-Fontes das imagens e builds: [gateway](compose.gateway.yaml), [Mathesar](compose.mathesar.yaml), [Baileys](chat-baileys/package-lock.json), [BPMN](docker/bpmn/Dockerfile) e [Maily](docker/maily/Dockerfile). Algumas imagens usam tags móveis, como `nginx:alpine` e as tags `latest` dos serviços auxiliares em [compose.yaml](compose.yaml). Para reproduzir uma imagem exata, registre o digest usado na execução.
+| Serviço | Versão ou fonte usada no ambiente completo | Acesso local padrão |
+| --- | --- | --- |
+| aFIRMA | [Nginx](docker/dev-nginx.conf) e aplicação Java | [Abrir](http://localhost:8081/) |
+| DocuSeal | Imagem `docuseal/docuseal:3.4.0`, configurável no gateway | [3000](http://localhost:3000/) |
+| Chatwoot | Imagem `chatwoot/chatwoot:v4.10.0`, configurável no gateway, com `pgvector/pgvector:pg16` | [3100](http://localhost:3100/) |
+| WhatsApp | Ponte própria em Node.js 22 no Docker, Baileys 6.7.24, Pino 9.14.0 e QRCode 1.5.4 no lockfile. O pareamento ocorre no guia de instalação. | Interna no gateway |
+| SMS Gateway | Imagem capcom6 fixada por digest no gateway, com `mariadb:11.4`. O [overlay Android](compose.sms-android.yaml) oferece HTTPS na porta 18443 por padrão. | [3001](http://localhost:3001/health) |
+| Mathesar | Imagem `mathesar/mathesar:0.12.0`. O catálogo se conecta à GLOBAL com o papel de integração definido no projeto. | [8000](http://localhost:8000/) |
+| Mailpit | Imagem `axllent/mailpit:v1.31.1` | [8025](http://localhost:8025/) |
+| Modelador BPMN | Exemplo bpmn-js fixado no commit `99b83fceb25b37dd54ba555fbb0da425a8743732`, compilado com Node.js 22. | [3201](http://localhost:3201/) |
+| Maily externo | Aplicação fixada no commit `12436cef3af005a818ffe576003599910de5808b`, Node.js 22, pnpm 9.15.4 e React Router Serve 7.6.0. | [3202](http://localhost:3202/playground) |
+
+Confira as imagens e os processos de compilação em [gateway](compose.gateway.yaml), [Mathesar](compose.mathesar.yaml), [Baileys](chat-baileys/package-lock.json), [BPMN](docker/bpmn/Dockerfile) e [Maily](docker/maily/Dockerfile). Algumas imagens usam tags móveis, como `nginx:alpine` e as tags `latest` dos serviços auxiliares em [compose.yaml](compose.yaml). Para reproduzir uma imagem exata, registre o digest usado na execução.
 
 Use [.env.example](.env.example) e os YAML de configuração para descobrir nomes de variáveis. Mantenha senhas, tokens, chaves e certificados reais fora do Git. Em QA, use registros e destinatários fictícios e Mailpit. Reserve bancos descartáveis para testes automatizados que exigem banco vazio ou limpam dados.
+
+Para o conector de modelos do DocuSeal, configure `APP_DOCUSEAL_API_KEY`. Para a caixa de entrada do Chatwoot, consulte as variáveis `APP_CHATWOOT_*` em [.env.example](.env.example). O Mathesar usa a conexão **FIRMA** para acessar os campos permitidos da GLOBAL. O Maily local abre o editor de demonstração. O Mailpit recebe os e-mails locais.
+
+### SMS e WhatsApp
+
+**SMS no Android.** Instale o [APK do SMS Gateway](https://github.com/capcom6/android-sms-gateway/releases/latest/download/app-release.apk) e conecte o aparelho ao mesmo Wi-Fi. Em **SETTINGS → Cloud Server**, informe o **API URL** e o **Private Token** exibidos no guia. Em **HOME**, ative **Cloud server**, toque em **START SERVICE** e confirme **Sign Up** se aparecer. Copie o **Username** e o **Password** da seção **Cloud Server** para o guia. Clique em **Testar conexão** para verificar o vínculo sem enviar SMS.
+
+Para expor o gateway privado no Wi-Fi, acrescente [compose.sms-android.yaml](compose.sms-android.yaml) ao Compose. Use um certificado aceito pelo aparelho e emitido para o IP local. Guarde `servidor.crt` e `servidor.key` fora do repositório. Configure `AFIRMA_SMS_HOST`, `AFIRMA_SMS_TLS_DIR`, `APP_INSTALACAO_SMS_ANDROID`, `SMS_TOKEN_LOCAL` e `APP_CHAVE_COFRE_CERTIFICADOS` no arquivo de ambiente local usado pelo Compose. A porta HTTPS padrão é 18443. O proxy aceita apenas a API móvel e a rota de saúde.
+
+**WhatsApp.** No guia, clique em **Gerar QR code**. No celular, abra **Aparelhos conectados → Conectar um aparelho** e leia o código. A ponte Baileys mantém os arquivos da sessão no volume próprio. A GLOBAL guarda o estado e a referência à sessão. Para convites e códigos de assinatura pelo WhatsApp, informe o UUID da sessão pareada em `APP_ASSINATURAS_WHATSAPP_SESSAO`.
+
+Para abrir convites em outro aparelho, use um endereço de homologação acessível ao aparelho e confira as origens configuradas.
+
+### Operação local
+
+```bash
+docker compose -f compose.local.yaml ps -a
+docker compose -f compose.local.yaml logs --tail=100
+docker compose -f compose.local.yaml down
+```
+
+O comando `down` interrompe os serviços e preserva os volumes. Mantenha o ambiente compartilhado de 8081 disponível.
+
+**Reiniciar configuração apaga os dados do projeto Docker.** A função é exclusiva de instalação local dedicada. Para disponibilizá-la, inclua [compose.reinicio-instalacao.yaml](compose.reinicio-instalacao.yaml) e defina `AFIRMA_INSTALACAO_CANAL` como diretório local privado. No host, [reiniciar-instalacao-local.py](scripts/reiniciar-instalacao-local.py) recebe o projeto dedicado em `--projeto`, os mesmos arquivos Compose em `-f`, arquivos de ambiente em `--env-file` e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. O Java acessa apenas esse canal. Veja [efeitos e confirmação](PRD.md#instalação-inicial).
+
+## Dados da instalação
+
+A [estrutura da GLOBAL](src/main/resources/db/estrutura-global.sql) guarda a identidade e o progresso do primeiro administrador. `GlobalServicosInstalacao` registra o estado de cada serviço, seu identificador e eventual bloqueio. O Mathesar usa `GlobalUsuarioLogin`. O SMS Gateway usa `GlobalUsuarioSms` e `GlobalSenhaSms`, com senha cifrada. Os campos de certificado e as permissões estão em [DATABASE.md](DATABASE.md).
+
+`GlobalIdentificadorWebAuthn` identifica o titular. `GlobalPasskeysUsuario` começa vazia e recebe chaves públicas e metadados para verificar e revogar cada credencial pelo identificador. A chave privada permanece no autenticador. Visões SQL adaptam a GLOBAL aos repositórios WebAuthn. Desafios, convites, sessões e eventos ficam no mesmo registro.
+
+A substituição do esquema anterior começou pela instalação. No reinício previsto para a instalação selecionada, os serviços integrados mantêm seus esquemas nativos e começam sem os dados anteriores. Módulos dependentes do esquema retirado e suas rotinas em segundo plano só podem voltar após adaptação. A instalação atual não migra registros legados automaticamente. Confira [MANUTENCAO.md](MANUTENCAO.md) antes de intervir.
+
+## Tecnologias em avaliação
+
+- **Regras de negócio.** O visualizador usa [bpmn-js](https://github.com/bpmn-io/bpmn-js). Avaliar o editor e, para execução futura, o [Flowable](https://github.com/flowable/flowable-engine), considerando integração e licenças. O acompanhamento tem como referência funcional o [GeneXus GXflow](https://training.genexus.com/en/learning/pdf/first-steps-to-automate-processes-with-genexus#page=41).
+- **Música.** Avaliar o [processador DDEX do Audius](https://docs.audius.co/distributors/self-serve/overview/) para ingestão e publicação e o [stardust-distro](https://github.com/daddykev/stardust-distro) para geração e entrega de pacotes DDEX. A escolha do canal continua aberta.
 
 ## Onde trabalhar e como validar
 
@@ -49,16 +97,15 @@ Use [.env.example](.env.example) e os YAML de configuração para descobrir nome
 | Rotas, instalação, autenticação, assinaturas e integrações Java | [src/main/java/com/afirma/assina](src/main/java/com/afirma/assina) |
 | Páginas, JavaScript, CSS e guia visual | [src/main/resources](src/main/resources) |
 | Editor de e-mail e ponte WhatsApp | [frontend/email](frontend/email) e [chat-baileys](chat-baileys) |
-| Testes Java e scripts de navegador | [src/test/java](src/test/java), [src/test/js](src/test/js) e [scripts](scripts) |
+| Banco e operação | [Estruturas SQL](src/main/resources/db), [scripts](scripts) e [inventário de manutenção](MANUTENCAO.md) |
 
-Execute os comandos pertinentes ao escopo:
+Antes de gerar arquivos ou executar testes, siga os [avisos do projeto](AGENTS.md#antes-de-criar-ou-executar). Comandos por área, a partir da raiz do repositório.
 
 ```bash
-./mvnw -B -ntp verify
+./mvnw -B -ntp compile
 docker compose -f compose.dev.yaml config --quiet
 docker compose -f compose.local.yaml config --quiet
 (cd frontend/email && npm ci && npm run build)
-node --test src/test/js/chatwoot-instalacao.test.cjs
 ```
 
-A CI usa PostgreSQL 18 vazio e injeta `AFIRMA_GLOBAL_TEST_URL`. Sem essa variável, testes condicionados a ela são pulados. Confira também as condições de execução das outras suítes no código de teste. A [CI no GitHub Actions](.github/workflows/ci-cd.yml) valida Java e PostgreSQL, JavaScript e Compose, aceites de tabelas e telas, segredos e dependências com Trivy e análise CodeQL. A publicação em GHCR usa imagem de [produção](docker/Dockerfile.producao) com Temurin 25 JRE, perfil `prod`, SBOM e tag por SHA do commit.
+A [CI](.github/workflows/ci-cd.yml) compila Java, confere JavaScript e Compose, registros de manutenção, telas e tabelas. Usa Trivy para segredos e dependências e CodeQL para análise de código. A publicação no GHCR usa a [imagem de produção](docker/Dockerfile.producao) com Temurin 25 JRE, perfil `prod`, SBOM e tag pelo SHA do commit. Consulte a [cobertura disponível](MANUTENCAO.md) antes de afirmar que um fluxo foi validado.
