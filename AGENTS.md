@@ -11,8 +11,10 @@ Todo agente deve ler este arquivo e [FILOSOFIA.md](FILOSOFIA.md) antes de trabal
 
 ## Antes de criar ou executar
 
-- Avise no chat **antes** de criar qualquer arquivo direto ou indireto, inclusive auxiliar, gerado por ferramenta, teste ou migração. Informe caminho, finalidade e impacto de cada um. Para banco, cite também `tabela.coluna`, tipo, restrições e efeito nos registros, mesmo em arquivo existente. Se descobrir outra necessidade, avise antes de prosseguir nessa parte.
-- Não crie testes ou migrações por rotina. Antes de executar testes, identifique o caso, arquivo ou comando, motivo e ambiente. Documente cada teste ou migração no [painel de manutenção](MANUTENCAO.md) e mudanças de esquema também em [DATABASE.md](DATABASE.md). Avise mesmo quando o pedido já os mencionar. O aviso não substitui aceites específicos.
+- O agente principal avisa no chat antes da primeira ação correspondente, mesmo quando o pedido já a menciona. Isso vale em retomadas e antes de delegar. Agrupe por etapa. Se surgir outro arquivo, teste ou mudança de banco, avise antes de prosseguir nessa parte. O aviso não substitui os aceites específicos.
+- **Arquivos** · Informe caminho, finalidade e impacto de cada criação direta ou indireta, inclusive auxiliares, saídas de ferramentas, testes e migrações.
+- **Testes** · Antes de criar ou executar, indique cenário, arquivo ou comando, motivo e ambiente. Não crie testes ou migrações por rotina. Registre cada teste ou migração no [painel de manutenção](MANUTENCAO.md).
+- **Banco** · Mesmo em arquivo existente ou inicializador, informe arquivo, `tabela.coluna` com nomes físicos, tipo, restrições, efeito nos registros e como recuperar a base. Registre mudanças de esquema também em [DATABASE.md](DATABASE.md).
 - Ao concluir, confronte o aviso com o diff, arquivos novos e saídas geradas. Indique o que foi criado e o que ficou sem validação. Para o backend, organize por funcionalidade e siga as [responsabilidades de cada camada](.agents/skills/iniciar-tarefas/references/engenharia.md#backend).
 
 Ative [iniciar-tarefas](.agents/skills/iniciar-tarefas/SKILL.md) só pelo comando explícito `$iniciar-tarefas` ou `/iniciar-tarefas`. Menções e exemplos não ativam o fluxo. Na ativação, leia a skill inteira uma vez e prossiga nas continuações sem repetir o anúncio. Fora dela, trabalhe normalmente.
