@@ -13,6 +13,11 @@ SESSION = os.environ.get('CODEX_THREAD_ID') or os.environ.get('AFIRMA_SESSION_ID
 
 def now(): return dt.datetime.now(dt.timezone.utc).isoformat()
 
+def indicador(tarefas, campo):
+    valores = [t[campo] for t in tarefas.values() if campo in t]
+    total = sum(valores) if valores else '?'
+    return f'{total} ({len(valores)}/{len(tarefas)} issues com registro)'
+
 def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.lote-')
@@ -59,7 +64,10 @@ def main():
         files = sorted(ROOT.glob('*.json'))[-a.last:]
         for f in files:
             d=json.loads(f.read_text()); tasks=d.get('tasks',{})
-            print(f'{f.name}\t{d.get("model")}\t{d.get("effort")}\tissues={len(tasks)}\trelays={len(d.get("relay_stops",[]))}\tqa={sum(x.get("qa_rounds",0) for x in tasks.values())}\tci={sum(x.get("ci_attempts",0) for x in tasks.values())}')
+            estado = 'fechado' if d.get('closed') else 'aberto'
+            print(f'{f.name}\t{d.get("model")}\t{d.get("effort")}\t{estado}\tissues={len(tasks)}'
+                  f'\trelays={len(d.get("relay_stops", []))}\tqa={indicador(tasks, "qa_rounds")}'
+                  f'\tci={indicador(tasks, "ci_attempts")}\tachados={indicador(tasks, "review_caught")}')
         return
     mutate = a.cmd not in ('show',)
     p, data = load(a.file, mutate, getattr(a,'retomar_sessao',False))
