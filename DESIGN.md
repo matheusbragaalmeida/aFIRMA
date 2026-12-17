@@ -19,6 +19,7 @@ Registre cada alvo aprovado no quadro, com a referência anterior, o acordo de i
 | `template:src/main/resources/templates/paginas/assinaturas/trator-assineai.html` | Trator de assinaturas e Guia de estilo HTML | Implementa o Trator de Assinatura Digital aprovado em `/assineai/trator`, com expansão na linha para Visualizar e Histórico. | Mesmo aceite do fluxo e do layout de `/assineai/trator` nesta conversa. |
 | Seletor **Colunas** do Trator | Checklist existente de `FirmaTabela` e guia de estilo | Painel junto à aba, com busca, contagem, lista de caixas alinhadas e rodapé fixo para aplicar. | matheusbragaalmeida aprovou a proposta e pediu refinamento visual do checklist. |
 | Filtros do cabeçalho do Trator | Filtros por coluna do WorkWithPlus e seletor Colunas da FIRMA | Menu compacto ancorado ao cabeçalho. Ordenação e fixação lateral vêm primeiro, seguidas de limpar, buscar e escolher valores com clique direto. Filtros salvos ficam recolhidos. Use a superfície, a borda e as linhas do seletor Colunas. O indicador pequeno fica no lado direito do cabeçalho. No AssineAi, data e hora em linhas distintas e atalhos de período. | matheusbragaalmeida confirmou data e hora na grade e forneceu o print filtro_de_titulo.png como referência visual. |
+| `rota:/afirma/regras-de-negocio` | Trator Regras de Negócio e editor BPMN existentes | Aba **Regra de Negócio** imediatamente após **GLOBAL**, com checklist de seleção das linhas e seletor Colunas. A barra segue o AssineAi. A grade abre o editor por uma ação de ícone, com rótulo acessível. Salvar rascunho e publicar ficam no editor. A ação de abrir o bpmn-js aparece quando o modelador está configurado. | Mantenedor definiu a posição e autorizou a retomada na conversa da issue #325. |
 
 ## Fundamentos visuais
 
@@ -59,7 +60,7 @@ Monte cada tabela com [`FirmaTrator.montar`](src/main/resources/static/js/trator
 | --- | --- |
 | Barra de comandos | Navegação e ações ficam na mesma faixa, com abas curvas e sobrepostas. A sequência é **aFIRMA.**, **AssineAI**, **Zapiou** e **ADVai**. A marca abre a página inicial. O perfil da empresa tem um link próprio. O Trator de assinaturas reúne ali **+ Assinatura**, **Exportar**, **Importar** e **Colunas**. |
 | Cabeçalhos e linhas | Filtros e ordenação pertencem ao cabeçalho. Seleção, ações por linha, largura e ordem das colunas seguem os controles compartilhados. |
-| Barra inferior | Reúne a paginação e a quantidade de registros. No AssineAi, o título **TRATOR DE ASSINATURA DIGITAL** alterna a largura e **Nova Assinatura** ocupa a direita com o estilo de botão secundário. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
+| Barra inferior | Reúne a paginação e a quantidade de registros. No AssineAi e no RDN, o título alterna a largura. **Nova Assinatura** e **Nova Regra** ocupam a direita do rodapé com o estilo de ação secundária. O [Trator AssineAi no Guia de Estilo](src/main/resources/static/guia-de-estilo.html#guia-trator-assineai) demonstra a estrutura completa. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
 
 Os comandos se reorganizam conforme a largura disponível. A tabela pode rolar na horizontal para acomodar colunas. Em telas estreitas, mantenha campos e ações acessíveis e respeite a preferência por movimento reduzido.
 

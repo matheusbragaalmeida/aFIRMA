@@ -95,11 +95,11 @@
 
   const trator = FirmaTrator.montar({
     elemento: '#regras-tabela',
-    rotulo: 'Regras de Negócio',
+    rotulo: 'Trator de Regra de Negócio',
     storageId: 'trator-regras-negocio',
     endpoint: endereco,
-    recursos: { buscaIA: false, detalhes: false, selecao: false },
-    templates: { comandos: '#regras-comandos', abasFinais: '#regras-abas', rodape: '#regras-rodape' },
+    recursos: { buscaIA: false, detalhes: false },
+    templates: { comandos: '#regras-comandos', rodape: '#regras-rodape' },
     textos: { vazio: 'Entre na aFIRMA para carregar as regras.' },
     colunas: [
       { id: 'nome', nome: 'REGRA', largura: 300 },
@@ -108,22 +108,24 @@
       { id: 'publicadoPor', nome: 'PUBLICADA POR' }
     ],
     renderAcoes(item, destino) {
-      const abrirRegra = document.createElement('button');
-      abrirRegra.type = 'button';
-      abrirRegra.className = 'acao';
-      abrirRegra.textContent = 'Abrir BPMN';
-      abrirRegra.addEventListener('click', () => abrir(item.id));
-      destino.append(abrirRegra);
+      const editar = FirmaTabela.botaoAcao('editar', `Abrir BPMN de ${item.nome}`, () => abrir(item.id));
+      editar.setAttribute('aria-haspopup', 'dialog');
+      FirmaTrator.preencherAcoes(destino, editar);
       if (porId('regras-tabela').dataset.modelador === 'true') {
-        const abrirModelador = document.createElement('a');
-        abrirModelador.className = 'acao';
-        abrirModelador.textContent = 'Editar no bpmn-js';
-        abrirModelador.href = '/integracoes/bpmn/?regra=' + encodeURIComponent(item.id);
-        destino.append(abrirModelador);
+        const modelador = document.createElement('a');
+        modelador.className = 'icone';
+        modelador.textContent = '↗';
+        modelador.title = `Editar ${item.nome} no bpmn-js`;
+        modelador.setAttribute('aria-label', modelador.title);
+        modelador.href = '/integracoes/bpmn/?regra=' + encodeURIComponent(item.id);
+        destino.append(modelador);
       }
     },
     toast: aviso
   });
+
+  FirmaTrator.configurarLargura(porId('regras-negocio'), porId('alternar-largura-rdn'),
+    'trator-regras-negocio-largura', 'TRATOR DE REGRA DE NEGÓCIO');
 
   salvar.addEventListener('click', () => gravar(false));
   publicar.addEventListener('click', () => gravar(true));

@@ -70,3 +70,8 @@
   html:has(.guia) { scroll-behavior: auto; }
   .guia .botao-navegacao-wizard:hover { transform: none; }
 }
+
+.guia .guia-trator { margin: 0 auto; padding: 0; max-width: 100%; }
+.guia .guia-trator[data-largura="centro"] { width: 70%; }
+.guia .guia-trator[data-largura="largo"] { width: 80%; }
+.guia .guia-trator[data-largura="total"] { width: 100%; }
