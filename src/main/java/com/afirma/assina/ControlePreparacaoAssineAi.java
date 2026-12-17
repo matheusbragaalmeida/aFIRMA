@@ -7,7 +7,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,17 +21,15 @@ import org.springframework.web.server.ResponseStatusException;
 class ControlePreparacaoAssineAi {
     private final SessaoPasskey sessoes;
     private final ConfiguracaoPasskey.OrigemPasskey origem;
-    private final JdbcTemplate banco;
     private final ValidadorPedidoAssinatura validador;
     private final ServicoCamposPdf renderizador;
     private final ServicoPreparacaoAssineAi preparacao;
 
     ControlePreparacaoAssineAi(SessaoPasskey sessoes, ConfiguracaoPasskey.OrigemPasskey origem,
-            JdbcTemplate banco, ValidadorPedidoAssinatura validador, ServicoCamposPdf renderizador,
+            ValidadorPedidoAssinatura validador, ServicoCamposPdf renderizador,
             ServicoPreparacaoAssineAi preparacao) {
         this.sessoes = sessoes;
         this.origem = origem;
-        this.banco = banco;
         this.validador = validador;
         this.renderizador = renderizador;
         this.preparacao = preparacao;
@@ -41,14 +38,7 @@ class ControlePreparacaoAssineAi {
     @GetMapping("/recursos")
     ResponseEntity<Map<String, Object>> recursos(HttpServletRequest pedido) {
         var acesso = exigirSessao(pedido);
-        var empresa = banco.queryForObject("""
-            SELECT "GlobalNomeUsuario", "GlobalSobrenomeUsuario", "GlobalEmailUsuario"
-            FROM "GLOBAL" WHERE "GlobalId" = ?
-            """, (linha, indice) -> Map.of("EmpresaNome", "aFIRMA", "EmpresaEmail", linha.getString(3),
-                "EmpresaResponsavelNome", linha.getString(1) + " " + linha.getString(2)), acesso.usuario());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of(
-                "empresa", empresa, "usuario", empresa.get("EmpresaEmail"),
-                "entregaDisponivel", false, "whatsappDisponivel", false, "smsDisponivel", false));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(preparacao.recursos(acesso));
     }
 
     @PostMapping(value = "/paginas", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

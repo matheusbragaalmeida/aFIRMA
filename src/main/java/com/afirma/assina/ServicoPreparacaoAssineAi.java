@@ -29,9 +29,11 @@ class ServicoPreparacaoAssineAi {
     private final ObjectMapper json;
     private final HistoricoAssineAi historico;
     private final RegrasNegocio regras;
+    private final RepositorioPreparacaoAssineAi repositorio;
 
     ServicoPreparacaoAssineAi(JdbcTemplate banco, ValidadorPedidoAssinatura validador, ServicoCamposPdf pdfs,
-            ArmazenamentoMinio arquivos, ObjectMapper json, HistoricoAssineAi historico, RegrasNegocio regras) {
+            ArmazenamentoMinio arquivos, ObjectMapper json, HistoricoAssineAi historico, RegrasNegocio regras,
+            RepositorioPreparacaoAssineAi repositorio) {
         this.banco = banco;
         this.validador = validador;
         this.pdfs = pdfs;
@@ -39,6 +41,15 @@ class ServicoPreparacaoAssineAi {
         this.json = json;
         this.historico = historico;
         this.regras = regras;
+        this.repositorio = repositorio;
+    }
+
+    Map<String, Object> recursos(SessaoPasskey.Acesso acesso) {
+        var cadastro = repositorio.buscarCadastro(acesso.usuario());
+        var empresa = Map.of("EmpresaNome", "aFIRMA", "EmpresaEmail", cadastro.email(),
+                "EmpresaResponsavelNome", cadastro.nome() + " " + cadastro.sobrenome());
+        return Map.of("empresa", empresa, "usuario", cadastro.email(),
+                "entregaDisponivel", false, "whatsappDisponivel", false, "smsDisponivel", false);
     }
 
     @Transactional(rollbackFor = Exception.class)
