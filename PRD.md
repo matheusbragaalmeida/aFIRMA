@@ -137,3 +137,9 @@ O AssineAi guarda assinaturas em tabelas próprias, com nomenclatura do módulo 
 ## Produção musical independente
 
 Após a assinatura digital, o primeiro objetivo nessa frente é preparar e acompanhar o lançamento de uma faixa. A visão inclui distribuição, assinatura vinculada à música, direitos, royalties e NFTs. Ainda é preciso definir o significado da assinatura musical, os documentos necessários e o canal de distribuição. Veja as [tecnologias em avaliação](TECHSPECS.md#tecnologias-em-avaliação).
+
+## Aba Engenharia do Trator
+
+O Trator é único. Ao conferir uma regra de negócio, o administrador da instalação pode consultar a cobertura e o impacto técnico sem editar o inventário. Com ativação explícita e sessão administrativa, a aba Engenharia aparece depois de AssineAi na mesma navegação de GLOBAL, Regra de Negócio e AssineAi. A rota direta exige a mesma autorização.
+
+Uma grade de leitura permite filtrar Categoria (Testes, Banco e Ambiente), origem, finalidade e estado. Visualizar expande na linha o arquivo relativo, ambiente, evidência, impacto, recuperação e vínculo da issue. Diferencie ausência de cobertura, cadastro, execução observada e informação desatualizada. Não confunda filtro vazio com fonte indisponível. Não exponha dados privados ou execução de comandos. Veja a [decisão](decisoes/0002-trator-engenharia.md).
