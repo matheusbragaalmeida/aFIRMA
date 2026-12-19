@@ -65,7 +65,7 @@ public class SegurancaApi {
             HttpMethod.GET,
             "/",
             "/assinatura",
-            "/afirma/trator",
+            "/afirma/trator", "/afirma/engenharia",
             "/afirma/regras-de-negocio",
             "/assineai/trator",
             "/assineai/modelos-email",
