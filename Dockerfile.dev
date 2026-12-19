@@ -4,6 +4,7 @@ WORKDIR /build
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw
+COPY MANUTENCAO.md ./
 COPY src/ src/
 RUN ./mvnw -B -DskipTests package
 

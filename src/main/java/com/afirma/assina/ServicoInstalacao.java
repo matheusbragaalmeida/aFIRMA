@@ -224,6 +224,11 @@ class ServicoInstalacao {
                 resultado.organizacao(), resultado.usuario(), resultado.caixa(), administrador);
     }
 
+    boolean administradorDaInstalacao(int usuario) {
+        var dados = carregar();
+        return dados != null && dados.administrador() == usuario;
+    }
+
     private Instalacao carregar() {
         return banco.query("""
             SELECT "GlobalId", "GlobalNomeUsuario", "GlobalSobrenomeUsuario", "GlobalEmailUsuario", "GlobalUsuarioLogin"
