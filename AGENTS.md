@@ -2,6 +2,12 @@
 
 Todo agente deve ler este arquivo e [FILOSOFIA.md](FILOSOFIA.md) antes de trabalhar. Releia se a revisão mudar. Escreva código, comentários e documentação em português. Seja breve. Não use travessão em nenhum arquivo. Use **a FIRMA** com artigo e **aFIRMA** sem artigo, como em **para aFIRMA**. A sigla significa **a firma máxima**.
 
+## Primeiro uso
+
+Se a pessoa pedir para preparar o ambiente, siga [Primeira contribuição](CONTRIBUTING.md) e as [versões de referência](TECHSPECS.md#ambiente-do-contribuidor). Antes de depender de Git ou Bash, identifique o sistema e o terminal efetivo do agente. No Windows, confira WSL, distribuição, espaço e integração do Docker. Reaproveite instalações e preserve clones, configurações e volumes. Após reinício, repita o inventário e retome na primeira lacuna.
+
+Confira as duas skills locais, identidade Git, acesso ao Project, preflight, build e produto separadamente. Registre comando, versão, resultado, bloqueio e próximo passo sem segredos. Avise antes de gerar arquivos ou testar. Deixe login, passkey e aceites com a pessoa. Termine indicando a pasta para reabrir e o segundo prompt. Preparar o ambiente não ativa a fila.
+
 ## Comece pelo pedido
 
 1. Confira `git status --short --branch`. Preserve o trabalho local e limite o diff ao pedido.
