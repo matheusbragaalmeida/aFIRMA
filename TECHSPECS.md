@@ -2,6 +2,19 @@
 
 Comece pela [instalação local](README.md#instalação-local). Consulte o [PRD](PRD.md) para os requisitos e a [filosofia](FILOSOFIA.md) para as decisões de produto. Ao alterar uma tecnologia ou versão, atualize esta referência junto da configuração que a define.
 
+## Ambiente do contribuidor
+
+Veja o [roteiro de instalação](CONTRIBUTING.md). As versões de referência orientam uma instalação nova. Só o requisito do Compose abaixo estabelece um piso numérico comprovado pelo README. Confira o terminal em que o agente executa os scripts.
+
+| Uso | Versão ou capacidade | Verificação |
+| --- | --- | --- |
+| Windows | WSL 2 atualizado, Ubuntu 24.04 LTS como referência, Docker Desktop com integração Linux | `wsl -l -v` no Windows e `docker info` no Ubuntu |
+| Serviços | Docker Engine para Linux, referência de cliente 29.10.2, Compose v2.24.4 ou superior com include (configuração conferida com 5.8.1) | `docker version`, `docker compose version` e configuração local válida |
+| Build | JDK 25, Maven 3.10.0 pelo wrapper do projeto | `javac -version` e `./mvnw -v` |
+| Editor de e-mail | Node.js 22 como na CI e npm do Node 22, referência 10 | `node -v` e `npm -v` |
+| Automação | Python 3.12, Bash 5, Git 2.43, jq 1.7, curl 8, ripgrep 14 como referências do Ubuntu 24.04 | Versões e execução dos scripts no mesmo ambiente |
+| GitHub | gh 2.x recente com Projects v2 e acesso ao quadro do mantenedor | `gh project field-list --help` e preflight da skill |
+
 ## Como as ferramentas trabalham juntas
 
 Cada instalação atende uma empresa. A FIRMA oferece uma interface comum para os processos e funciona como gateway dos projetos de ERP e CRM. Cada projeto integrado deve rodar em Docker, ter um link de acesso direto na FIRMA e se comunicar por API ou webhook. Antes de construir um componente, avalie a maturidade, a licença, a manutenção e a integração de projetos open source existentes.
