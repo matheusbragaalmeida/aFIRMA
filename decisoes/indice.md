@@ -3,6 +3,7 @@
 | Módulo | Registro |
 | --- | --- |
 | Interface e banco de dados | [ADR 0001 · Conferir os registros de aceite de telas e tabelas](0001-aceites.md) |
+| Engenharia e acesso administrativo | [ADR 0002 · Aba Engenharia do Trator](0002-trator-engenharia.md) |
 
 ## Quando registrar
 
