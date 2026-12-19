@@ -31,8 +31,18 @@ No [formulário de controles](src/main/resources/static/guia-de-estilo.html#cont
 | --- | --- | --- |
 | Escolher o campo, `#exemplo-campo` | `.campo`, rótulo associado e `select.seletor-posicionamento` em `css/assinatura.css` e `css/envelopes.css`. O navegador controla a seleção. | Tab dá foco. Enter abre, setas navegam e Enter confirma. Preserve o seletor nativo sem `base-select`. |
 | Revelar a senha, `#exemplo-senha` | `.entrada-senha` e `.botao-olho` em `css/assinatura.css`. `js/visibilidade-senha.js` liga `aria-controls` ao campo e insere o ícone. | Inicia oculta. O botão alterna tipo, nome acessível e `aria-pressed`. |
-| Mostrar recado | `.botao-navegacao-wizard` em `css/assinatura.css`. `js/guia-de-estilo.js` chama `FirmaMensagens.mostrar` de `js/mensagens-firma.js` com `css/mensagens-firma.css`. | O recado aparece com a opção confirmada. |
-| Restaurar | `button.botao-carteira[type=reset]` em `css/assinatura.css`. O evento de restauração também aciona `js/visibilidade-senha.js`. | Volta a Assinatura e oculta a senha. |
+| Mostrar recado | `.botao-navegacao-wizard` em `css/assinatura.css`. `js/guia-de-estilo.js` chama `FirmaMensagens.mostrar` de `js/mensagens-firma.js` com `css/mensagens-firma.css`. | Passe o mouse, compare a sombra e confira o foco com Tab. Enter mostra a opção confirmada em um recado com `role="status"`. |
+| Restaurar | `button.botao-carteira[type=reset]` em `css/assinatura.css`. O evento de restauração também aciona `js/visibilidade-senha.js`. | Volta a Assinatura, oculta a senha e fecha o recado. |
+| Simular erro, `#guia-simular-erro` | `.botao-carteira` e `FirmaMensagens.mostrar` com `tipo: 'erro'`. | O alerta substitui o recado. Confira a quebra do nome longo e o acesso a Fechar mensagem. |
+
+### Outros exemplos interativos
+
+Compare o [guia](src/main/resources/static/guia-de-estilo.html#fluxos) com o consumidor indicado no [catálogo](DESIGN.md#catálogo-de-componentes) em largura estreita e larga. [guia-de-estilo.js](src/main/resources/static/js/guia-de-estilo.js) usa dados fictícios.
+
+- **Renomear documento** em `#guia-dialogo` usa `dialog.janela-preparacao` e `form[method=dialog]`. O foco vai ao campo. Salvar recusa nome vazio ou só com espaços. Cancelar usa `formnovalidate`. Esc descarta a edição. Reabra para conferir o último nome salvo na página.
+- **Voltar** em `#exemplo-wizard` começa desabilitado. Avançar ativa o próximo indicador com `aria-current="step"` e leva o foco ao título. Voltar mantém as etapas reveladas.
+- **Simular carregamento** em `#guia-carregamento` desabilita o botão durante `FirmaTrator.mostrarCarregamento`. A animação usa `FirmaMensagens.criarAnimacao`. Confira o retorno à tabela pronta.
+- **Visualizar** em `#guia-acoes-trator` usa `FirmaTrator.criarExpansao`. Com Tab e Enter, abra e recolha uma linha. Confira a troca de painel ao acionar outra linha.
 
 Na entrega, confronte este mapa com o DOM após a montagem e as folhas de estilo carregadas. Indique reuso, diferenças e estados sem conferência, inclusive em largura estreita. Para tela nova ou redesenho, siga a [aprovação de telas](DESIGN.md#aprovação-de-telas). Ajustes pontuais já especificados preservam o fluxo existente.
 
