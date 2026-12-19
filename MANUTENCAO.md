@@ -107,3 +107,18 @@ Em 17/12/2026, para a [#331](https://github.com/matheusbragaalmeida/aFIRMA/issue
 | `scripts/verificar-fronteiras.py` · serviço | Recusou o campo `MinioClient` acrescentado à cópia de `ServicoPreparacaoAssineAi`. |
 | `scripts/verificar-fronteiras.py` · exceção | Ao retirar `ControleCanalOficial.class` da cópia, apontou o par sem uso. |
 | `scripts/verificar-fronteiras.py` · entrada vazia | Recusou o diretório sem classes e orientou compilar. |
+
+## Controles do wizard · #344
+
+Em 17/12/2026, Chrome e Playwright em localhost:8081, com o guia da #343, JAR da #345, sessão fictícia e PDF em memória. Os arquivos de estilo e o script servidos coincidiram com os da branch. Conferência pontual em 390 e 1280 px, sem enviar convites.
+
+| Arquivo e cenário | Evidência e limites |
+| --- | --- |
+| `src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html` · seletores | Os cinco tinham rótulo e classe. A correção de `#resultado-validacao` já veio em `c4e00b5`. Tema e resultado ficaram ocultos neste fluxo. Os três seletores de Campos mediram 52 px com fonte de 14 px, como no guia. |
+| `src/main/resources/static/js/preparar-assinaturas.js` · controles dinâmicos | Adicionar e remover signatário preservou a validação do e-mail vazio. Nome e título longos não alargaram a tela. Remover e Posicionar passaram de 42 e 50 px para 46 px. Cancelar aceitou nome vazio e devolveu o foco a Renomear. |
+| `src/main/resources/static/css/envelopes.css` · rolagem | A barra fixa interceptou o clique automático em Renomear a 390 px. Esperar a animação não resolveu. Centralizar o botão permitiu clicar. Com a reserva de rolagem, o clique direto passou nas duas larguras. O foco ficou acima da barra ao voltar pelo teclado a partir de Escolher documento. |
+| `src/main/resources/static/css/assinatura.css` · ações | Avançar manteve 58 px e fonte de 11 px no celular e 13 px na largura maior. Voltar começou desabilitado. Tab, Enter e setas permitiram posicionar Rubrica, avançar até Finalizar e voltar a Campos. Os ícones sobre o PDF mantêm a variante compacta. Cópia de link, observadores e participação da empresa conferidos só no código. |
+| `src/main/resources/static/css/envelopes.css` · alternativa nativa | Retirando a regra de base-select apenas na memória do Chrome, a seta trocou Rubrica por Assinatura no seletor nativo de 52 px. Sem navegador antigo. A paginação dos convites mantém o estilo legado. |
+| `.agents/skills/iniciar-tarefas/scripts/telas-guard.py` · alcance | Em dez casos Python com diff simulado em memória, recusou seletores novos sem a classe em página, fragmento e HTML estático. Aceitou os três com classe. As quatro entradas em JavaScript e CSS passaram sem análise visual. |
+
+Os controles de acesso e as opções de assinatura continuam sujeitos aos [critérios do PRD](PRD.md#critérios-para-liberar-uma-opção).
