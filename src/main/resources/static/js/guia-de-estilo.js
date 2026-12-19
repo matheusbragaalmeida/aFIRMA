@@ -10,6 +10,25 @@ exemplo.addEventListener('submit', evento => {
   });
 });
 
+document.getElementById('guia-simular-erro').addEventListener('click', () => {
+  FirmaMensagens.mostrar(
+    'Não foi possível abrir ContratoDeParceriaParaDistribuicaoDaFaixaAzulVersaoFinal.pdf. Confira o arquivo e tente novamente.',
+    { id: 'guia-campo', tipo: 'erro' }
+  );
+});
+exemplo.addEventListener('reset', () => FirmaMensagens.fechar('guia-campo'));
+
+const janela = document.getElementById('guia-janela');
+const documento = document.getElementById('guia-documento');
+document.getElementById('guia-renomear').addEventListener('click', () => {
+  documento.form.reset();
+  janela.showModal();
+});
+documento.form.addEventListener('submit', evento => {
+  if (evento.submitter?.value === 'cancelar') return;
+  documento.defaultValue = documento.value.trim();
+});
+
 const wizard = document.getElementById('exemplo-wizard');
 const etapas = wizard.querySelectorAll('section');
 const indicadores = wizard.querySelectorAll('.modulo-wizard');

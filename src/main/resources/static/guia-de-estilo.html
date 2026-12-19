@@ -72,6 +72,8 @@
           <p class="guia-nota">Agrupe rótulo e controle em <code>.campo</code>. Use <code>.campos</code> para a grade. O campo vem de <code>assinatura.css</code> e o seletor de <code>envelopes.css</code>.</p>
           <p>Use <code>&lt;select class="seletor-posicionamento"&gt;</code> com rótulo associado. O menu realça a opção ativa e mantém o seletor nativo em navegadores sem suporte a <code>base-select</code>.</p>
           <p class="guia-nota">Abra com o teclado, navegue com as setas e confirme com Enter.</p>
+          <h3 class="guia-titulo-acoes">Foco e erros</h3>
+          <p>Passe o mouse sobre os botões e use Tab para comparar o foco. Acione <strong>Simular erro</strong> e confira se o nome longo quebra em várias linhas sem esconder o botão de fechar.</p>
         </div>
         <form id="exemplo-controles">
           <div class="campos">
@@ -102,9 +104,29 @@
           <div class="guia-acoes" role="group" aria-label="Exemplos de botões">
             <button class="botao-navegacao-wizard" type="submit">Mostrar recado <span aria-hidden="true">↗</span></button>
             <button class="botao-carteira" type="reset">Restaurar</button>
+            <button class="botao-carteira" type="button" id="guia-simular-erro">Simular erro</button>
           </div>
           <p class="guia-nota"><strong>Mostrar recado</strong> (<code>.botao-navegacao-wizard</code>) demonstra o botão principal, com fundo limão, cantos retos e sombra laranja. <strong>Restaurar</strong> (<code>.botao-carteira</code>) demonstra o botão secundário, com contorno verde. Use o principal para a ação que conclui ou avança o fluxo. Deixe pelo menos 16 px entre os campos e os botões abaixo deles.</p>
         </form>
+      </div>
+      <div class="etapa" id="guia-dialogo">
+        <h3>Diálogo de preparação</h3>
+        <p>Use um nome fictício. Tente salvar o campo vazio e depois cancele com Esc. Só o exemplo muda ao salvar.</p>
+        <button class="botao-carteira" type="button" id="guia-renomear">Renomear documento</button>
+        <dialog class="janela-preparacao" id="guia-janela" aria-labelledby="guia-titulo-janela">
+          <form method="dialog">
+            <h2 id="guia-titulo-janela">Renomear documento</h2>
+            <div class="campo">
+              <label for="guia-documento">Nome do documento</label>
+              <input id="guia-documento" value="Contrato de parceria.pdf" maxlength="255" pattern=".*\S.*" required autofocus>
+            </div>
+            <p class="guia-nota">O nome fica no guia até recarregar a página.</p>
+            <div class="guia-acoes">
+              <button class="botao-navegacao-wizard" type="submit" value="salvar">Salvar</button>
+              <button class="botao-carteira" type="submit" value="cancelar" formnovalidate>Cancelar</button>
+            </div>
+          </form>
+        </dialog>
       </div>
     </section>
 
@@ -158,6 +180,7 @@
       </div>
       <div class="etapa" id="guia-acoes-trator">
         <h3>Ações por linha do Trator</h3>
+        <p>Use Tab e Enter para abrir e recolher os detalhes. Aqui até <strong>Excluir</strong> só mostra o nome da ação.</p>
         <div id="exemplo-trator-acoes"></div>
       </div>
       <div class="etapa" id="exemplo-wizard">
