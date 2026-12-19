@@ -23,7 +23,7 @@ Use o [mapa da arquitetura](../../../../ARCHITECTURE.md) para seguir o login ou 
 Evolua por funcionalidade no monólito Spring. Mantenha instalação, acesso e assinatura com responsabilidades identificáveis. Use SOLID para orientar decisões locais.
 
 - O controlador traduz HTTP, valida a entrada e chama o caso de uso. O serviço coordena regras e transação. Concentre SQL em repositórios e integrações em adaptadores.
-- Exemplo de evolução no AssineAi · ao alterar a preparação, localize o SQL em `ControlePreparacaoAssineAi` e em `ServicoPreparacaoAssineAi`. Evite repetir a consulta. Extraia o acesso aos dados quando houver uma responsabilidade distinta.
+- Exemplo de evolução no AssineAi · siga o [GET de recursos](../../../../ARCHITECTURE.md#fronteiras-em-transição). Altere a consulta em `RepositorioPreparacaoAssineAi` e a regra dos canais em `ServicoPreparacaoAssineAi.recursos`. A criação de convites ainda contém SQL no serviço.
 - Prefira contratos pequenos nas fronteiras que variam, como armazenamento ou entrega. Implementações devem respeitar os mesmos resultados e falhas. Evite uma interface por classe, camadas vazias e reorganizações fora do pedido.
 
 ## Decisões e revisão

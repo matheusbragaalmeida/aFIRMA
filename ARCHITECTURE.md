@@ -46,7 +46,12 @@ Cada seta indica uma chamada ou dependência. O navegador usa o autenticador do 
 
 ## Fronteiras em transição
 
-Siga as [responsabilidades do backend](.agents/skills/iniciar-tarefas/references/engenharia.md#backend). O controlador traduz HTTP, o serviço coordena regras e transações, o repositório concentra SQL e o adaptador acessa a integração. Hoje `ControlePreparacaoAssineAi.recursos` lê a GLOBAL com JDBC e `ServicoPreparacaoAssineAi.criar` combina SQL e armazenamento. A [#345](https://github.com/matheusbragaalmeida/aFIRMA/issues/345) avalia esse recorte.
+Siga as [responsabilidades do backend](.agents/skills/iniciar-tarefas/references/engenharia.md#backend). O controlador traduz HTTP, o serviço coordena regras e transações, o repositório concentra SQL e o adaptador acessa a integração.
+
+**Preparação do AssineAi · [#345](https://github.com/matheusbragaalmeida/aFIRMA/issues/345)**
+
+- Em `GET /api/preparacao-assineai/recursos`, [ControlePreparacaoAssineAi](src/main/java/com/afirma/assina/ControlePreparacaoAssineAi.java) exige sessão (401 na ausência) e envia `no-store` no sucesso. Antes consultava a GLOBAL e montava a resposta. Agora [ServicoPreparacaoAssineAi.recursos](src/main/java/com/afirma/assina/ServicoPreparacaoAssineAi.java) compõe empresa, usuário e disponibilidade dos canais. Para mudar os dados consultados, edite [RepositorioPreparacaoAssineAi.buscarCadastro](src/main/java/com/afirma/assina/RepositorioPreparacaoAssineAi.java). A chave continua sendo o usuário da sessão. A leitura não grava histórico nem acessa arquivos.
+- No [POST de convites](#do-convite-ao-histórico-e-ao-pdf), o controlador também confere a origem (403). O serviço mantém o SQL de escrita na transação de `criar`. Em repetição, confere criador e resumo das chaves (409 em conflito). Valida cada PDF e seus campos antes de guardar os originais em `ArmazenamentoMinio`. Em caso de rollback, tenta remover as chaves gravadas e registra falhas de limpeza. O armazenamento externo não participa da transação SQL.
 
 Depois de `./mvnw -B -ntp compile`, rode `python3 scripts/verificar-fronteiras.py`. A CI usa o mesmo [verificador](scripts/verificar-fronteiras.py). O compilador aceita dependências que violam a divisão de responsabilidades. O `jdeps` do JDK 25 permite conferi-las sem biblioteca ou suíte adicional.
 
@@ -55,9 +60,9 @@ Depois de `./mvnw -B -ntp compile`, rode `python3 scripts/verificar-fronteiras.p
 | Controladores delegam a persistência | `ControleRegrasNegocio` chama `RegrasNegocio`. | Ligar `ControleRegrasNegocio` diretamente a `JdbcTemplate` ou `NamedParameterJdbcTemplate`. |
 | Serviços usam o adaptador de arquivos | `ServicoPreparacaoAssineAi` chama `ArmazenamentoMinio`. | Ligar `ServicoPreparacaoAssineAi` diretamente a `io.minio.MinioClient`. |
 
-**Dívida em `98fa94a` · [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331).** Para preservar as consultas atuais sem reorganizar os fluxos, `EXCECOES` admite somente os pares de classe e dependência já encontrados em `com.afirma.assina`.
+**Dívida após a #345 · [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331).** Para preservar as consultas atuais sem reorganizar os fluxos, `EXCECOES` admite somente os pares de classe e dependência já encontrados em `com.afirma.assina`.
 
-- `JdbcTemplate` em `ApiConviteAssineAi`, `ControleDetalhesAssineAi`, `ControlePreparacaoAssineAi`, `ControleProntidaoAssinatura`, `ControleTratorAssineAI` e `ControleTratorGlobal`.
+- `JdbcTemplate` em `ApiConviteAssineAi`, `ControleDetalhesAssineAi`, `ControleProntidaoAssinatura`, `ControleTratorAssineAI` e `ControleTratorGlobal`.
 - `NamedParameterJdbcTemplate` em `ControleCanalOficial` e `ControleEmpresaRelacionamento`.
 
 Ao extrair uma consulta ou retirar a classe, apague o par que perdeu o uso no mesmo trabalho e atualize este inventário. A CI aponta exceções ociosas. O adaptador `ArmazenamentoMinio` também usa `@Service`. Ele é o ponto de integração permitido enquanto encapsular o cliente.
