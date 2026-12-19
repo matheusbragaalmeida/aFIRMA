@@ -13,7 +13,7 @@ Veja o [roteiro de instalação](CONTRIBUTING.md). As versões de referência or
 | Build | JDK 25, Maven 3.10.0 pelo wrapper do projeto | `javac -version` e `./mvnw -v` |
 | Editor de e-mail | Node.js 22 como na CI e npm do Node 22, referência 10 | `node -v` e `npm -v` |
 | Automação | Python 3.12, Bash 5, Git 2.43, jq 1.7, curl 8, ripgrep 14 como referências do Ubuntu 24.04 | Versões e execução dos scripts no mesmo ambiente |
-| GitHub | gh 2.x recente com Projects v2 e acesso ao quadro do mantenedor | `gh project field-list --help` e preflight da skill |
+| GitHub | gh com Projects v2 e --slurp, validado na versão 2.108.0 | `gh project field-list --help`, `gh api --help` com --slurp e preflight da skill |
 
 ## Como as ferramentas trabalham juntas
 
