@@ -13,6 +13,8 @@ O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os da
 
 ## Como localizar uma mudança
 
+Consulte a [dívida técnica por módulo](DIVIDA_TECNICA.md) para localizar evidências, responsáveis e critérios de encerramento.
+
 1. Comece pelo [aviso prévio](AGENTS.md#antes-de-criar-ou-executar). Localize o arquivo ou cenário no registro abaixo. Uma conferência pontual não cria uma suíte de regressão.
 2. Para banco, confira a [ordem de inicialização](src/main/resources/application.yaml), a [compatibilidade](DATABASE.md#inicialização-sem-migrações) e o [aceite com SHA-256 do DDL](DATABASE.md#autorização-para-novas-tabelas). A estrutura nova fica separada da conversão de bases antigas para evitar alterações silenciosas nos registros.
 3. Na [entrega da skill](.agents/skills/iniciar-tarefas/SKILL.md#entregar), cite as linhas pertinentes no [rascunho de PR](.agents/skills/iniciar-tarefas/references/template-pr.md). Ao mover ou retirar um caso, preserve sua origem e indique o destino ou a cobertura perdida.
@@ -57,6 +59,7 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 | 17/12/2026 · #332 | Edições · `.agents/skills/iniciar-tarefas/scripts/avaliar-sol.py` | Conferir defeito, reuso e cobertura, com aviso prévio | Mesmas sessões, cópias descartáveis e revisão cega | Preservar soma zero, aplicar classe do guia e separar compilação de testes. | 11/12. Uma descrição parcial na 7.2.0. Sem teste do produto. |
 | 17/12/2026 · #333 | Links de `decisoes/indice.md` e `decisoes/0001-aceites.md` | Localizar pelo mapa a decisão sobre telas e tabelas | `git check-ignore`, `git ls-files`, `git show` e leitura da #309 | Encontrar os destinos versionados e a evidência em `d1dd3c0`. Sem dados a reverter. | Caminhos e títulos conferidos no Git. |
 | 17/12/2026 · #332 | Simulador · `.agents/skills/iniciar-tarefas/scripts/avaliar-sol.py` | Limitar gravações e registrar falhas | Python em memória, com gravações e falhas simuladas | Reproduzir 12 edições, recusar caminho inesperado e preservar uso desconhecido na falha. | Conferido com as quatro respostas, erro do processo e expiração do prazo. Eventos completos antes da última linha truncada conservaram uso e ferramentas, com tentativa inválida. |
+| 17/12/2026 · #336 | Índice de `DIVIDA_TECNICA.md` | Recuperar #296 e #326 e simular a retirada de uma entrada | Git, GitHub em leitura e Python em memória | Localizar vínculos e responsáveis, preservar #326 ao retirar #296. Sem mudança remota a reverter. | Cinco entradas passaram a quatro na simulação, sem número de issue repetido. Links locais conferidos. |
 | 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/projeto.py` | Vínculo do Project | Leitura real e simulação local | Consultar issue e PR pela URL. Ignorar outro dono. Recusar vínculo duplo, arquivado ou resposta parcial. Sem gravação a reverter. | Conferido |
 | 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/triagem.py` | Responsável | Simulação local | Sem responsável permite iniciar. Outra pessoa impede assumir. Sem gravação a reverter. | Conferido |
 | 17/12/2026 · #329 | `.agents/skills/iniciar-tarefas/scripts/triagem.py` | PR e branch | Leitura real e simulação local | Separar menção de vínculo e contar branch local e remota uma vez. Sem gravação a reverter. | Conferido |
