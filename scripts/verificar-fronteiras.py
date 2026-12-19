@@ -20,7 +20,6 @@ ADAPTADOR = 'com.afirma.assina.ArmazenamentoMinio'
 EXCECOES = {
     ('com.afirma.assina.ApiConviteAssineAi', JDBC),
     ('com.afirma.assina.ControleDetalhesAssineAi', JDBC),
-    ('com.afirma.assina.ControlePreparacaoAssineAi', JDBC),
     ('com.afirma.assina.ControleProntidaoAssinatura', JDBC),
     ('com.afirma.assina.ControleTratorAssineAI', JDBC),
     ('com.afirma.assina.ControleTratorGlobal', JDBC),
