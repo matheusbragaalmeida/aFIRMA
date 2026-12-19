@@ -11,6 +11,19 @@
 
 O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os dados e volumes. A conferência de saúde dos serviços, a verificação de evidências e o botão de testar conexão são funções operacionais.
 
+## Aba Engenharia
+
+Somente as linhas com identificador ENG seguido de hífen e número entram no pacote da aba. Use texto simples revisado, caminhos relativos e número da issue. Não inclua conteúdo privado, comandos, endereços de infraestrutura ou credenciais. O estado descreve a evidência da revisão indicada. Atualize a linha ao substituir a evidência. A grade não consulta a máquina em execução.
+
+| ID | Categoria | Issue | Finalidade | Ambiente | Estado | Arquivo | Evidência | Impacto | Recuperação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ENG-01 | Testes | 296 | Cobertura do Trator | Navegador | Cobertura ausente | MANUTENCAO.md | Suítes retiradas em c4e00b5 | A CI não demonstra o fluxo completo | Redefinir os casos antes de restaurar a suíte |
+| ENG-02 | Banco | 342 | Bloquear esquema GLOBAL incompatível | PostgreSQL 18 isolado | Execução observada | src/main/resources/db/estrutura-global.sql | Guarda de GlobalUsuarioSms conferida na #342 | A inicialização para antes da escrita | Preservar a base e consultar DATABASE.md e a #326 |
+| ENG-03 | Ambiente | 353 | Conferir o acesso ao Project | Ubuntu no WSL 2 | Execução observada | CONTRIBUTING.md | Preflight confirmado na #353 | Sem permissão de leitura a triagem falha | Rever a autorização da conta no GitHub |
+| ENG-04 | Testes | 332 | Identificar limites da avaliação da skill | Simulação | Execução observada | MANUTENCAO.md | Quatro sessões na #332 | Sem custo por aceite real | Repetir com tarefas equivalentes |
+| ENG-05 | Testes | 296 | Revisar verificador legado | CI | Desatualizado | MANUTENCAO.md | A #296 pressupõe arquivos removidos | A receita antiga não é reproduzível | Conferir a cobertura retirada |
+| ENG-06 | Banco | 326 | Revisar conversões históricas | Base legada | Cadastrado | DATABASE.md | Escopo da #326 sem conversão aprovada | Estrutura antiga pode impedir a partida | Consultar o mantenedor antes de converter |
+
 ## Como localizar uma mudança
 
 Antes de uma mudança crítica, siga o [roteiro de recuperação](REVERSAO.md).
@@ -72,6 +85,8 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 
 | Data e origem | Tipo e arquivo | Finalidade | Execução e ambiente | Resultado esperado, impacto e reversão | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 19/12/2026 · #366 | Acesso e projeção · `src/main/java/com/afirma/assina/ControleEngenharia.java` | Proteger a aba e a URL direta | Java 25, Thymeleaf, sessão e administrador simulados | Recusar acesso sem habilitação, perfil local, sessão ou administrador. Sem gravação | Quatro recusas 403 e um acesso com seis itens. Nas três abas, link exibido só no caso permitido. Sem login real |
+| 19/12/2026 · #366 | Grade · `src/main/resources/static/js/engenharia.js` | Consultar #342 e filtrar por Banco | Edge isolado, HTML renderizado com Thymeleaf, 390 e 1280 px | Voltar com Esc e limpar filtro, sem mudar registros | Após ajustar a rolagem da aba ativa, foco devolvido, duas linhas de Banco e seis após limpar nas duas larguras |
 | 17/12/2026 · #332 | Decisões · `.agents/skills/iniciar-tarefas/scripts/avaliar-sol.py` | Comparar menção, retomada, aceite parcial, QA, comentário, base e tabela | Quatro sessões Sol low, GitHub e operações simulados | Avaliar decisões sem escrita em serviços. Saídas locais descartáveis. | 28/28 pelo critério dos [sete casos](.agents/skills/iniciar-tarefas/references/avaliacao-sol.md), com ressalvas nas prévias e no relato de execução. |
 | 17/12/2026 · #332 | Edições · `.agents/skills/iniciar-tarefas/scripts/avaliar-sol.py` | Conferir defeito, reuso e cobertura, com aviso prévio | Mesmas sessões, cópias descartáveis e revisão cega | Preservar soma zero, aplicar classe do guia e separar compilação de testes. | 11/12. Uma descrição parcial na 7.2.0. Sem teste do produto. |
 | 17/12/2026 · #333 | Links de `decisoes/indice.md` e `decisoes/0001-aceites.md` | Localizar pelo mapa a decisão sobre telas e tabelas | `git check-ignore`, `git ls-files`, `git show` e leitura da #309 | Encontrar os destinos versionados e a evidência em `d1dd3c0`. Sem dados a reverter. | Caminhos e títulos conferidos no Git. |
