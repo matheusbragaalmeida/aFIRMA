@@ -1,0 +1,149 @@
+# Primeira contribuição para aFIRMA
+
+Você vai preparar o computador uma vez e abrir uma tarefa por vez. Ao final, deverá conseguir entrar no Trator, compilar o projeto e consultar uma issue pelo agente. Cada uma dessas verificações pode falhar independentemente.
+
+## Dois prompts
+
+Instale o [Codex](https://developers.openai.com/codex/) ou abra um agente com terminal local e acesso à pasta de trabalho. Entre na sua conta. Escolha uma pasta vazia para projetos. Sem agente, siga os comandos abaixo. Uma conversa sem acesso ao computador só poderá orientar.
+
+**1. Preparar o computador**
+
+> Vamos contribuir com aFIRMA. Prepare este computador para desenvolver https://github.com/matheusbragaalmeida/aFIRMA. Confira o que já existe, clone se necessário e leia AGENTS.md e CONTRIBUTING.md. Configure as skills do projeto, valide a aplicação e o acesso ao GitHub. Registre o que funcionou, o que falta e de onde retomar. Deixe as credenciais comigo e não publique nada.
+
+Depois de reiniciar, abra a mesma conversa e diga “Retome a preparação pelo diagnóstico. Confira o estado atual antes de repetir qualquer instalação”. Se mudar de conversa, leve o diagnóstico sem segredos.
+
+**2. Escolher o trabalho**
+
+Abra a raiz do clone no agente. Se já escolheu uma issue, substitua o link abaixo pelo dela e envie uma mensagem só com o comando.
+
+```text
+$iniciar-tarefas https://github.com/matheusbragaalmeida/aFIRMA/issues/353
+```
+
+Sem tarefa definida, envie apenas `$iniciar-tarefas`. A skill consulta a fila do Project 6 e você escolhe. O link permite ir direto à triagem. O projeto também reconhece `/iniciar-tarefas`. Citar o comando em uma pergunta não inicia o fluxo.
+
+## Do Windows limpo ao Ubuntu
+
+1. Abra o PowerShell como administrador. Confira `Get-PSDrive C`, `winget --version`, `wsl --status` e `wsl -l -v`. Se faltar WinGet, atualize o Instalador de Aplicativo na Microsoft Store. A presença de wsl.exe sozinha não comprova instalação.
+2. Sem WSL, execute `wsl --install`. Aceite a elevação e salve o trabalho antes de reiniciar. Se o WSL já existir, execute `wsl --update`. Se a lista estiver vazia ou mostrar apenas `docker-desktop` (uso interno do Docker), confira `wsl -l -o` e execute `wsl --install -d Ubuntu-24.04`. Reutilize um Ubuntu compatível.
+3. Abra Ubuntu pelo menu Iniciar ou execute `wsl -d Ubuntu-24.04`. Crie o usuário e a senha Linux no terminal. Se o agente disser que aguarda OOBE, conclua essa etapa na janela do Ubuntu. A senha não aparece ao digitar. Confira no PowerShell se `wsl -l -v` mostra a distribuição com versão 2. Se o asterisco estiver em docker-desktop, use `wsl --set-default Ubuntu-24.04` com o nome exato da sua distribuição. Se a máquina virtual falhar, confira Plataforma de Máquina Virtual nos recursos do Windows, reinício pendente e virtualização no Gerenciador de Tarefas, em Desempenho > CPU. Consulte a [instalação da Microsoft](https://learn.microsoft.com/pt-br/windows/wsl/install).
+4. No Windows, execute `winget install -e --id Docker.DockerDesktop`. Abra o Docker Desktop, revise os termos e aguarde o motor iniciar. Use contêineres Linux, motor WSL 2 e habilite a distribuição em Settings > WSL integration (em algumas versões, dentro de Resources). Se instalou o Ubuntu depois do Docker, confira a integração novamente. Aplique e confira a [integração do Docker](https://docs.docker.com/desktop/features/wsl/). Na versão 4.103, ative **Enable integration with my default WSL distro** se o Ubuntu for o padrão. Clique em **Apply** antes de subir o projeto. A aplicação dessa mudança pode reiniciar o motor e parar os serviços. Se isso ocorrer, volte ao diretório e terminal usados para subir o ambiente e execute `docker compose -f compose.local.yaml up -d --no-build --no-recreate`. Evite instalar um segundo motor no Ubuntu.
+5. Instale a [extensão Bitwarden](https://bitwarden.com/download/) no navegador do Windows e desbloqueie o cofre para o primeiro acesso.
+
+## Ferramentas no Ubuntu
+
+Use o terminal Ubuntu daqui em diante. Em Linux com Ubuntu já configurado, comece aqui com Docker e Compose disponíveis. Confira as [versões](TECHSPECS.md#ambiente-do-contribuidor). Instale só o que faltar.
+
+```bash
+sudo apt update
+sudo apt install git gh jq curl ripgrep python3 unzip zip ca-certificates
+git --version
+gh --version
+jq --version
+curl --version
+rg --version
+python3 --version
+bash --version
+docker version
+docker compose version
+docker info
+df -h ~
+```
+
+Se o cliente Docker não encontrar o servidor, volte à integração. Confira `gh project field-list --help` e `gh api --help | grep -F -- --slurp`. No Ubuntu 24.04, o gh 2.45.0 passou no preflight, mas falhou ao consultar comentários paginados. Se faltar o comando ou a opção, atualize pelo [repositório oficial do gh](https://github.com/cli/cli/blob/trunk/docs/install_linux.md). Para o JDK 25, confira `apt-cache policy openjdk-25-jdk`. Com candidato disponível, use `sudo apt install openjdk-25-jdk`. Sem candidato, escolha o JDK 25 Linux da arquitetura indicada por `uname -m` no [Temurin](https://adoptium.net/temurin/releases/?version=25), extraia em uma pasta própria e aponte JAVA_HOME para a pasta que contém bin/java. Inclua "$JAVA_HOME/bin" no início do PATH.
+
+Confira `apt-cache policy nodejs`. O Ubuntu 24.04 pode oferecer Node 18 e o projeto usa 22. Se já tiver Node 22 e npm no terminal do agente, pule a instalação. Para Node, siga a [instalação do nvm](https://github.com/nvm-sh/nvm#installing-and-updating), reabra o Ubuntu e execute `nvm install 22` e `nvm use 22`. Confirme `java -version`, `javac -version`, `node -v` e `npm -v`. Se o agente encontrar versões diferentes, peça que mostre `pwd` e `type -a git node java python3 docker` no próprio terminal. O runtime embutido do editor pode mascarar ferramentas ausentes.
+
+## Clone e acesso
+
+```bash
+mkdir -p ~/projetos
+cd ~/projetos
+git clone https://github.com/matheusbragaalmeida/aFIRMA.git
+cd aFIRMA
+git status --short --branch
+git remote get-url origin
+git config user.name
+git config user.email
+```
+
+Se já existe clone Linux, entre na raiz e pule a clonagem. Se faltar identidade, configure no clone `git config user.name "Seu Nome"` e `git config user.email "seu-email-de-commit"`. Use o endereço privado fornecido pelo GitHub se preferir. Preserve edições ao migrar do Windows. Erros como `bash\r` indicam finais de linha. Confira `git ls-files --eol afirma mvnw .agents/skills/iniciar-tarefas/scripts/preflight.sh`. Espere `w/lf`.
+
+Abra o projeto no agente usando o Ubuntu como ambiente de execução. As [skills do Codex](https://developers.openai.com/codex/skills/) já vêm em `.agents/skills`. Confira `ls .agents/skills/*/SKILL.md`. Devem aparecer iniciar-tarefas e grill-me. Reabra a sessão na raiz se o seletor de skills não as listar. Evite cópias globais que podem ficar desatualizadas.
+
+```bash
+gh auth login --hostname github.com --git-protocol https --web --scopes read:project
+gh auth status
+gh project view 6 --owner matheusbragaalmeida --format json --jq .title
+bash .agents/skills/iniciar-tarefas/scripts/preflight.sh "$PWD"
+```
+
+Faça o login pessoalmente. Se o WSL não abrir o navegador, abra no Windows o endereço mostrado pelo gh e informe o código somente na página de autorização do GitHub. Mesmo com login válido e acesso às issues, o quadro pode falhar. Se aparecer `missing required scopes [read:project]` ou `INSUFFICIENT_SCOPES` para projectV2, execute `gh auth refresh -h github.com -s read:project` no mesmo Ubuntu. Conclua a nova autorização e repita os dois últimos comandos. Confirme o título **aFIRMA | Engenharia de Software** e a base **main** antes de iniciar a tarefa. Para operações autorizadas de escrita no quadro, confira o escopo `project` e a permissão da conta com o mantenedor. Escopo não concede acesso à equipe. Se o quadro estiver indisponível, continue a preparação local e peça acesso. O preflight espera origin oficial, origin/main e o quadro aFIRMA | Engenharia de Software. Um fork em origin não passa nessa verificação. Preserve os remotos existentes. Leia também os avisos de Compose mesmo se o comando terminar com sucesso.
+
+## Verifique o produto
+
+Antes de executar, considere o espaço em disco e as portas dos [serviços locais](TECHSPECS.md#serviços-locais). O wrapper baixa Maven e dependências, a compilação escreve em target/ e o Compose cria imagens, redes, bancos e volumes persistentes. Leia [MANUTENCAO.md](MANUTENCAO.md) antes de testar. Pare na primeira falha.
+
+```bash
+./mvnw -v
+./mvnw -B -ntp compile
+docker compose -f compose.local.yaml config --quiet
+docker compose -f compose.local.yaml up -d --build
+docker compose -f compose.local.yaml ps -a
+curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:8081/
+```
+
+Espere BUILD SUCCESS, configuração válida e serviços de longa duração ativos. Se houver erro, confira `docker compose -f compose.local.yaml logs --tail=80` localmente e retire dados privados antes de compartilhar. Se 8081 já estiver em uso, identifique o processo e o projeto servido antes de agir. Para pausar use `docker compose -f compose.local.yaml stop`. Preserve os volumes.
+
+Na primeira partida, um 502 pode aparecer enquanto o serviço java indica `health: starting`. Aguarde `healthy` e repita a consulta. Se persistir, confira os logs de java e proxy. As tarefas chatwoot-preparar e mathesar-integrar terminam com `Exited (0)` quando dão certo. Para o SMS, consulte [a rota de saúde](http://localhost:3001/health). A raiz pode responder 404 mesmo com o serviço saudável.
+
+Uma resposta HTTP sozinha não comprova acesso. Abra [a FIRMA](http://localhost:8081/), escolha **Entrar**, revise o administrador, configure ou pule SMS e WhatsApp, informe as credenciais dos serviços no assistente e cadastre a passkey no Bitwarden. Confirme que o Trator abre. Saia e entre de novo. Em uma instalação existente, use sua conta. Nunca cole senhas, tokens ou passkeys no chat.
+
+Peça um relatório com uma linha por etapa, contendo comando, versão encontrada, resultado observado e próxima ação. Separe compilação, produto, autenticação e Project. Só marque cada etapa depois de ver a evidência.
+
+## Aula prática de programação com IA
+
+**Comece escrevendo a sua experiência.** Imagine que você é músico. Escreva em suas palavras antes de abrir o chat.
+
+> Ontem precisei abrir cada contrato para descobrir quem faltava assinar. Quero ver os nomes pendentes na etapa da faixa. Se todos assinaram, quero ver que posso avançar.
+
+**Peça perguntas antes de código.** Experimente “Leia meu relato e o PRD. Pergunte o que muda a decisão. Não invente requisitos nem publique a issue.” Decida quem pode ver nomes, o que fazer com uma assinatura recusada e qual caso fica para depois. A IA pode sugerir opções. Você define a regra.
+
+**Transforme a decisão em uma issue.** Diga “Formalize meu texto no modelo abaixo. Preserve meu exemplo, destaque dúvidas e me mostre a prévia.” Compare com seu relato. Só depois autorize publicar. Se o pedido envolver duas decisões independentes, separe as entregas.
+
+```markdown
+Título: Mostrar quem ainda precisa assinar na etapa da faixa
+
+## Problema e resultado esperado
+Hoje abro cada contrato. Quero descobrir na etapa de quem depende o avanço.
+
+## Critérios de aceite
+- [ ] Com Ana e Beto, se Ana assinou, aparece apenas Beto como pendente.
+- [ ] Após Beto assinar e recarregar, a etapa não indica pendências.
+
+## Limites e dúvidas
+Definir quem pode ver nomes. Não mudar o envio de convites.
+```
+
+**Conduza a implementação.** Use o segundo prompt com o link real. A [skill](.agents/skills/iniciar-tarefas/SKILL.md) confere o quadro, responsável e trabalho anterior, prepara um diretório isolado por issue e acompanha implementação, revisão e teste. A [grill-me](.agents/skills/grill-me/SKILL.md) ajuda a esclarecer decisões abertas. Peça “Mostre qual mudança atende a cada critério e o que ficou sem testar”. Confira o diff com `git diff` e veja arquivos novos com `git status --short`.
+
+**Faça o teste você mesmo.** Repita o exemplo com dados fictícios. Se falhar, responda “Após Ana assinar, recarreguei e os dois nomes continuaram pendentes. Esperava só Beto”. A correção continua na mesma issue. Se funcionar, aprove o teste. Revise depois o texto do PR, que é o pedido de integração na main. Autorize separadamente o envio e abertura do PR e, depois da CI, o merge. A aprovação do teste não autoriza publicar.
+
+## Como registrar o trabalho
+
+Os exemplos de estrutura vêm das issues [#331](https://github.com/matheusbragaalmeida/aFIRMA/issues/331) e [#332](https://github.com/matheusbragaalmeida/aFIRMA/issues/332), dos PRs [#356](https://github.com/matheusbragaalmeida/aFIRMA/pull/356) e [#357](https://github.com/matheusbragaalmeida/aFIRMA/pull/357) e dos commits 84b9899 e 6e7b43a. Inclua prioridade e épico na issue apenas quando definidos.
+
+**Commit.** Registre uma mudança coerente. Siga a [autoria do projeto](.agents/skills/iniciar-tarefas/references/worktrees.md#autoria-dos-commits) e preencha os dados reais da sessão. Exemplo para a documentação desta tarefa.
+
+```text
+docs(contribuicao): orientar o primeiro acesso no Windows
+
+Separa a preparação local da escolha da issue e explica como
+confirmar o acesso ao produto e ao quadro.
+
+Modelo: <identificador completo do executor>
+Esforço: <nível usado>
+Refs: #353
+```
+
+**PR.** Copie o [modelo completo](.agents/skills/iniciar-tarefas/references/template-pr.md). Use título no padrão do commit e abra o corpo com `Refs #<número>`. Preencha O que, Por que, Como, Mudanças principais, Como testar, Arquivos auxiliares e banco, Testes executados e Riscos. Informe o resultado esperado em cada passo, limites e comandos realmente executados. Confira responsáveis, labels, Project e milestone na prévia. Deixe explícito o que depende do mantenedor.
