@@ -5,7 +5,7 @@ button { cursor: pointer; }
 .cartao-signatario .campos { margin-bottom: 12px; }
 .cartao-signatario p, .cartao-convite p { margin: 0 0 10px; color: var(--muted-foreground); font-size: 13px; }
 .cartao-convite a { color: var(--primary); overflow-wrap: anywhere; }
-.cartao-signatario button, .cartao-convite button, .paginacao button { padding: 9px 12px; border: 2px solid var(--border); background: var(--background); color: var(--foreground); font-size: 12px; font-weight: 800; }
+.paginacao button:where(:not(.botao-carteira)) { padding: 9px 12px; border: 2px solid var(--border); background: var(--background); color: var(--foreground); font-size: 12px; font-weight: 800; }
 .paginacao { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 24px 0 16px; font-size: 13px; font-weight: 800; }
 .visualizador { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; border: 2px solid var(--border); background: white; }
 .visualizador img { display: block; max-width: 100%; max-height: 1000px; width: auto; height: auto; }
@@ -95,7 +95,7 @@ button { cursor: pointer; }
 .convite-conteudo { max-width: 840px; margin: 0 auto; }
 .convite-conteudo .etapa { border: 2px solid var(--border); background: var(--card); margin-bottom: 20px; }
 .convite-conteudo .rodape-formulario { padding: 24px 0; }
-@media (max-width: 760px) { .paginacao { gap: 8px; } .paginacao button { padding: 8px; } #baixar-final { margin: 16px 0 0; } }
+@media (max-width: 760px) { .paginacao { gap: 8px; } .paginacao button:where(:not(.botao-carteira)) { padding: 8px; } #baixar-final { margin: 16px 0 0; } }
 
 /* Wizard Stepper Roça Neon */
 .modulos-wizard { position: fixed; z-index: 20; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(100% - 32px, 940px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px; background: #0a1a11f2; border: 1px solid var(--border); box-shadow: 0 12px 45px #0008; backdrop-filter: blur(16px); }
@@ -117,8 +117,6 @@ button { cursor: pointer; }
 .cartao-novo-assinante .campo input:focus { border-color: #4ade80; outline: none; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3); }
 .cartao-novo-assinante .cartao-rodape-acoes { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 2px dashed #eee; }
 .cartao-novo-assinante .cartao-rodape-acoes p { margin: 0; font-weight: 600; color: #666; font-size: 14px; }
-.cartao-novo-assinante .cartao-rodape-acoes button { background: #000; color: #fff; border: 2px solid #000; padding: 10px 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
-.cartao-novo-assinante .cartao-rodape-acoes button:hover { background: #ff4444; border-color: #ff4444; color: white; }
 
 @media(max-width: 768px) {
   .modulos-wizard { grid-template-columns: 1fr; gap: 4px; padding: 4px; width: calc(100% - 16px); }
@@ -146,8 +144,6 @@ button:focus-visible, select:focus-visible, .campo-posicionado:focus-visible { o
 .cartao-novo-assinante .campo input:focus { border-color: var(--primary); outline: 3px solid var(--primary); outline-offset: 2px; box-shadow: none; }
 .cartao-novo-assinante .cartao-rodape-acoes { border-color: var(--border); gap: 16px; flex-wrap: wrap; }
 .cartao-novo-assinante .cartao-rodape-acoes p { color: var(--muted-foreground); }
-.cartao-novo-assinante .cartao-rodape-acoes button { background: var(--background); border-color: var(--border); color: var(--foreground); }
-.cartao-novo-assinante .cartao-rodape-acoes button:hover { background: var(--secondary); border-color: var(--accent); }
 @media (max-width: 760px) {
   .modulos-wizard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .modulo-wizard { min-height: 54px; padding: 6px 3px; gap: 4px; flex-direction: column; }
@@ -178,8 +174,6 @@ button:focus-visible, select:focus-visible, .campo-posicionado:focus-visible { o
 .cabecalho-campos a:hover { color: var(--primary); }
 .documento-wizard { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); }
 .documento-wizard strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.documento-wizard button:hover { border-color: var(--primary); color: var(--primary); }
-.documento-wizard button { padding: 14px; border: 2px solid var(--border); background: var(--background); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
 .codigo-convite { border: 2px solid var(--border); padding: 16px; margin: 20px 0; }
 .codigo-convite label { display: block; margin-bottom: 10px; }
 .codigo-convite input { display: block; max-width: 220px; margin: 12px 0; padding: 12px; border: 2px solid var(--border); color: var(--foreground); background: var(--background); font: inherit; }
@@ -213,7 +207,6 @@ body[data-tema="caderno"] .etapa { border-bottom-style: dashed; }
 :is(#adicionar-funcao-assinante, .janela-preparacao)::backdrop { background: rgba(0, 0, 0, .6); }
 :is(#adicionar-funcao-assinante, .janela-preparacao) h2 { margin: 0 0 16px; }
 :is(#adicionar-funcao-assinante, .janela-preparacao) .rodape-formulario { padding: 16px 0 0; gap: 12px; }
-:is(#adicionar-funcao-assinante, .janela-preparacao) .botao-secundario { background: var(--background); color: var(--foreground); border-color: var(--border); box-shadow: none; }
 
 .observadores-assinatura { margin-top: 28px; padding-top: 24px; border-top: 2px solid var(--border); }
 .observadores-assinatura h2 { margin: 0; }
@@ -227,6 +220,8 @@ body[data-tema="caderno"] .etapa { border-bottom-style: dashed; }
 .entrada-qualificacao-firma input:hover, .entrada-qualificacao-firma input[aria-expanded="true"] { border-color: var(--primary); }
 
 
+/* Ao receber foco, os controles devem ficar acima da navegação fixa. */
+html:has(#avancar-wizard) { scroll-padding-bottom: 144px; }
 .preparacao-assinaturas { padding-block: 24px 120px; }
 .cabecalho-preparacao {
   display: flex;
