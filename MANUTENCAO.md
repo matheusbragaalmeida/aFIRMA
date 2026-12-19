@@ -13,6 +13,8 @@ O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os da
 
 ## Como localizar uma mudança
 
+Antes de uma mudança crítica, siga o [roteiro de recuperação](REVERSAO.md).
+
 Consulte a [dívida técnica por módulo](DIVIDA_TECNICA.md) para localizar evidências, responsáveis e critérios de encerramento.
 
 1. Comece pelo [aviso prévio](AGENTS.md#antes-de-criar-ou-executar). Localize o arquivo ou cenário no registro abaixo. Uma conferência pontual não cria uma suíte de regressão.
@@ -70,6 +72,8 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 
 | Data e origem | Tipo e arquivo | Finalidade | Execução e ambiente | Resultado esperado, impacto e reversão | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 19/12/2026 · #337 | Configuração · `docker/dev-nginx.conf` | Recusar porta 99999 | Nginx isolado, nginx -t | Bloquear publicação e reaplicar original em instância nova | Falha em 0,515 s e sucesso em 0,416 s. [Ensaio](REVERSAO.md#configuração) |
+| 19/12/2026 · #337 | Guarda · `src/main/resources/db/estrutura-global.sql` | Recusar tipo divergente | PostgreSQL 18 descartável, visões temporárias | Parar antes do DDL e conferir marcador em sessão compatível | Recusa em 0,158 s e leitura em 0,153 s. [Limites](REVERSAO.md#compatibilidade) |
 | 17/12/2026 · #332 | Decisões · `.agents/skills/iniciar-tarefas/scripts/avaliar-sol.py` | Comparar menção, retomada, aceite parcial, QA, comentário, base e tabela | Quatro sessões Sol low, GitHub e operações simulados | Avaliar decisões sem escrita em serviços. Saídas locais descartáveis. | 28/28 pelo critério dos [sete casos](.agents/skills/iniciar-tarefas/references/avaliacao-sol.md), com ressalvas nas prévias e no relato de execução. |
 | 17/12/2026 · #332 | Edições · `.agents/skills/iniciar-tarefas/scripts/avaliar-sol.py` | Conferir defeito, reuso e cobertura, com aviso prévio | Mesmas sessões, cópias descartáveis e revisão cega | Preservar soma zero, aplicar classe do guia e separar compilação de testes. | 11/12. Uma descrição parcial na 7.2.0. Sem teste do produto. |
 | 17/12/2026 · #333 | Links de `decisoes/indice.md` e `decisoes/0001-aceites.md` | Localizar pelo mapa a decisão sobre telas e tabelas | `git check-ignore`, `git ls-files`, `git show` e leitura da #309 | Encontrar os destinos versionados e a evidência em `d1dd3c0`. Sem dados a reverter. | Caminhos e títulos conferidos no Git. |
