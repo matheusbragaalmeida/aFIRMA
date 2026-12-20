@@ -8,6 +8,8 @@ O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/gui
 
 Em `/instalacao`, a #384 acrescenta a etapa Automação entre WhatsApp e Senha dos serviços, conforme fluxo aprovado pelo mantenedor. O [guia](src/main/resources/templates/paginas/acesso/instalacao.html) reutiliza o seletor do catálogo, o botão e o estado de conexão do SMS. Apenas o modo Externo mostra o endereço. Em telas estreitas, a barra mostra números e mantém os nomes acessíveis. No Edge a 390 e 1280 px, o erro e a confirmação ficaram acima da barra após o ajuste de rolagem.
 
+Na retomada da #384, o botão do guia mostra **Retomar** após recuperar as opções gravadas. O estado resume o que falta e a lista prioriza pendências. No Edge a 390 e 1280 px, o cadastro parcial chegou diretamente à senha sem repetir etapas opcionais.
+
 ## Catálogo de componentes
 
 Consulte o [mapa de reuso e estados](ATOMIC_DESIGN.md#mapa-de-reuso-do-formulário-do-guia). Para os formulários do [wizard](src/main/resources/templates/paginas/assinaturas/preparar-assinaturas.html) e da [instalação](src/main/resources/templates/paginas/acesso/instalacao.html), carregue [assinatura.css](src/main/resources/static/css/assinatura.css) e depois [envelopes.css](src/main/resources/static/css/envelopes.css).

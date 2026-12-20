@@ -93,7 +93,7 @@ Inventariar falhas de preparação, armazenamento, envio, reenvio, abertura, ver
 
 ## Instalação inicial
 
-Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais.
+Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais. Depois de confirmar as opções de comunicação e automação, **Retomar** leva às pendências. Se faltar apenas a verificação do editor Maily, retomar sem pedir senha.
 
 | Serviço | Comportamento esperado |
 | --- | --- |

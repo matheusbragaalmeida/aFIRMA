@@ -49,6 +49,16 @@ class ContasServicosInstalacao {
         this.json = json;
     }
 
+    boolean configurado(String servico) {
+        return switch (servico) {
+            case "docuseal" -> !docuseal.isBlank() && !docusealPublico.isBlank();
+            case "chatwoot" -> !chatwoot.isBlank();
+            case "mathesar" -> !mathesar.isBlank();
+            case "maily" -> !maily.isBlank();
+            default -> false;
+        };
+    }
+
     Resultado criar(String servico, ServicoInstalacao.Cadastro cadastro, String senha) {
         try {
             return switch (servico) {
@@ -308,7 +318,7 @@ class ContasServicosInstalacao {
         if (maily.isBlank()) return semEndereco();
         var sessao = new Sessao(maily);
         var resposta = sessao.consultar(URI.create(maily).resolve("/playground"), null);
-        return resposta.statusCode() == 200 ? pronto("playground") : recusado();
+        return resposta.statusCode() == 200 ? pronto("playground") : bloqueado("O editor do Maily não abriu. Confira se o serviço está ativo.");
     }
 
     Resultado verificarSms(String usuario, String senha) {
@@ -352,11 +362,11 @@ class ContasServicosInstalacao {
     }
 
     private static Resultado jaConfigurado() {
-        return bloqueado("Já existe uma conta. Abra o serviço e confira se ela usa os dados e a senha deste guia.");
+        return bloqueado("Não foi possível confirmar o acesso. Abra o serviço e confira os dados da conta antes de tentar novamente.");
     }
 
-    private static Resultado semEndereco() {
-        return bloqueado("O endereço de provisionamento deste serviço não está configurado.");
+    static Resultado semEndereco() {
+        return bloqueado("Falta configurar o endereço do serviço no ambiente da aFIRMA. Não é necessário trocar a senha.");
     }
 
     private static boolean redirecionouPara(HttpResponse<String> resposta, String destino) {

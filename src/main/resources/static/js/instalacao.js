@@ -17,6 +17,10 @@
   const painelPasskey = document.getElementById('instalacao-passkey');
   const botaoPasskey = document.getElementById('instalacao-cadastrar-passkey');
   let servicosProntos = false;
+  let retomarContas = false;
+  let apenasMaily = false;
+  let resumoPendencias = '';
+  let n8nSalvo = null;
   let concluida = false;
   const passoCadastro = 0;
   const passoSms = 1;
@@ -364,6 +368,11 @@
     botaoPasskey.hidden = passo !== passoPasskey;
     voltar.disabled = passo === passoCadastro;
     avancar.textContent = concluida ? 'ABRIR TRATOR →' : passo < passoSenhas ? 'AVANÇAR →' : 'CONFIGURAR CONTAS →';
+    if (retomarContas || apenasMaily) {
+      if (passo === passoCadastro) avancar.textContent = 'RETOMAR →';
+      if (passo === passoSenhas) avancar.textContent = 'TENTAR NOVAMENTE →';
+      status.textContent = passo === passoCadastro || passo === passoSenhas ? resumoPendencias : '';
+    }
     passos.forEach((modulo, indice) => {
       modulo.classList.toggle('ativo', indice === passo);
       modulo.classList.toggle('inativo', indice !== passo);
@@ -430,8 +439,19 @@
       senhaSms.required = false;
     }
     const smsBloqueado = sms?.estado === 'BLOQUEADO' && enderecoSms;
+    n8nSalvo = n8n ? JSON.stringify(escolhaN8n()) : null;
+    confirmado = n8n?.estado === 'PRONTO';
+    const pendentes = dados.etapas.filter(e => e.servico !== 'firma'
+      && (e.estado === 'BLOQUEADO' || e.estado === 'PENDENTE'));
+    retomarContas = cadastroGravado && !servicosProntos && !!n8n
+      && !pendentes.some(e => ['sms', 'whatsapp', 'n8n'].includes(e.servico));
+    apenasMaily = cadastroGravado && pendentes.length === 1 && pendentes[0].servico === 'maily';
+    resumoPendencias = retomarContas
+      ? 'Cadastro salvo. Falta confirmar: ' + pendentes.map(e => nomes[e.servico]).join(', ')
+        + '. Os serviços prontos serão mantidos.' : '';
+    if (apenasMaily) resumoPendencias = 'Só falta abrir o editor do Maily. Clique em Retomar para verificar novamente, sem informar a senha.';
     const retomada = smsBloqueado ? passoSms : passoSenhas;
-    mostrarPasso(abertura ? passoCadastro : servicosProntos ? passoPasskey : retomada, !abertura);
+    mostrarPasso(abertura || apenasMaily ? passoCadastro : servicosProntos ? passoPasskey : retomada, !abertura);
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
         const campo = formulario.elements[nome];
@@ -441,10 +461,11 @@
       }
     }
     const etapas = dados.etapas.filter(etapa => etapa.servico !== 'firma'
-      && (etapa.estado !== 'PENDENTE' || etapa.servico === 'chatwoot'));
+      && (etapa.estado !== 'PENDENTE' || etapa.motivo || etapa.servico === 'chatwoot'));
+    etapas.sort((a, b) => Number(pendentes.includes(b)) - Number(pendentes.includes(a)));
     lista.replaceChildren(...etapas.map(etapa => {
       const item = document.createElement('li');
-      const estado = { PRONTO: 'Pronto', PENDENTE: 'Aguardando cadastro', BLOQUEADO: 'Bloqueado', DISPENSADO: 'Não configurado' };
+      const estado = { PRONTO: 'Pronto', PENDENTE: 'Pendente', BLOQUEADO: 'A confirmar', DISPENSADO: 'Não configurado' };
       const nome = document.createElement('strong');
       nome.textContent = nomes[etapa.servico];
       item.append(nome, ' · ' + estado[etapa.estado]);
@@ -465,13 +486,14 @@
       }
       return item;
     }));
-    status.textContent = !abertura && smsBloqueado ? sms.motivo : '';
+    status.textContent = !abertura && smsBloqueado ? sms.motivo
+      : apenasMaily && !abertura ? 'O Maily ainda não respondeu. Aguarde alguns segundos e clique em Retomar.' : resumoPendencias;
   }
 
   async function executar(caminho, dados, abertura = false) {
     const voltarDesativado = voltar.disabled;
     avancar.disabled = voltar.disabled = reiniciar.disabled = true;
-    status.textContent = 'Consultando a instalação...';
+    status.textContent = caminho ? 'Consultando a instalação...' : 'Confirmando os serviços pendentes…';
     try {
       const resposta = await fetch('/api/instalacao' + caminho, {
         method: 'POST',
@@ -573,6 +595,15 @@
       mostrarPasso(passoPasskey);
       return;
     }
+    if (etapaAtual === passoCadastro && apenasMaily) {
+      executar('', { pularAndroid, whatsappConectado });
+      return;
+    }
+    if (etapaAtual === passoCadastro && retomarContas) {
+      mostrarPasso(passoSenhas);
+      formulario.elements.senha.focus();
+      return;
+    }
     if (etapaAtual === passoAutomacao && modo.value !== 'DEPOIS' && !confirmado) {
       if (!await verificarN8n() || etapaAtual !== passoAutomacao) return;
     }
@@ -582,7 +613,7 @@
     }
     const dados = Object.fromEntries(new FormData(formulario));
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
-    dados.n8n = escolhaN8n();
+    if (JSON.stringify(escolhaN8n()) !== n8nSalvo) dados.n8n = escolhaN8n();
     dados.pularAndroid = pularAndroid;
     if (!pularAndroid && usuarioSms) {
       dados.usuarioSms = usuarioSms.value;
