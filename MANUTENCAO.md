@@ -132,3 +132,11 @@ Em 17/12/2026, Chrome e Playwright em localhost:8081, com o guia da #343, JAR da
 | `.agents/skills/iniciar-tarefas/scripts/telas-guard.py` · alcance | Em dez casos Python com diff simulado em memória, recusou seletores novos sem a classe em página, fragmento e HTML estático. Aceitou os três com classe. As quatro entradas em JavaScript e CSS passaram sem análise visual. |
 
 Os controles de acesso e as opções de assinatura continuam sujeitos aos [critérios do PRD](PRD.md#critérios-para-liberar-uma-opção).
+
+## Integração automática de PRs (#374)
+
+Após a CI de um PR interno para main, [Integrar PR após a CI](.github/workflows/merge-ci.yml) confere o autor com escrita, a revisão e os jobs, inclusive Verificações do aFIRMA. Só Publicar imagem pode ser pulado. Marque como rascunho para adiar a integração. Ao sair de rascunho, reexecute a CI ou informe o ID da execução aprovada em Actions > Integrar PR após a CI > Run workflow na main. Use esse caminho também para execuções anteriores à instalação.
+
+Vincule cada issue em Development ou use Closes seguido do número da issue com # na descrição. Confira os vínculos antes da CI. O fechamento automático do GitHub deve estar habilitado para o repositório. Uma referência simples não basta. O squash usa o SHA conferido e respeita as regras da branch. Como o token do Actions não inicia a CI por push, o fluxo dispara CI e publicação para main. Se esse disparo falhar depois do merge, execute CI e publicação na main. Para interromper novos merges, desative Integrar PR após a CI em Actions.
+
+Em 20/12/2026, actionlint 1.7.9 (sem ShellCheck nem Pyflakes) e leitura YAML passaram nos dois workflows no WSL. Python com API simulada cobriu sucesso, falha, pendência, fork, revisão alterada, rascunho, PR fechado, base diferente, autor sem escrita, guarda ausente, job ignorado e recusa do merge. Apenas o sucesso disparou publicação. Permissões reais, fechamento e publicação aguardam execução no GitHub.

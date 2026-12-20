@@ -1,6 +1,7 @@
 name: CI e publicação
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
@@ -156,7 +157,7 @@ jobs:
 
   publicar:
     name: Publicar imagem
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: verificacoes
     runs-on: ubuntu-latest
     timeout-minutes: 30
