@@ -195,6 +195,28 @@
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<execution>
+						<id>inventario-engenharia</id>
+						<phase>process-resources</phase>
+						<goals><goal>run</goal></goals>
+						<configuration>
+							<target>
+								<copy file="MANUTENCAO.md" tofile="${project.build.outputDirectory}/engenharia.txt"
+									overwrite="true" encoding="UTF-8">
+									<filterchain>
+										<linecontainsregexp><regexp pattern="^\| ENG-[0-9]+ \|"/></linecontainsregexp>
+									</filterchain>
+								</copy>
+							</target>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-jar-plugin</artifactId>
 				<configuration>
 					<!-- Um build incremental pode conservar migrações retiradas dos fontes. -->
