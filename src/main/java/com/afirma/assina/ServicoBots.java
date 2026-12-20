@@ -38,11 +38,14 @@ public class ServicoBots {
 	private final ObjectMapper json;
 	private final ChatTransporte transporte;
 	private final MotorFluxoBot motor;
+	private final boolean n8nLocal;
 	private final HttpClient clienteExterno = HttpClient.newBuilder()
 		.connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
 
 	public ServicoBots(NamedParameterJdbcTemplate banco, EmpresaAtual empresas,
-			ObjectMapper json, ChatTransporte transporte, MotorFluxoBot motor) {
+			ObjectMapper json, ChatTransporte transporte, MotorFluxoBot motor,
+			@org.springframework.beans.factory.annotation.Value("${app.n8n.local:false}") boolean n8nLocal) {
+		this.n8nLocal = n8nLocal;
 		this.banco = banco;
 		this.empresas = empresas;
 		this.json = json;
@@ -187,6 +190,9 @@ public class ServicoBots {
 	private void validarDestino(String endereco) {
 		try {
 			if (endereco == null || endereco.length() > 2000) throw new IllegalArgumentException();
+			// Apenas webhooks de produção no serviço fixo da rede de automação.
+			if (n8nLocal && endereco.matches("http://n8n:5678/webhook/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*"))
+				return;
 			URI uri = URI.create(endereco);
 			if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
 					|| uri.getUserInfo() != null) throw new IllegalArgumentException();
@@ -195,7 +201,7 @@ public class ServicoBots {
 						|| resolvido.isLinkLocalAddress() || resolvido.isSiteLocalAddress()
 						|| resolvido.isMulticastAddress()) throw new IllegalArgumentException();
 		} catch (Exception erro) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Endereço HTTPS público obrigatório");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use HTTPS público ou um webhook local habilitado");
 		}
 	}
 
