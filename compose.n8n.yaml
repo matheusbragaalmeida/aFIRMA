@@ -3,7 +3,7 @@ services:
   java:
     environment:
       APP_N8N_LOCAL: "true"
-    networks: [default, automacao]
+    networks: [default, n8n_interna]
 
   n8n:
     image: docker.n8n.io/n8nio/n8n:3.6.8
@@ -15,7 +15,7 @@ services:
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
     volumes:
       - n8n_data:/home/node/.n8n
-    networks: [automacao]
+    networks: [n8n_interna, n8n_saida]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -24,7 +24,9 @@ services:
       start_period: 30s
 
 networks:
-  automacao:
+  n8n_interna:
+    internal: true
+  n8n_saida:
 
 volumes:
   n8n_data:

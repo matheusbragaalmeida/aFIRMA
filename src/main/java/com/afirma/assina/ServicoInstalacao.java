@@ -57,7 +57,13 @@ class ServicoInstalacao {
                     linha.getString("identificador"), linha.getString("motivo")), servico,
                     dados == null ? null : dados.administrador());
             if (gravadas.isEmpty() && servico.equals("n8n")) continue;
-            etapas.add(gravadas.isEmpty() ? new Etapa(servico, "PENDENTE", null, null) : gravadas.getFirst());
+            var etapa = gravadas.isEmpty() ? new Etapa(servico, "PENDENTE", null, null) : gravadas.getFirst();
+            if ("BLOQUEADO".equals(etapa.estado()) && contas.configurado(servico)
+                    && ("O endereço de provisionamento deste serviço não está configurado.".equals(etapa.motivo())
+                        || ContasServicosInstalacao.semEndereco().motivo().equals(etapa.motivo()))) {
+                etapa = new Etapa(servico, "PENDENTE", null, "Endereço configurado. Tente novamente para confirmar o acesso.");
+            }
+            etapas.add(etapa);
         }
         return new Situacao(dados == null ? null : dados.cadastro(), etapas,
                 etapas.stream().allMatch(Etapa::resolvida),
@@ -83,7 +89,13 @@ class ServicoInstalacao {
         return transacao.execute(estado -> {
             bloquear();
             var atual = situacao();
-            if (atual.concluida()) return atual;
+            if (atual.concluida() || atual.servicosProntos()) return atual;
+            if (atual.cadastro() != null && pedido.senha() == null && automacao == null
+                    && atual.etapas().stream().allMatch(e -> e.resolvida()
+                        || "firma".equals(e.servico()) || "maily".equals(e.servico()))) {
+                gravar(carregar().administrador(), "maily", contas.criar("maily", atual.cadastro(), null));
+                return situacao();
+            }
 
             validarSenha(pedido.senha());
             var smsAtual = atual.etapas().stream().filter(etapa -> "sms".equals(etapa.servico()))
