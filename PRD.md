@@ -2,6 +2,8 @@
 
 ## Visão do produto
 
+Cada instalação da FIRMA atende uma única pessoa ou empresa. Pessoas da mesma equipe podem trabalhar com permissões diferentes. Clientes, fornecedores e signatários participam dos processos dessa instalação. Hospedar negócios independentes na mesma instância como um SaaS multiempresa está fora do escopo.
+
 Quem conhece o negócio deve poder desenhar como o trabalho acontece, decidir quando cada etapa avança e acompanhar o resultado em uma única interface. A FIRMA reúne ferramentas de gestão e relacionamento com clientes para executar as ações escolhidas.
 
 A [filosofia](FILOSOFIA.md) explica os quatro pilares. Este documento define as entregas e seus critérios de aceite. As [especificações técnicas](TECHSPECS.md) detalham como os sistemas se integram.
@@ -91,7 +93,7 @@ Inventariar falhas de preparação, armazenamento, envio, reenvio, abertura, ver
 
 ## Instalação inicial
 
-Cada instalação atende uma empresa. Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais.
+Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais.
 
 | Serviço | Comportamento esperado |
 | --- | --- |
