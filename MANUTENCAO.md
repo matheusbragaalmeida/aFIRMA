@@ -4,7 +4,7 @@
 
 | Área | Situação | Referência |
 | --- | --- | --- |
-| Testes automatizados | Nenhum ativo. Suítes Java, navegador, scripts e skill removidas em 17/12/2026 a pedido do mantenedor. | [Critérios de liberação pendentes](PRD.md#critérios-para-liberar-uma-opção) |
+| Testes automatizados | [Primeiro administrador](#primeiro-administrador) disponível localmente. Suítes anteriores de Java, navegador, scripts e skill removidas em 17/12/2026 a pedido do mantenedor. | [Critérios de liberação pendentes](PRD.md#critérios-para-liberar-uma-opção) |
 | Migrações da aplicação | Nenhuma ativa. Sem Flyway ou conversão automática de bases antigas. | [Compatibilidade](DATABASE.md#inicialização-sem-migrações) |
 | Instalação inicial | [GLOBAL](src/main/resources/db/estrutura-global.sql), [AssineAi](src/main/resources/db/estrutura-assineai.sql) e [Rdn](src/main/resources/db/estrutura-rdn.sql) definem a estrutura de instalações novas. | [Configuração](src/main/resources/application.yaml) |
 | Verificações de engenharia | Compilação, sintaxe, build, configuração, segurança e conferência de registros de telas e tabelas. Não comprovam fluxos do produto. | [CI](.github/workflows/ci-cd.yml) |
@@ -146,3 +146,27 @@ Vincule cada issue em Development ou use Closes seguido do número da issue com 
 Em 20/12/2026, actionlint 1.7.9 (sem ShellCheck nem Pyflakes) e leitura YAML passaram nos dois workflows no WSL. Python com API simulada cobriu sucesso, falha, pendência, fork, revisão alterada, rascunho, PR fechado, base diferente, autor sem escrita, guarda ausente, job ignorado e recusa do merge. Apenas o sucesso disparou publicação. Permissões reais, fechamento e publicação aguardam execução no GitHub.
 
 Nas execuções 50616124436 e 50616174950 o squash funcionou, mas #337 e #346 continuaram abertas. Após conferir os vínculos e os commits em main, o agente fechou as duas pelo CLI. A correção com issues: write passou em actionlint e 14 cenários simulados no WSL, incluindo repetição após merge, recusa de fechamento, vínculo externo e issue já encerrada. A consulta GraphQL foi conferida na #372. A escrita pelo token do Actions ainda depende de validação após instalação.
+
+## Primeiro administrador
+
+20/12/2026 · [#293](https://github.com/matheusbragaalmeida/aFIRMA/issues/293) · [Verificação local](scripts/VerificarPrimeiroAdministrador.java). No WSL, com Java 25, Maven e Docker, execute na raiz em Bash. O comando cria um PostgreSQL 18 temporário com a estrutura GLOBAL aprovada. Ele remove o contêiner ao sair do subshell. Os serviços externos são simulados. Nenhum envio ou gravação ocorre no QA.
+
+```bash
+(
+./mvnw -B -ntp compile || exit 1
+set -eo pipefail
+export ENSAIO_SENHA="$(openssl rand -hex 24)"
+id=$(docker run -d --rm -e POSTGRES_PASSWORD="$ENSAIO_SENHA" -e POSTGRES_DB=ensaio_293 -p 127.0.0.1::5432 postgres:18)
+trap 'docker stop "$id" >/dev/null' EXIT
+export ENSAIO_PORTA=$(docker port "$id" 5432 | cut -d: -f2)
+for i in {1..30}; do docker exec "$id" pg_isready -h 127.0.0.1 -U postgres -d ensaio_293 >/dev/null && break; sleep 1; done
+sed '/^@@$/d' src/main/resources/db/estrutura-global.sql | docker exec -i "$id" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d ensaio_293
+cp293="target/classes:$(find ~/.m2/repository -name '*.jar' | paste -sd:)"
+javac -proc:none -cp "$cp293" -d target/ensaio-293 scripts/VerificarPrimeiroAdministrador.java
+java -cp "target/ensaio-293:$cp293" com.afirma.assina.VerificarPrimeiroAdministrador
+)
+```
+
+A execução preservou o ID e os dados após uma falha simulada, repetiu só o serviço pendente e gerou as opções WebAuthn. Em ensaio separado com Edge, autenticador virtual e requisições simuladas, o cadastro, a sessão, o controlador GLOBAL, a saída e o novo login passaram. A base terminou com uma conta, uma credencial e nenhuma sessão. No HTML renderizado com Thymeleaf, Enter em Sair enviou o POST e voltou à entrada. A sessão expirada também redirecionou a 390 e 1280 px. Se ocorrer duplicação, interrompa a instalação e preserve a base. Confira a [retomada](PASSKEYS.md#retomada-e-recuperação). Faltam integração com serviços reais e homologação manual com Bitwarden.
+
+Na instalação isolada da #293 em localhost:8082, o JAR conferiu com a compilação de cc3bc97. O Edge abriu Entrar, chegou ao guia e avançou até Configurar contas sem envio. A GLOBAL permaneceu vazia. Sem sessão, o Trator redirecionou à entrada e a API de sessão devolveu 401. A porta 8081 preservou os dados e a aba Engenharia com o ajuste de saída aplicado ao template. Use perfis de navegador separados, pois os cookies de localhost são compartilhados entre portas.
