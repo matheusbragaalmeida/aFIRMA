@@ -39,8 +39,8 @@ Refs #<n>
 ## Testes executados
 <comandos e resultados reais, incluindo faltas>
 
-## Riscos
-<regressões e dependências>
+## Riscos e recuperação
+<Para baixo risco, explique o impacto e como desfazer. Para mudança crítica, vincule o plano de REVERSAO.md e informe responsável, SHA ou digest anterior, dependências, sinal e limite de parada, compatibilidade dos dados, autorizações, ensaio, verificação e limites.>
 ```
 
 Título curto, em português, no padrão Conventional Commits: `tipo(escopo): ação`, por exemplo `fix(assinatura): preservar convites válidos`. Uma responsabilidade por PR. Acima de 400 linhas revisáveis, informe o número e o motivo antes da abertura. Não use palavra de fechamento automático da issue enquanto o portão manual estiver pendente. `receita-guard.py` exige links Markdown e `Esperado:` por passo; revise manualmente se os links funcionam, se a navegação e os dados bastam para alguém testar sem adivinhação, e se o resultado cobre o claim. Repita a receita completa na resposta final, mesmo quando já estiver neste PR. Após CI, confira as etapas efetivamente executadas. Informe quando houver somente compilação, sem testes. Máximo de três tentativas de correção de CI; depois reporte o PR e o bloqueio.
