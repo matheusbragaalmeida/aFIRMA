@@ -11,17 +11,19 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class ServicoInstalacao {
-    private static final List<String> SERVICOS = List.of("docuseal", "chatwoot", "mathesar", "maily", "sms", "whatsapp");
+    private static final List<String> SERVICOS = List.of("docuseal", "chatwoot", "mathesar", "maily", "sms", "whatsapp", "n8n");
     private final JdbcTemplate banco;
     private final AcessoGlobal acesso;
     private final WhatsappInstalacao whatsapp;
+    private final N8nInstalacao n8n;
     private final TransactionTemplate transacao;
     private final ContasServicosInstalacao contas;
     private final CofreCertificadoEmpresa cofre;
     private final ReinicioChatwootInstalacao reinicioChatwoot;
 
     ServicoInstalacao(JdbcTemplate banco, TransactionTemplate transacao,
-            ContasServicosInstalacao contas, CofreCertificadoEmpresa cofre, ReinicioChatwootInstalacao reinicioChatwoot, AcessoGlobal acesso, WhatsappInstalacao whatsapp) {
+            ContasServicosInstalacao contas, CofreCertificadoEmpresa cofre, ReinicioChatwootInstalacao reinicioChatwoot, AcessoGlobal acesso, WhatsappInstalacao whatsapp, N8nInstalacao n8n) {
+        this.n8n = n8n;
         this.banco = banco;
         this.acesso = acesso;
         this.whatsapp = whatsapp;
@@ -54,6 +56,7 @@ class ServicoInstalacao {
                 """, (linha, indice) -> new Etapa(servico, linha.getString("estado"),
                     linha.getString("identificador"), linha.getString("motivo")), servico,
                     dados == null ? null : dados.administrador());
+            if (gravadas.isEmpty() && servico.equals("n8n")) continue;
             etapas.add(gravadas.isEmpty() ? new Etapa(servico, "PENDENTE", null, null) : gravadas.getFirst());
         }
         return new Situacao(dados == null ? null : dados.cadastro(), etapas,
@@ -69,7 +72,14 @@ class ServicoInstalacao {
         return contas.verificarSms(usuario, senha);
     }
 
+    void testarN8n(N8nInstalacao.Escolha escolha) {
+        if (escolha == null || "DEPOIS".equals(escolha.modo()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecione uma conexão.");
+        n8n.verificar(escolha);
+    }
+
     Situacao executar(Pedido pedido) {
+        var automacao = pedido.n8n() == null ? null : n8n.verificar(pedido.n8n());
         return transacao.execute(estado -> {
             bloquear();
             var atual = situacao();
@@ -82,6 +92,7 @@ class ServicoInstalacao {
                     && (!"PRONTO".equals(smsAtual.estado()) || (pedido.senhaSms() != null && !pedido.senhaSms().isEmpty()));
             String usuarioSms = pedido.usuarioSms() == null ? "" : pedido.usuarioSms().strip();
             var dados = inicializar(pedido, atual);
+            if (automacao != null) gravar(dados.administrador(), "n8n", automacao);
             if (pedido.pularAndroid() && !smsAtual.resolvida()) {
                 gravar(dados.administrador(), "sms", new ContasServicosInstalacao.Resultado("DISPENSADO", null, null));
             } else if (configurarSms) {
@@ -97,7 +108,7 @@ class ServicoInstalacao {
                 gravar(dados.administrador(), "whatsapp", whatsapp.confirmar(pedido.whatsappConectado()));
             }
             for (String servico : SERVICOS) {
-                if (servico.equals("sms") || servico.equals("whatsapp")) continue;
+                if (servico.equals("n8n") || servico.equals("sms") || servico.equals("whatsapp")) continue;
                 if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
                     var resultado = servico.equals("chatwoot") && whatsappPronto()
                             ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senha(), whatsapp)
@@ -263,13 +274,14 @@ class ServicoInstalacao {
     }
 
     record Pedido(String nome, String sobrenome, String email, String usuarioLogin,
-                  String senha, boolean pularAndroid, boolean whatsappConectado, String usuarioSms, String senhaSms) {}
+                  String senha, boolean pularAndroid, boolean whatsappConectado, String usuarioSms, String senhaSms,
+                  N8nInstalacao.Escolha n8n) {}
     record PedidoChatwoot(String email, String senha, Long organizacao) {}
     record VinculoChatwoot(List<ContasServicosInstalacao.OrganizacaoChatwoot> organizacoes, Situacao situacao) {}
     record Cadastro(String nome, String sobrenome, String email, String usuarioLogin) {}
     record Etapa(String servico, String estado, String identificador, String motivo) {
         boolean resolvida() {
-            return "PRONTO".equals(estado) || (("sms".equals(servico) || "whatsapp".equals(servico)) && "DISPENSADO".equals(estado));
+            return "PRONTO".equals(estado) || (("n8n".equals(servico) || "sms".equals(servico) || "whatsapp".equals(servico)) && "DISPENSADO".equals(estado));
         }
     }
     record Situacao(Cadastro cadastro, List<Etapa> etapas, boolean concluida, boolean servicosProntos) {}
