@@ -1,0 +1,94 @@
+name: Integrar PR após a CI
+
+on:
+  workflow_run:
+    workflows: ["CI e publicação"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      execucao:
+        description: ID da execução de CI do PR
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  integrar:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: read
+    steps:
+      # Nunca baixar ou executar código do PR neste job privilegiado.
+      - name: Conferir a revisão, integrar e disparar a publicação
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUCAO: ${{ inputs.execucao || github.event.workflow_run.id }}
+        run: |
+          import json
+          import os
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          numero = int(os.environ["EXECUCAO"])
+
+          def api(caminho, metodo="GET", **dados):
+              comando = ["gh", "api", f"repos/{repo}/{caminho}", "-X", metodo]
+              if dados:
+                  comando.extend(["--input", "-"])
+              saida = subprocess.check_output(comando, input=json.dumps(dados), text=True)
+              return json.loads(saida) if saida.strip() else None
+
+          def exigir(condicao, motivo):
+              if not condicao:
+                  raise SystemExit(motivo)
+
+          rota = f"actions/runs/{numero}"
+          ci = api(rota)
+          exigir(ci["path"] == ".github/workflows/ci-cd.yml" and
+                 ci["event"] == "pull_request" and ci["status"] == "completed" and
+                 ci["conclusion"] == "success", "CI inválida ou incompleta")
+          if ci["head_repository"]["full_name"] != repo or len(ci["pull_requests"]) != 1:
+              print("Sem um único PR interno associado")
+              raise SystemExit(0)
+
+          sha = ci["head_sha"]
+          pr = int(ci["pull_requests"][0]["number"])
+          dados = api(f"pulls/{pr}")
+          if dados["state"] != "open" or dados["draft"] or dados["head"]["sha"] != sha:
+              print("PR fechado, em rascunho ou atualizado")
+              raise SystemExit(0)
+          exigir(dados["head"]["repo"]["full_name"] == repo and
+                 dados["base"]["ref"] == "main" and dados["head"]["ref"] == ci["head_branch"],
+                 "Origem ou destino divergente")
+          autor = dados["user"]["login"]
+          permissao = api(f"collaborators/{autor}/permission")["permission"]
+          if permissao not in ("admin", "write", "maintain"):
+              print("Autor sem permissão de escrita. Revisão manual necessária.")
+              raise SystemExit(0)
+
+          jobs = api(f"{rota}/jobs?per_page=100")
+          exigir(len(jobs["jobs"]) == jobs["total_count"] and
+                 any(j["name"] == "Verificações do aFIRMA" and j["conclusion"] == "success"
+                     for j in jobs["jobs"]) and
+                 all(j["conclusion"] == "success" or
+                     (j["name"] == "Publicar imagem" and j["conclusion"] == "skipped")
+                     for j in jobs["jobs"]), "Verificações pendentes ou sem sucesso")
+
+          # O GitHub fecha as issues vinculadas ao integrar na branch padrão.
+          resultado = api(f"pulls/{pr}/merge", "PUT", sha=sha, merge_method="squash",
+                          commit_title=f"{dados['title']} (#{pr})")
+          exigir(resultado["merged"], "Merge recusado pelo GitHub")
+          print(f"PR #{pr} integrado em {resultado['sha']}")
+          # O push feito com GITHUB_TOKEN não dispara a CI de main.
+          api("actions/workflows/ci-cd.yml/dispatches", "POST", ref="main")
