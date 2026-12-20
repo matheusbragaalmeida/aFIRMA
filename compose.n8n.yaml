@@ -1,0 +1,30 @@
+# Complemento opcional de compose.dev.yaml. Ver TECHSPECS.md.
+services:
+  java:
+    environment:
+      APP_N8N_LOCAL: "true"
+    networks: [default, automacao]
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.6.8
+    ports:
+      - "127.0.0.1:${AFIRMA_N8N_PORTA:-5678}:5678"
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [automacao]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+networks:
+  automacao:
+
+volumes:
+  n8n_data:
