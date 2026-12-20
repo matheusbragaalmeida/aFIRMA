@@ -5,7 +5,7 @@ O acesso administrativo pelo navegador exige passkey. Configure `APP_PASSKEY_ORI
 | Fluxo | Autenticação | Verificação |
 | --- | --- | --- |
 | Entrada, Trator e telas administrativas | Passkey e cookie `afirma_passkey`. Sessão absoluta de 24 horas. | Abrir rotas sem sessão redireciona a Entrar. Depois do login as telas abrem sem chave, JWT ou senha. Sair invalida o acesso. |
-| APIs administrativas chamadas pela tela | Cookie de sessão. Escritas exigem a origem configurada. | Listar dados da própria empresa. Confirmar que outro cliente e origens diferentes não recebem acesso. |
+| APIs administrativas chamadas pela tela | Cookie de sessão. Escritas exigem a origem configurada. | Confirmar que a sessão só permite as ações autorizadas e que escritas de outra origem são recusadas. |
 | Integrações | JWT e chave de API conforme o contrato da rota. | Executar uma chamada com credenciais válidas. A resposta não cria sessão de navegador. |
 | Convites e verificação pública | Código de acesso do destinatário e regras da rota pública. | Em uma janela sem sessão administrativa, abrir convite, assinar e baixar PDF final. |
 
@@ -19,7 +19,7 @@ Use o [ambiente local de desenvolvimento](CONTRIBUTING.md) no próprio computado
 4. Escolha **Cadastrar passkey**. Salve a credencial no Bitwarden. O [Trator GLOBAL](http://localhost:8081/afirma/trator) deve abrir com o cadastro informado. A senha dos serviços não substitui a passkey.
 5. Na barra do Trator GLOBAL, escolha **Sair**. Em tela estreita, deslize a barra até o final. Reabra o Trator e confira se volta à entrada. Entre com a mesma passkey e confirme que há apenas um cadastro com os mesmos dados.
 
-Nesta versão, cada instalação atende uma empresa. A primeira conta fica em `GLOBAL` e a sessão autoriza o acesso ao cadastro do próprio administrador. O guia não cria os registros das antigas tabelas de empresa e permissões. Não execute migrações históricas para provisionar a conta.
+Cada instalação atende uma única pessoa ou empresa. A primeira conta fica em `GLOBAL` e a sessão autoriza o acesso ao cadastro do próprio administrador. O guia não cria os registros das antigas tabelas de empresa e permissões. Não execute migrações históricas para provisionar a conta.
 
 ## Retomada e recuperação
 
