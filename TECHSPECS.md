@@ -54,6 +54,28 @@ docker compose -f compose.local.yaml up -d --build
 
 O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.gateway.yaml). O QA do produto usa o ambiente existente em `http://localhost:8081`, com seus registros e volumes. Use `compose.dev.yaml` em outro ambiente apenas quando o isolamento for indispensável. O perfil Spring dos dois ambientes é `local-test`. Nginx faz o proxy local. Para o login por passkey, abra a origem configurada em `APP_PASSKEY_ORIGEM`, por padrão `http://localhost:8081`. Use `localhost` também ao acessar links que dependem dessa origem. A porta padrão do Mailpit é 8025, com SMTP interno na 1025.
 
+### n8n local opcional
+
+Para uso interno ou pessoal, confira a [licença do n8n](https://github.com/n8n-io/n8n/blob/master/LICENSE.md). O complemento baixa a imagem oficial diretamente do fornecedor. O projeto não inclui o binário. A configuração padrão continua sem n8n.
+
+Em uma instalação local nova, na raiz, combine os serviços nesta ordem. Em ambiente existente, confirme o projeto e as opções em uso antes de recriar o Java.
+
+```bash
+docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml config --quiet
+docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml up -d --build
+```
+
+Abra [o editor local](http://localhost:5678) e crie a conta do proprietário. A porta externa pode ser ajustada em `AFIRMA_N8N_PORTA`. Confira [a prontidão](http://localhost:5678/healthz/readiness) na mesma porta. O volume `n8n_data` guarda fluxos e a chave das credenciais. Proteja a cópia integral desse volume. Não execute `down -v` para desligar o serviço.
+
+O complemento liga o Java à rede `automacao` e ativa `APP_N8N_LOCAL`. Para um fluxo publicado, use internamente `http://n8n:5678/webhook/atendimento`, substituindo o último segmento pelo caminho configurado. Cada segmento aceita letras ASCII, números, hífen e sublinhado. O endereço do navegador, rotas de teste e parâmetros de consulta não são aceitos nesse modo. Destinos externos continuam exigindo HTTPS público. O serviço não é pré-requisito para iniciar o Java.
+
+Para desativar, pause os bots dependentes, pare o n8n e reaplique a configuração original sem o complemento. Preserve o mesmo nome de projeto para recuperar os fluxos ao reativar.
+
+```bash
+docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml stop n8n
+docker compose -f compose.local.yaml up -d
+```
+
 ## Serviços locais
 
 | Serviço | Versão ou fonte usada no ambiente completo | Acesso local padrão |
