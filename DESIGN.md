@@ -92,7 +92,7 @@ Os comandos se reorganizam conforme a largura disponível. A tabela pode rolar n
 
 - **Ações por linha.** Use `FirmaTabela.botaoAcao` para os botões e `FirmaTrator.preencherAcoes` para a célula. Use a largura padrão do Trator (176 px) com dois ou quatro botões. Para detalhes abaixo da linha, use `FirmaTrator.criarExpansao` e forneça o conteúdo do módulo. O Guia de Estilo usa esses mesmos componentes.
 
-- **Acesso.** O Trator carrega os registros com a sessão por passkey. A ação **Sair** encerra a sessão.
+- **Acesso.** O Trator carrega os registros com a sessão por passkey. A ação **Sair** encerra a sessão. Na GLOBAL, `acesso-compartilhado.js` insere o botão `.acao` no grupo de comandos do Trator e volta à entrada. Na #293, foco e Enter foram conferidos a 390 e 1280 px com sessão simulada.
 - **Espera.** O Trator identifica o carregamento com mensagens como “Carregando registros...” na área da tabela e “Carregando documentos e histórico...” no painel de detalhes.
 - **Montagem do Trator.** Nos Tratores GLOBAL e de Assinatura Digital, mantenha as abas acessíveis. Aguarde as fontes da grade e, quando a espera for perceptível, exiba o trator animado do wizard junto de linhas de carregamento na área da tabela. O Guia de Estilo demonstra o estado.
 - **Recados.** Use [`mensagens-firma.js`](src/main/resources/static/js/mensagens-firma.js) e [`mensagens-firma.css`](src/main/resources/static/css/mensagens-firma.css). O recado aparece acima e à direita do centro, com sombra laranja e botão de fechar acessível. Informe o que aconteceu em texto. Mantenha documentos, resultados estruturados e resumos em suas áreas.
