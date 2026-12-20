@@ -17,7 +17,7 @@ Veja o [roteiro de instalação](CONTRIBUTING.md). As versões de referência or
 
 ## Como as ferramentas trabalham juntas
 
-Cada instalação atende uma empresa. A FIRMA oferece uma interface comum para os processos e funciona como gateway dos projetos de ERP e CRM. Cada projeto integrado deve rodar em Docker, ter um link de acesso direto na FIRMA e se comunicar por API ou webhook. Antes de construir um componente, avalie a maturidade, a licença, a manutenção e a integração de projetos open source existentes.
+A unidade de implantação é uma instalação por pessoa ou empresa. Negócios independentes usam instalações separadas. A autorização dentro da instalação considera a identidade, as permissões e o recurso solicitado. Referências legadas a empresa não estabelecem um requisito de multitenancy. A FIRMA oferece uma interface comum para os processos e funciona como gateway dos projetos de ERP e CRM. Cada projeto integrado deve rodar em Docker, ter um link de acesso direto na FIRMA e se comunicar por API ou webhook. Antes de construir um componente, avalie a maturidade, a licença, a manutenção e a integração de projetos open source existentes.
 
 O [Trator](TRATOR.md) reúne consultas e ações sobre registros relacionados. A montagem usa `FirmaTrator` e `FirmaTabela`. Os módulos fornecem dados, comandos e permissões. A interface segue [DESIGN.md](DESIGN.md) e [Atomic Design](ATOMIC_DESIGN.md).
 
