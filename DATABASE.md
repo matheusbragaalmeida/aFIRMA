@@ -46,6 +46,26 @@ O inicializador não renomeia tabelas ou colunas, não copia `GlobalCredencialSm
 
 **Se o início for bloqueado**, interrompa a atualização e preserve a base e os volumes. Registre a mensagem sem dados privados, o SHA ou digest da versão de origem e a divergência no painel. Confira em cópia isolada se a última versão compatível consegue ler os registros antes de recuperá-la. Se a origem for desconhecida, mantenha a base preservada até definir o plano. Não use o reinício da instalação para corrigir o esquema.
 
+### Decisão sobre as bases antigas
+
+Em 20/12/2026, na [#326](https://github.com/matheusbragaalmeida/aFIRMA/issues/326), o mantenedor escolheu preservar os 73 scripts no histórico do Git e avaliar cada conversão necessária em uma tarefa própria. A instalação continua com os três inicializadores atuais. Esta decisão não autoriza conversões de dados.
+
+O [inventário completo](https://github.com/matheusbragaalmeida/aFIRMA/tree/872c58cd6451ad9ea59e475036392695ea4168bf/src/main/resources/db/migration) vai de V1 a V73, sem lacunas. Para localizar um arquivo por versão, execute o comando abaixo.
+
+```bash
+git ls-tree -r --name-only 872c58cd6451ad9ea59e475036392695ea4168bf -- src/main/resources/db/migration | sort -V
+```
+
+O [PR #347](https://github.com/matheusbragaalmeida/aFIRMA/pull/347) retirou os ajustes automáticos. O [PR #355](https://github.com/matheusbragaalmeida/aFIRMA/pull/355) acrescentou a guarda de compatibilidade e a exclusão dos scripts no JAR.
+
+| Ajuste anterior | Conduta para uma instalação existente |
+| --- | --- |
+| Adicionar usuário SMS, certificado digital e senha do certificado na GLOBAL | Se faltar uma coluna, preservar a base. Identificar a versão que a criou antes de propor alteração. |
+| Renomear GlobalCredencialSms para GlobalSenhaSms e deduzir GlobalUsuarioSms do identificador do serviço ou do login | Conferir a origem da credencial e a conta correta sem expor valores. A presença das colunas atuais não comprova que a credencial funciona. |
+| Renomear AssineAI e as colunas com esse prefixo para AssineAi | Conferir nomes, vínculos e possível coexistência das duas tabelas em cópia isolada. Preservar ambas até decidir o mapeamento. |
+
+Para cada conversão, registrar na tarefa a versão de origem, a divergência, os dados a preservar e como verificar a recuperação. Obter a decisão do mantenedor antes de alterar scripts.
+
 ## Autorização para novas tabelas
 
 Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um quadro com **Grupo** e **Colunas propostas**. Indique chave primária, vínculos, tipos e restrições relevantes. Aguarde o aceite explícito do mantenedor para a proposta. Vale para tabelas de negócio, técnicas e geradas por ferramentas. Registre aqui o aceite e o SHA-256 do comando DDL, sem o ponto e vírgula final. O histórico de aceites inclui renomeações. Uma mudança na definição exige novo aceite antes da criação.
