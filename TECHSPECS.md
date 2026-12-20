@@ -2,6 +2,12 @@
 
 Comece pela [instalação local](README.md#instalação-local). Consulte o [PRD](PRD.md) para os requisitos e a [filosofia](FILOSOFIA.md) para as decisões de produto. Ao alterar uma tecnologia ou versão, atualize esta referência junto da configuração que a define.
 
+## Aba Engenharia do Trator
+
+Desativada por padrão. Na instalação local, defina `APP_ENGENHARIA_ATIVA=true` antes de subir o Compose com a nova imagem. Somente o administrador da instalação com sessão válida no perfil local-test pode consultar `/afirma/engenharia`. Nas três abas atuais o mesmo controle decide se o link aparece. Para retirar o acesso, desative a variável e recrie o serviço Java na janela de manutenção.
+
+A fase process-resources extrai apenas as linhas ENG do [inventário](MANUTENCAO.md#aba-engenharia) para um recurso interno. Recompile a cada alteração. Fonte vazia ou formato inválido indicam indisponibilidade. A grade não lê logs nem executa operações.
+
 ## Ambiente do contribuidor
 
 Veja o [roteiro de instalação](CONTRIBUTING.md). As versões de referência orientam uma instalação nova. Só o requisito do Compose abaixo estabelece um piso numérico comprovado pelo README. Confira o terminal em que o agente executa os scripts.
