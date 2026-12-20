@@ -70,3 +70,17 @@ Ao extrair uma consulta ou retirar a classe, apague o par que perdeu o uso no me
 **Limites.** O verificador identifica classes de `com.afirma` pela referência direta a `Controller`, `RestController` ou `Service` do Spring. Uma referência à própria classe da anotação pode gerar falso positivo. Revise manualmente anotações compostas, reflexão, dependências indiretas, outros clientes e novos usos de um par já permitido. Confira os [ensaios](MANUTENCAO.md#fronteiras-do-backend).
 
 Atualize o mapa ao trocar rota, responsável, limite de acesso, integração, persistência ou evidência esperada. Use [DATABASE.md](DATABASE.md) para definições de esquema e [MANUTENCAO.md](MANUTENCAO.md) para resultados observados.
+
+### Engenharia local do Trator (#369)
+
+O GET `/afirma/engenharia` mantém o catálogo compilado de MANUTENCAO.md e consulta separadamente os arquivos locais. A descoberta segue as convenções de nomes em InventarioEngenharia, sem seguir links. Arquivos fora dessas convenções precisam de uma regra de identificação. O POST `/afirma/engenharia/exclusao` exige origem da passkey, perfil local-test, aba ativa e administrador da instalação. A prévia vale dez minutos, uma única vez, para o caminho, justificativa e revisão conferidos. A confirmação repete as verificações.
+
+Para desenvolvimento no WSL, execute a aplicação localmente com Git e defina APP_ENGENHARIA_ATIVA=true e APP_ENGENHARIA_REPO com a raiz absoluta de uma árvore Git dedicada. O JRE isolado do Compose não inclui Git nem o checkout. Não monte o socket Docker no servidor web. A consulta ao catálogo continua disponível sem checkout.
+
+As regressões Java independentes em `scripts/Verificar*.java` entram em Testes. Os guardas estruturais da CI e os inicializadores de banco ficam fora do inventário. A exclusão de uma regressão Java independente requer o validador adicional.
+
+Para excluir, use uma branch limpa como 369-inventario e um arquivo versionado. Instale uma cópia revisada de `scripts/validar-exclusao-engenharia.sh` em diretório confiável fora do checkout e indique seu caminho absoluto em APP_ENGENHARIA_VALIDADOR. Prepare o cache com o wrapper Maven 3.10.0 e disponibilize a imagem indicada no script. A validação roda verify sem rede em cópia do commit sem o arquivo. O serviço indica possíveis dependências por busca textual e bloqueia até que as referências sejam tratadas na branch.
+
+Se houver migrações ou suítes fora do Maven, configure APP_ENGENHARIA_VALIDAR_EXTRAS com um executável confiável externo. Ele recebe o caminho relativo a excluir e o commit, executa as verificações adicionais em cópia isolada e só pode retornar zero após confirmar que a migração alvo não foi aplicada, simular as migrações afetadas, verificar compatibilidade e executar as suítes afetadas. Na ausência de evidência ou de adaptador, bloquear. A aplicação desta revisão não tem mecanismo ativo de migração nem adaptador para essas suítes.
+
+A operação move o arquivo para `engenharia-excluidos/<id>/arquivo` no diretório Git da árvore local e registra a justificativa ao lado. Não altera o índice. Para desfazer, após conferir que o caminho continua vazio, recupere a cópia ou use git restore no caminho excluído antes de qualquer commit. Nenhuma tabela é criada.
