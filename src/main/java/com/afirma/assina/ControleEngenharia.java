@@ -10,6 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -17,7 +21,12 @@ class ControleEngenharia {
     private final AcessoEngenharia acesso;
     private final List<Item> itens;
 
-    ControleEngenharia(AcessoEngenharia acesso) {
+    private final ExclusaoEngenharia arquivos;
+    private final ConfiguracaoPasskey.OrigemPasskey origem;
+
+    ControleEngenharia(AcessoEngenharia acesso, ExclusaoEngenharia arquivos, ConfiguracaoPasskey.OrigemPasskey origem) {
+        this.arquivos = arquivos;
+        this.origem = origem;
         this.acesso = acesso;
         this.itens = carregar();
     }
@@ -27,7 +36,33 @@ class ControleEngenharia {
         resposta.setHeader("Cache-Control", "no-store");
         if (!acesso.permitido()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         modelo.addAttribute("itens", itens);
+        try {
+            var lista = arquivos.listar();
+            modelo.addAttribute("arquivos", lista);
+            if (lista.isEmpty()) modelo.addAttribute("aviso", "Nenhum teste ou migração encontrado nesta revisão.");
+        } catch (IOException erro) {
+            modelo.addAttribute("aviso", "Arquivos locais indisponíveis. Confira APP_ENGENHARIA_REPO.");
+        }
         return "paginas/engenharia";
+    }
+
+    @PostMapping(value = "/afirma/engenharia/exclusao", consumes = "application/json")
+    @ResponseBody
+    ExclusaoEngenharia.Resultado excluir(@RequestHeader("Origin") String endereco,
+            @RequestBody ExclusaoEngenharia.Pedido pedido, HttpServletResponse resposta) {
+        resposta.setHeader("Cache-Control", "no-store");
+        if (!acesso.permitido() || !origem.aceita(endereco)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        try {
+            return arquivos.processar(pedido);
+        } catch (ResponseStatusException erro) {
+            resposta.setStatus(erro.getStatusCode().value());
+            return new ExclusaoEngenharia.Resultado(erro.getReason(), null, false);
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        } catch (IOException erro) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
     }
 
     private static List<Item> carregar() {

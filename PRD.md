@@ -178,4 +178,12 @@ Após a assinatura digital, o primeiro objetivo nessa frente é preparar e acomp
 
 O Trator é único. Ao conferir uma regra de negócio, o administrador da instalação pode consultar a cobertura e o impacto técnico sem editar o inventário. Com ativação explícita e sessão administrativa, a aba Engenharia aparece depois de AssineAi na mesma navegação de GLOBAL, Regra de Negócio e AssineAi. A rota direta exige a mesma autorização.
 
-Uma grade de leitura permite filtrar Categoria (Testes, Banco e Ambiente), origem, finalidade e estado. Visualizar expande na linha o arquivo relativo, ambiente, evidência, impacto, recuperação e vínculo da issue. Diferencie ausência de cobertura, cadastro, execução observada e informação desatualizada. Não confunda filtro vazio com fonte indisponível. Não exponha dados privados ou execução de comandos. Veja a [decisão](decisoes/0002-trator-engenharia.md).
+A grade mantém o catálogo de manutenção em modo de leitura e permite filtrar Categoria (Testes, Banco, Ambiente e Migrações), origem, finalidade e estado. Visualizar expande na linha o arquivo relativo, ambiente, evidência, impacto, recuperação e vínculo da issue. Diferencie ausência de cobertura, cadastro, execução observada e informação desatualizada. Não confunda filtro vazio com fonte indisponível. Não exponha dados privados ou execução de comandos. Veja a [decisão](decisoes/0002-trator-engenharia.md).
+
+### P0 da aba Engenharia (#369, épico #368)
+
+Na mesma grade, preservar Visualizar para as evidências do catálogo. O primeiro incremento lista testes e migrações existentes e permite excluir um arquivo por vez. A fonte deve distinguir ausência de arquivos de falha de leitura. Inicializadores, configurações e evidências de manutenção não são testes nem migrações. Manter a autorização administrativa e a ativação explícita da aba.
+
+Antes da exclusão, mostrar o caminho e as dependências, propor correções quando necessárias e exigir justificativa, validação isolada e confirmação. Bloquear migrações aplicadas ou de estado desconhecido, falhas de validação e alterações concorrentes. Preservar o trabalho local e limitar a aplicação à branch da issue, sem commit ou envio ao GitHub.
+
+A edição e a restauração ficam para #370. A execução manual e o acompanhamento ficam para #371. Não incluir edição simultânea dedicada.

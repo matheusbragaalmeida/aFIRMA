@@ -21,7 +21,11 @@
   <main th:replace="~{fragmentos/modelos/trator :: estrutura('pagina-engenharia', '', ~{::conteudoTrator})}">
     <th:block th:fragment="conteudoTrator">
       <div id="tabela-engenharia" data-trator-carregamento></div>
+      <p role="status" th:if="${aviso}" th:text="${aviso}"></p>
       <template id="inventario">
+        <span th:each="arquivo : ${arquivos}" data-local="true" data-origem="Arquivo local"
+              data-ambiente="Local" data-estado="Presente"
+              th:attr="data-id=${arquivo.caminho},data-categoria=${arquivo.categoria},data-finalidade=${arquivo.caminho},data-arquivo=${arquivo.caminho}"></span>
         <span th:each="item : ${itens}"
               th:attr="data-id=${item.id},data-categoria=${item.categoria},data-origem=${item.origem},
                        data-finalidade=${item.finalidade},data-ambiente=${item.ambiente},data-estado=${item.estado},
@@ -43,6 +47,18 @@
           <dl></dl>
           <a href="https://github.com/matheusbragaalmeida/aFIRMA/issues/" target="_blank" rel="noopener noreferrer"></a>
           <button type="button" class="acao">Fechar</button>
+        </section>
+      </template>
+      <template id="exclusao-engenharia">
+        <section class="assineai-detalhes-bloco" id="confirmar-exclusao" aria-labelledby="titulo-exclusao">
+          <h3 id="titulo-exclusao">Excluir arquivo local</h3>
+          <p data-caminho></p>
+          <label for="justificativa-engenharia">Justificativa</label>
+          <textarea id="justificativa-engenharia" required maxlength="500"></textarea>
+          <p role="status">Valide as dependências antes de confirmar.</p>
+          <button type="button" class="acao" data-cancelar>Cancelar</button>
+          <button type="button" class="acao" data-validar>Validar exclusão</button>
+          <button type="button" class="destrutivo" data-excluir disabled>Confirmar exclusão</button>
         </section>
       </template>
       <template id="rodape-engenharia">

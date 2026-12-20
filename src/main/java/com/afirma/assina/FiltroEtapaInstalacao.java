@@ -29,7 +29,8 @@ class FiltroEtapaInstalacao extends OncePerRequestFilter {
             throws ServletException, IOException {
         String caminho = pedido.getServletPath();
         if (caminho.isEmpty()) caminho = "/";
-        if (ROTAS.contains(caminho) || caminho.equals("/api/regras-negocio") || caminho.startsWith("/api/regras-negocio/")
+        if (ROTAS.contains(caminho) || ("POST".equals(pedido.getMethod()) && caminho.equals("/afirma/engenharia/exclusao"))
+                || caminho.equals("/api/regras-negocio") || caminho.startsWith("/api/regras-negocio/")
                 || caminho.equals("/assineai/convite") || caminho.startsWith("/assineai/convite/")
                 || caminho.startsWith("/api/assineai-convites/")
                 || caminho.startsWith("/assineai/assinaturas/") || caminho.startsWith("/css/") || caminho.startsWith("/js/")

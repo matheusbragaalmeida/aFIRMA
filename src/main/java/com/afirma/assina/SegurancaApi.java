@@ -99,6 +99,7 @@ public class SegurancaApi {
             "/fonts/**"
           )
           .permitAll()
+          .requestMatchers(HttpMethod.POST, "/afirma/engenharia/exclusao").permitAll()
           .requestMatchers(HttpMethod.POST, "/api/passkey/cadastro/opcoes", "/api/passkey/cadastro",
               "/api/passkey/login/opcoes", "/api/passkey/login", "/api/passkey/sair",
               "/api/passkey/cadastro/convite").permitAll()
