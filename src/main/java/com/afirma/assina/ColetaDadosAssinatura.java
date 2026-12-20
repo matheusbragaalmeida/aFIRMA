@@ -77,7 +77,7 @@ public class ColetaDadosAssinatura {
             return InetAddress.getByName(valor).getHostAddress();
         } catch (Exception erro) { throw new ErroAssinatura("IP da conexão inválido"); }
     }
-    private static boolean publico(String valor) {
+    static boolean publico(String valor) {
         try {
             InetAddress endereco = InetAddress.getByName(ip(valor));
             if (endereco.isAnyLocalAddress() || endereco.isLoopbackAddress() || endereco.isLinkLocalAddress()
