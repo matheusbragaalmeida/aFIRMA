@@ -21,8 +21,9 @@
   const passoCadastro = 0;
   const passoSms = 1;
   const passoWhatsapp = 2;
-  const passoSenhas = 3;
-  const passoPasskey = 4;
+  const passoAutomacao = 3;
+  const passoSenhas = 4;
+  const passoPasskey = 5;
   let etapaAtual = passoCadastro;
   let pularAndroid = false;
   const pular = document.getElementById('instalacao-pular-android');
@@ -275,10 +276,73 @@
     whatsappConectado = false;
     whatsappEstado.textContent = 'WhatsApp não configurado.';
     solicitarWhatsapp('PULAR').catch(() => {});
-    mostrarPasso(passoSenhas);
+    mostrarPasso(passoAutomacao);
   });
 
-  const paineis = [cadastro.closest('section'), android.closest('section'), whatsapp.closest('section'), senhas.closest('section'), painelPasskey];
+  const automacao = document.getElementById('automacao');
+  const modo = document.getElementById('n8n-modo');
+  const endereco = document.getElementById('n8n-endereco');
+  const testar = document.getElementById('n8n-testar');
+  const aviso = document.getElementById('n8n-estado');
+  let tentativaN8n = 0;
+  let confirmado = false;
+
+  function escolhaN8n() {
+    return { modo: modo.value, endereco: modo.value === 'EXTERNO' ? endereco.value.trim() : null };
+  }
+
+  function atualizarN8n() {
+    if (modo.value === 'EXTERNO' && /[@?#]/.test(endereco.value)) {
+      endereco.value = '';
+      aviso.textContent = 'Informe somente o domínio do n8n, sem dados de acesso.';
+    } else {
+      aviso.textContent = '';
+    }
+    tentativaN8n++;
+    confirmado = false;
+    testar.disabled = false;
+    testar.hidden = modo.value === 'DEPOIS';
+    endereco.disabled = document.getElementById('n8n-origem').hidden = modo.value !== 'EXTERNO';
+    endereco.required = !endereco.disabled;
+    if (endereco.disabled) endereco.value = '';
+    document.getElementById('n8n-ajuda').textContent = {
+      DEPOIS: 'Você pode continuar a instalação sem o n8n.',
+      LOCAL: 'Use o serviço iniciado com o complemento local do n8n.',
+      EXTERNO: 'Informe apenas o domínio HTTPS público, sem caminho, parâmetros ou credenciais.'
+    }[modo.value];
+  }
+
+  async function verificarN8n() {
+    if (testar.disabled || !endereco.reportValidity()) return;
+    const tentativa = ++tentativaN8n;
+    confirmado = false;
+    testar.disabled = true;
+    aviso.textContent = 'Testando a conexão com o n8n…';
+    try {
+      const resposta = await fetch('/api/instalacao/n8n', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(escolhaN8n())
+      });
+      if (tentativa !== tentativaN8n) return;
+      confirmado = resposta.status === 204;
+      aviso.textContent = confirmado ? 'Conexão com o n8n confirmada.'
+        : resposta.status === 429 ? 'Aguarde um momento antes de testar novamente.'
+        : modo.value === 'LOCAL' ? 'Confira se o complemento local do n8n está ativo e tente novamente.'
+        : 'Confira o domínio HTTPS público e a disponibilidade do n8n. Tente novamente.';
+      if (etapaAtual === passoAutomacao) automacao.scrollIntoView({ block: 'nearest' });
+      return confirmado;
+    } catch {
+      if (tentativa === tentativaN8n) aviso.textContent = 'Falha de conexão. Tente novamente.';
+    } finally {
+      if (tentativa === tentativaN8n) testar.disabled = false;
+    }
+  }
+
+  modo.addEventListener('change', atualizarN8n);
+  endereco.addEventListener('input', atualizarN8n);
+  testar.addEventListener('click', verificarN8n);
+
+  const paineis = [cadastro.closest('section'), android.closest('section'), whatsapp.closest('section'), automacao.closest('section'), senhas.closest('section'), painelPasskey];
 
   function mostrarPasso(passo, navegar = true) {
     if (etapaAtual === passoWhatsapp && passo !== passoWhatsapp) pararConsultaWhatsapp();
@@ -290,8 +354,10 @@
     cadastro.disabled = passo !== passoCadastro;
     android.disabled = passo !== passoSms;
     whatsapp.disabled = passo !== passoWhatsapp;
+    automacao.disabled = passo !== passoAutomacao;
     senhas.disabled = passo !== passoSenhas;
     const painel = paineis[passo];
+    for (const seguinte of paineis.slice(passo + 1)) seguinte.hidden = true;
     painel.hidden = false;
     painel.querySelector('.etapa').append(status, entrar, reiniciar);
     avancar.hidden = passo === passoPasskey;
@@ -331,7 +397,7 @@
     const anterior = paineis.findLastIndex((painel, indice) => indice < etapaAtual && !painel.hidden);
     mostrarPasso(anterior);
   });
-  const nomes = { firma: 'aFIRMA', docuseal: 'DocuSeal', chatwoot: 'Chatwoot', mathesar: 'Mathesar', maily: 'Maily', sms: 'SMS Gateway', whatsapp: 'WhatsApp' };
+  const nomes = { firma: 'aFIRMA', docuseal: 'DocuSeal', chatwoot: 'Chatwoot', mathesar: 'Mathesar', maily: 'Maily', sms: 'SMS Gateway', whatsapp: 'WhatsApp', n8n: 'n8n' };
 
   function apresentar(dados, abertura) {
     if (dados.concluida && !abertura) {
@@ -346,6 +412,12 @@
     navegacao.hidden = false;
     resultado.hidden = !cadastroGravado;
     resultado.open = cadastroGravado && !dados.servicosProntos;
+    const n8n = dados.etapas.find(etapa => etapa.servico === 'n8n');
+    if (n8n) {
+      modo.value = n8n.estado === 'DISPENSADO' ? 'DEPOIS' : n8n.identificador === 'LOCAL' ? 'LOCAL' : 'EXTERNO';
+      atualizarN8n();
+      if (modo.value === 'EXTERNO') endereco.value = n8n.identificador;
+    }
     const sms = dados.etapas.find(etapa => etapa.servico === 'sms');
     if (sms?.estado === 'DISPENSADO' || !enderecoSms) {
       pularAndroid = true;
@@ -491,7 +563,7 @@
   });
 
   executar('/estado', {}, true);
-  formulario.addEventListener('submit', evento => {
+  formulario.addEventListener('submit', async evento => {
     evento.preventDefault();
     if (etapaAtual === passoCadastro && concluida) {
       location.replace('/afirma/trator');
@@ -501,12 +573,16 @@
       mostrarPasso(passoPasskey);
       return;
     }
+    if (etapaAtual === passoAutomacao && modo.value !== 'DEPOIS' && !confirmado) {
+      if (!await verificarN8n() || etapaAtual !== passoAutomacao) return;
+    }
     if (etapaAtual < passoSenhas) {
       mostrarPasso(etapaAtual + 1);
       return;
     }
     const dados = Object.fromEntries(new FormData(formulario));
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
+    dados.n8n = escolhaN8n();
     dados.pularAndroid = pularAndroid;
     if (!pularAndroid && usuarioSms) {
       dados.usuarioSms = usuarioSms.value;

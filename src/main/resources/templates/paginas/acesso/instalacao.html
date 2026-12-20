@@ -112,6 +112,32 @@
         </div>
       </section>
 
+      <section class="area-trabalho" aria-labelledby="titulo-automacao" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-automacao">Automação</h2></div>
+        <div class="etapa">
+          <fieldset class="campos instalacao-campos" id="automacao" disabled>
+            <div class="campo">
+              <label for="n8n-modo">Conexão com o n8n</label>
+              <select id="n8n-modo" class="seletor-posicionamento" aria-describedby="n8n-ajuda">
+                <option value="DEPOIS">Configurar depois</option>
+                <option value="LOCAL">Local</option>
+                <option value="EXTERNO">Externo</option>
+              </select>
+            </div>
+            <div class="campo" id="n8n-origem" hidden>
+              <label for="n8n-endereco">Endereço público do n8n</label>
+              <input type="url" id="n8n-endereco" maxlength="270" autocomplete="off"
+                     aria-describedby="n8n-ajuda" placeholder="https://n8n.exemplo.com" disabled>
+            </div>
+            <p class="campo-largo nota-seguranca" id="n8n-ajuda">Você pode continuar a instalação sem o n8n.</p>
+            <div class="campo-largo">
+              <button class="botao-carteira" id="n8n-testar" type="button" hidden>Testar conexão</button>
+              <p class="instalacao-estado" id="n8n-estado" role="status"></p>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
       <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
         <div class="cabecalho-area"><h2 id="titulo-senhas">Senha dos serviços</h2></div>
         <div class="etapa">
@@ -215,10 +241,14 @@
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">4</span>
-          <span class="modulo-texto"><strong>SENHA</strong></span>
+          <span class="modulo-texto"><strong>AUTOMAÇÃO</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">5</span>
+          <span class="modulo-texto"><strong>SENHA</strong></span>
+        </div>
+        <div class="modulo-wizard inativo">
+          <span class="modulo-icone" aria-hidden="true">6</span>
           <span class="modulo-texto"><strong>PASSKEY</strong></span>
         </div>
       </nav>
