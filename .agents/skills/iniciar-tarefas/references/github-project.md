@@ -4,6 +4,10 @@ Confirme repositório e Project #6 no preflight. Resolva cada item pela URL e co
 
 Para uma issue ou PR, consulte os vínculos pela URL. A triagem e a atribuição leem apenas o item do Project do mantenedor e seus PRs vinculados. Se a resposta estiver truncada, o item estiver arquivado ou houver duplicidade, investigue antes de escrever. Reserve a listagem do quadro para `projeto.py scan`. O comando `get` mostra os campos usados pelo fluxo.
 
+## Texto de issues e épicos
+
+Use `projeto.py create` para criar e `projeto.py edit <n> --title <título> --body-file <arquivo> --dry-run` para revisar uma edição. Os dois validam título e descrição com `voz-guard.sh`, inclusive na prévia. Ao editar um único campo, confira também o outro. Retire `--dry-run` apenas para a escrita autorizada. Em lotes ou chamadas diretas, valide os dois textos finais antes de cada publicação. Use **a FIRMA**, **da FIRMA**, **na FIRMA** com artigo e **aFIRMA** sem artigo, como em **para aFIRMA**. Preserve nomes técnicos e URLs.
+
 ## Iniciar e retomar
 
 - Antes de criar, busque assunto equivalente, issue pai e dependências. Um pedido de criar e executar autoriza a criação da issue refinada. `projeto.py create --title <título> --body-file <arquivo> --label <nome> --milestone <nome> --dry-run` procura título idêntico. Sem `--dry-run`, cria e verifica. Use issue real no Project para código. Em falha parcial, confira `projeto.py get <n>` e recupere vínculo com `projeto.py ensure-project <n>`.

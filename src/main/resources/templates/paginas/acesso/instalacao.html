@@ -39,6 +39,64 @@
         </div>
       </section>
 
+      <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-senhas">Senha dos serviços</h2></div>
+        <div class="etapa">
+          <fieldset class="campos instalacao-campos" id="senhas" disabled>
+            <div class="campo">
+              <label for="usuarioLogin">Usuário</label>
+              <input id="usuarioLogin" name="usuarioLogin" maxlength="63" autocomplete="username" pattern="[A-Za-z0-9@.+_\-]+" required>
+            </div>
+            <div class="campo campo-largo">
+              <label for="senha">Senha padrão dos serviços locais</label>
+              <div class="entrada-senha">
+                <input id="senha" name="senha" type="password" autocomplete="new-password"
+                       minlength="14" maxlength="72" aria-describedby="instalacao-senha-ajuda" required>
+                <button type="button" class="botao-olho" data-visibilidade-senha
+                        aria-controls="senha" aria-label="Mostrar senha" aria-pressed="false" hidden>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path class="olho-risco" d="M3 21 21 3"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p class="campo-largo nota-seguranca" id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</p>
+            <div class="campo">
+              <label for="n8n-modo">Conexão com o n8n</label>
+              <select id="n8n-modo" class="seletor-posicionamento" aria-describedby="n8n-ajuda">
+                <option value="DEPOIS">Configurar depois</option>
+                <option value="LOCAL">Local</option>
+                <option value="EXTERNO">Externo</option>
+              </select>
+            </div>
+            <div class="campo" id="n8n-origem" hidden>
+              <label for="n8n-endereco">Endereço público do n8n</label>
+              <input type="url" id="n8n-endereco" maxlength="270" autocomplete="off"
+                     aria-describedby="n8n-ajuda" placeholder="https://n8n.exemplo.com" disabled>
+            </div>
+            <p class="campo-largo nota-seguranca" id="n8n-ajuda">Você pode continuar a instalação sem o n8n.</p>
+            <div class="campo-largo">
+              <button class="botao-carteira" id="n8n-testar" type="button" hidden>Testar conexão</button>
+              <p class="instalacao-estado" id="n8n-estado" role="status"></p>
+            </div>
+          </fieldset>
+          <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
+          <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
+          <details class="instalacao-servicos" id="instalacao-resultado" hidden>
+            <summary>Estado dos serviços</summary>
+            <ul id="instalacao-servicos"
+                th:data-docuseal="${docusealPublico}" th:data-chatwoot="${chatwootPublico}"
+                th:data-mathesar="${mathesarPublico}"></ul>
+          </details>
+          <button class="botao-carteira" id="instalacao-abrir-vinculo-chatwoot" type="button"
+                  aria-controls="instalacao-vinculo-chatwoot" aria-expanded="false" hidden>Vincular conta existente</button>
+          <button class="botao-carteira" id="instalacao-reiniciar-chatwoot" type="button"
+                  th:data-disponivel="${reinicioChatwootDisponivel}" hidden>Reiniciar Chatwoot local</button>
+          <button class="botao-carteira" id="instalacao-reiniciar" type="button" th:data-disponivel="${reinicioAmbienteDisponivel}" hidden>Reiniciar configuração</button>
+        </div>
+      </section>
       <section class="area-trabalho" aria-labelledby="titulo-sms" tabindex="-1" hidden>
         <div class="cabecalho-area"><h2 id="titulo-sms">Configurar SMS</h2></div>
         <div class="etapa">
@@ -112,72 +170,6 @@
         </div>
       </section>
 
-      <section class="area-trabalho" aria-labelledby="titulo-automacao" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-automacao">Automação</h2></div>
-        <div class="etapa">
-          <fieldset class="campos instalacao-campos" id="automacao" disabled>
-            <div class="campo">
-              <label for="n8n-modo">Conexão com o n8n</label>
-              <select id="n8n-modo" class="seletor-posicionamento" aria-describedby="n8n-ajuda">
-                <option value="DEPOIS">Configurar depois</option>
-                <option value="LOCAL">Local</option>
-                <option value="EXTERNO">Externo</option>
-              </select>
-            </div>
-            <div class="campo" id="n8n-origem" hidden>
-              <label for="n8n-endereco">Endereço público do n8n</label>
-              <input type="url" id="n8n-endereco" maxlength="270" autocomplete="off"
-                     aria-describedby="n8n-ajuda" placeholder="https://n8n.exemplo.com" disabled>
-            </div>
-            <p class="campo-largo nota-seguranca" id="n8n-ajuda">Você pode continuar a instalação sem o n8n.</p>
-            <div class="campo-largo">
-              <button class="botao-carteira" id="n8n-testar" type="button" hidden>Testar conexão</button>
-              <p class="instalacao-estado" id="n8n-estado" role="status"></p>
-            </div>
-          </fieldset>
-        </div>
-      </section>
-
-      <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-senhas">Senha dos serviços</h2></div>
-        <div class="etapa">
-          <fieldset class="campos instalacao-campos" id="senhas" disabled>
-            <div class="campo">
-              <label for="usuarioLogin">Usuário</label>
-              <input id="usuarioLogin" name="usuarioLogin" maxlength="63" autocomplete="username" pattern="[A-Za-z0-9@.+_\-]+" required>
-            </div>
-            <div class="campo campo-largo">
-              <label for="senha">Senha única</label>
-              <div class="entrada-senha">
-                <input id="senha" name="senha" type="password" autocomplete="new-password"
-                       minlength="14" maxlength="72" aria-describedby="instalacao-senha-ajuda" required>
-                <button type="button" class="botao-olho" data-visibilidade-senha
-                        aria-controls="senha" aria-label="Mostrar senha" aria-pressed="false" hidden>
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path class="olho-risco" d="M3 21 21 3"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <p class="campo-largo nota-seguranca" id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</p>
-          </fieldset>
-          <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
-          <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
-          <details class="instalacao-servicos" id="instalacao-resultado" hidden>
-            <summary>Estado dos serviços</summary>
-            <ul id="instalacao-servicos"
-                th:data-docuseal="${docusealPublico}" th:data-chatwoot="${chatwootPublico}"
-                th:data-mathesar="${mathesarPublico}"></ul>
-          </details>
-          <button class="botao-carteira" id="instalacao-abrir-vinculo-chatwoot" type="button"
-                  aria-controls="instalacao-vinculo-chatwoot" aria-expanded="false" hidden>Vincular conta existente</button>
-          <button class="botao-carteira" id="instalacao-reiniciar-chatwoot" type="button"
-                  th:data-disponivel="${reinicioChatwootDisponivel}" hidden>Reiniciar Chatwoot local</button>
-          <button class="botao-carteira" id="instalacao-reiniciar" type="button" th:data-disponivel="${reinicioAmbienteDisponivel}" hidden>Reiniciar configuração</button>
-        </div>
-      </section>
       <section class="area-trabalho" id="instalacao-passkey" aria-labelledby="titulo-passkey" tabindex="-1" hidden>
         <div class="cabecalho-area"><h2 id="titulo-passkey">Passkey da FIRMA</h2></div>
         <div class="etapa">
@@ -233,22 +225,18 @@
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">2</span>
-          <span class="modulo-texto"><strong>SMS</strong></span>
-        </div>
-        <div class="modulo-wizard inativo">
-          <span class="modulo-icone" aria-hidden="true">3</span>
-          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
-        </div>
-        <div class="modulo-wizard inativo">
-          <span class="modulo-icone" aria-hidden="true">4</span>
-          <span class="modulo-texto"><strong>AUTOMAÇÃO</strong></span>
-        </div>
-        <div class="modulo-wizard inativo">
-          <span class="modulo-icone" aria-hidden="true">5</span>
           <span class="modulo-texto"><strong>SENHA</strong></span>
         </div>
         <div class="modulo-wizard inativo">
-          <span class="modulo-icone" aria-hidden="true">6</span>
+          <span class="modulo-icone" aria-hidden="true">3</span>
+          <span class="modulo-texto"><strong>SMS</strong></span>
+        </div>
+        <div class="modulo-wizard inativo">
+          <span class="modulo-icone" aria-hidden="true">4</span>
+          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
+        </div>
+        <div class="modulo-wizard inativo">
+          <span class="modulo-icone" aria-hidden="true">5</span>
           <span class="modulo-texto"><strong>PASSKEY</strong></span>
         </div>
       </nav>

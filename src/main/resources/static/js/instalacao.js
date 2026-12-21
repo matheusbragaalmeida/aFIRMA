@@ -23,11 +23,10 @@
   let n8nSalvo = null;
   let concluida = false;
   const passoCadastro = 0;
-  const passoSms = 1;
-  const passoWhatsapp = 2;
-  const passoAutomacao = 3;
-  const passoSenhas = 4;
-  const passoPasskey = 5;
+  const passoSenhas = 1;
+  const passoSms = 2;
+  const passoWhatsapp = 3;
+  const passoPasskey = 4;
   let etapaAtual = passoCadastro;
   let pularAndroid = false;
   const pular = document.getElementById('instalacao-pular-android');
@@ -280,10 +279,9 @@
     whatsappConectado = false;
     whatsappEstado.textContent = 'WhatsApp não configurado.';
     solicitarWhatsapp('PULAR').catch(() => {});
-    mostrarPasso(passoAutomacao);
+    avancar.focus();
   });
 
-  const automacao = document.getElementById('automacao');
   const modo = document.getElementById('n8n-modo');
   const endereco = document.getElementById('n8n-endereco');
   const testar = document.getElementById('n8n-testar');
@@ -333,7 +331,7 @@
         : resposta.status === 429 ? 'Aguarde um momento antes de testar novamente.'
         : modo.value === 'LOCAL' ? 'Confira se o complemento local do n8n está ativo e tente novamente.'
         : 'Confira o domínio HTTPS público e a disponibilidade do n8n. Tente novamente.';
-      if (etapaAtual === passoAutomacao) automacao.scrollIntoView({ block: 'nearest' });
+      if (etapaAtual === passoSenhas) aviso.scrollIntoView({ block: 'nearest' });
       return confirmado;
     } catch {
       if (tentativa === tentativaN8n) aviso.textContent = 'Falha de conexão. Tente novamente.';
@@ -346,9 +344,10 @@
   endereco.addEventListener('input', atualizarN8n);
   testar.addEventListener('click', verificarN8n);
 
-  const paineis = [cadastro.closest('section'), android.closest('section'), whatsapp.closest('section'), automacao.closest('section'), senhas.closest('section'), painelPasskey];
+  const paineis = [cadastro.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
 
   function mostrarPasso(passo, navegar = true) {
+    if (etapaAtual === passoSenhas && passo !== passoSenhas) ocultarSenha();
     if (etapaAtual === passoWhatsapp && passo !== passoWhatsapp) pararConsultaWhatsapp();
     if (etapaAtual === passoSms && passo !== passoSms) ocultarSenha(olhoSms);
     etapaAtual = passo;
@@ -358,7 +357,6 @@
     cadastro.disabled = passo !== passoCadastro;
     android.disabled = passo !== passoSms;
     whatsapp.disabled = passo !== passoWhatsapp;
-    automacao.disabled = passo !== passoAutomacao;
     senhas.disabled = passo !== passoSenhas;
     const painel = paineis[passo];
     for (const seguinte of paineis.slice(passo + 1)) seguinte.hidden = true;
@@ -367,7 +365,7 @@
     avancar.hidden = passo === passoPasskey;
     botaoPasskey.hidden = passo !== passoPasskey;
     voltar.disabled = passo === passoCadastro;
-    avancar.textContent = concluida ? 'ABRIR TRATOR →' : passo < passoSenhas ? 'AVANÇAR →' : 'CONFIGURAR CONTAS →';
+    avancar.textContent = concluida ? 'ABRIR TRATOR →' : passo < passoWhatsapp ? 'AVANÇAR →' : 'CONFIGURAR CONTAS →';
     if (retomarContas || apenasMaily) {
       if (passo === passoCadastro) avancar.textContent = 'RETOMAR →';
       if (passo === passoSenhas) avancar.textContent = 'TENTAR NOVAMENTE →';
@@ -450,8 +448,7 @@
       ? 'Cadastro salvo. Falta confirmar: ' + pendentes.map(e => nomes[e.servico]).join(', ')
         + '. Os serviços prontos serão mantidos.' : '';
     if (apenasMaily) resumoPendencias = 'Só falta abrir o editor do Maily. Clique em Retomar para verificar novamente, sem informar a senha.';
-    const retomada = smsBloqueado ? passoSms : passoSenhas;
-    mostrarPasso(abertura || apenasMaily ? passoCadastro : servicosProntos ? passoPasskey : retomada, !abertura);
+    mostrarPasso(abertura || apenasMaily ? passoCadastro : servicosProntos ? passoPasskey : passoSenhas, !abertura);
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
         const campo = formulario.elements[nome];
@@ -514,6 +511,7 @@
       apresentar(retorno, abertura);
     } catch (erro) {
       if (abertura) mostrarPasso(passoCadastro, false);
+      else if (etapaAtual === passoWhatsapp) mostrarPasso(passoSenhas);
       voltar.disabled = voltarDesativado;
       status.textContent = erro.message;
       if (!abertura && !concluida) reiniciar.hidden = reiniciar.dataset.disponivel !== 'true';
@@ -604,14 +602,22 @@
       formulario.elements.senha.focus();
       return;
     }
-    if (etapaAtual === passoAutomacao && modo.value !== 'DEPOIS' && !confirmado) {
-      if (!await verificarN8n() || etapaAtual !== passoAutomacao) return;
+    if (etapaAtual === passoSenhas && modo.value !== 'DEPOIS' && !confirmado) {
+      if (!await verificarN8n() || etapaAtual !== passoSenhas) return;
     }
-    if (etapaAtual < passoSenhas) {
+    if (etapaAtual < passoWhatsapp && !(etapaAtual === passoSenhas && retomarContas)) {
       mostrarPasso(etapaAtual + 1);
       return;
     }
-    const dados = Object.fromEntries(new FormData(formulario));
+    if (!formulario.elements.senha.value) {
+      mostrarPasso(passoSenhas);
+      formulario.elements.senha.focus();
+      return;
+    }
+    const dados = {
+      usuarioLogin: formulario.elements.usuarioLogin.value,
+      senha: formulario.elements.senha.value
+    };
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
     if (JSON.stringify(escolhaN8n()) !== n8nSalvo) dados.n8n = escolhaN8n();
     dados.pularAndroid = pularAndroid;
