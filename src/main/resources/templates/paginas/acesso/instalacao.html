@@ -49,7 +49,14 @@
         <div class="etapa">
           <fieldset class="campos instalacao-campos" id="escolha-servicos" disabled>
             <p class="campo-largo">Todos os serviços começam com Docker. O guia usa os contêineres já iniciados. Você pode mudar a origem ou adiar cada serviço antes de clicar em Configurar contas.</p>
-            <div class="campo-largo" id="servicos-guia"></div>
+            <div class="campo-largo" id="servicos-guia" th:data-docuseal="${docusealPublico}"
+                 th:data-chatwoot="${chatwootPublico}" th:data-mathesar="${mathesarPublico}"
+                 th:data-reinicio-chatwoot="${reinicioChatwootDisponivel}"></div>
+            <div class="campo-largo" id="limpeza-ambiente" hidden>
+              <button class="botao-carteira" id="instalacao-reiniciar" type="button"
+                      th:data-disponivel="${reinicioAmbienteDisponivel}">Excluir todos os dados da instalação local</button>
+              <small id="limpeza-indisponivel" hidden>O controle de limpeza completa está desativado neste ambiente.</small>
+            </div>
             <template id="configurar-servico">
               <div class="origem-servico">
                 <label>Origem
@@ -105,17 +112,6 @@
           </fieldset>
           <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
           <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
-          <details class="instalacao-servicos" id="instalacao-resultado" hidden>
-            <summary>Estado dos serviços</summary>
-            <ul id="instalacao-servicos"
-                th:data-docuseal="${docusealPublico}" th:data-chatwoot="${chatwootPublico}"
-                th:data-mathesar="${mathesarPublico}"></ul>
-          </details>
-          <button class="botao-carteira" id="instalacao-abrir-vinculo-chatwoot" type="button"
-                  aria-controls="instalacao-vinculo-chatwoot" aria-expanded="false" hidden>Vincular conta existente</button>
-          <button class="botao-carteira" id="instalacao-reiniciar-chatwoot" type="button"
-                  th:data-disponivel="${reinicioChatwootDisponivel}" hidden>Reiniciar Chatwoot local</button>
-          <button class="botao-carteira" id="instalacao-reiniciar" type="button" th:data-disponivel="${reinicioAmbienteDisponivel}" hidden>Reiniciar configuração</button>
         </div>
       </section>
       <section class="area-trabalho" aria-labelledby="titulo-sms" tabindex="-1" hidden>
@@ -200,7 +196,8 @@
         </div>
       </section>
     </form>
-    <form class="area-trabalho" id="instalacao-vinculo-chatwoot" aria-labelledby="titulo-vinculo-chatwoot" hidden>
+    <dialog class="janela-preparacao" id="dialogo-vinculo" aria-labelledby="titulo-vinculo-chatwoot">
+    <form id="instalacao-vinculo-chatwoot">
       <div class="cabecalho-area"><h2 id="titulo-vinculo-chatwoot">Vincular conta do Chatwoot</h2></div>
       <div class="etapa">
         <fieldset class="campos instalacao-campos">
@@ -224,8 +221,23 @@
         </div>
       </div>
     </form>
+    </dialog>
+    <dialog class="janela-preparacao" id="limpeza-total" aria-labelledby="titulo-limpeza-total">
+      <h2 id="titulo-limpeza-total">Excluir todos os dados da instalação local?</h2>
+      <p>Esta ação apaga os dados da FIRMA e os volumes dos serviços deste ambiente local. Você voltará a Pessoal. Servidores externos ficam intactos.</p>
+      <form id="confirmar-limpeza">
+        <div class="campo">
+          <label for="texto-limpeza">Digite APAGAR INSTALAÇÃO para confirmar</label>
+          <input id="texto-limpeza" name="texto" autocomplete="off" required>
+        </div>
+        <div class="instalacao-vinculo-acoes">
+          <button class="botao-carteira" type="submit" disabled>Excluir todos os dados locais</button>
+          <button class="botao-carteira" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
     <dialog class="janela-preparacao" id="chatwoot-reinicio" aria-labelledby="titulo-chatwoot-reinicio">
-      <h2 id="titulo-chatwoot-reinicio">Reiniciar Chatwoot local</h2>
+      <h2 id="titulo-chatwoot-reinicio">Excluir apenas os dados do Chatwoot local?</h2>
       <p>Esta ação apaga todas as contas, conversas, anexos e configurações do Chatwoot local.</p>
       <form id="chatwoot-reinicio-form">
         <div class="campo">
