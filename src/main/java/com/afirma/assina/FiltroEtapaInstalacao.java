@@ -21,7 +21,7 @@ class FiltroEtapaInstalacao extends OncePerRequestFilter {
             "/api/passkey/sessao", "/api/passkey/sair", "/api/passkey/login", "/api/passkey/login/opcoes",
             "/api/passkey/cadastro", "/api/passkey/cadastro/opcoes", "/api/passkey/cadastro/convite",
             "/api/instalacao", "/api/instalacao/estado", "/api/instalacao/reiniciar",
-            "/api/instalacao/passkey", "/api/instalacao/passkey/opcoes", "/api/instalacao/chatwoot", "/api/instalacao/chatwoot/reiniciar", "/api/instalacao/whatsapp", "/api/instalacao/n8n", "/api/instalacao/sms",
+            "/api/instalacao/passkey", "/api/instalacao/passkey/opcoes", "/api/instalacao/chatwoot", "/api/instalacao/chatwoot/reiniciar", "/api/instalacao/whatsapp", "/api/instalacao/destino", "/api/instalacao/n8n", "/api/instalacao/sms",
             "/guia-de-estilo.html", "/favicon.ico");
 
     @Override
