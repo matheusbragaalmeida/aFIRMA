@@ -44,30 +44,10 @@
         </div>
       </section>
 
-      <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-senhas">Senha dos serviços</h2></div>
+      <section class="area-trabalho" aria-labelledby="titulo-servicos" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-servicos">Serviços</h2></div>
         <div class="etapa">
-          <fieldset class="campos instalacao-campos" id="senhas" disabled>
-            <div class="campo">
-              <label for="usuarioLogin">Usuário</label>
-              <input id="usuarioLogin" name="usuarioLogin" maxlength="63" autocomplete="username" pattern="[A-Za-z0-9@.+_\-]+" required>
-            </div>
-            <div class="campo campo-largo">
-              <label for="senha">Senha padrão dos serviços locais</label>
-              <div class="entrada-senha">
-                <input id="senha" name="senha" type="password" autocomplete="new-password"
-                       minlength="14" maxlength="72" aria-describedby="instalacao-senha-ajuda" required>
-                <button type="button" class="botao-olho" data-visibilidade-senha
-                        aria-controls="senha" aria-label="Mostrar senha" aria-pressed="false" hidden>
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path class="olho-risco" d="M3 21 21 3"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <p class="campo-largo nota-seguranca" id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</p>
+          <fieldset class="campos instalacao-campos" id="escolha-servicos" disabled>
             <p class="campo-largo">Escolha os serviços. As escolhas ficam neste guia até você clicar em Configurar contas. Docker usa os serviços já iniciados.</p>
             <div class="campo-largo" id="servicos-guia"></div>
             <template id="configurar-servico">
@@ -92,6 +72,36 @@
                 </div>
               </div>
             </template>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-senhas">Usuário e senha</h2></div>
+        <div class="etapa">
+          <fieldset class="campos instalacao-campos" id="senhas" disabled>
+            <p id="contas-locais" class="campo-largo"></p>
+            <div class="campo">
+              <label for="usuarioLogin">Usuário</label>
+              <input id="usuarioLogin" name="usuarioLogin" maxlength="63" autocomplete="username" pattern="[a-z]+" autocapitalize="none" spellcheck="false" aria-describedby="usuario-ajuda" required>
+              <small id="usuario-ajuda">Use apenas letras de a a z, sem espaços.</small>
+            </div>
+            <div class="campo">
+              <label for="senha">Senha padrão</label>
+              <div class="entrada-senha">
+                <input id="senha" name="senha" type="password" autocomplete="new-password"
+                       minlength="14" maxlength="72" aria-describedby="instalacao-senha-ajuda" required>
+                <button type="button" class="botao-olho" data-visibilidade-senha
+                        aria-controls="senha" aria-label="Mostrar senha" aria-pressed="false" hidden>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path class="olho-risco" d="M3 21 21 3"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p class="campo-largo nota-seguranca" id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</p>
           </fieldset>
           <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
           <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
@@ -238,18 +248,22 @@
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">2</span>
-          <span class="modulo-texto"><strong>SENHA</strong></span>
+          <span class="modulo-texto"><strong>SERVIÇOS</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">3</span>
-          <span class="modulo-texto"><strong>SMS</strong></span>
+          <span class="modulo-texto"><strong>SENHA</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">4</span>
-          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
+          <span class="modulo-texto"><strong>SMS</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">5</span>
+          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
+        </div>
+        <div class="modulo-wizard inativo">
+          <span class="modulo-icone" aria-hidden="true">6</span>
           <span class="modulo-texto"><strong>PASSKEY</strong></span>
         </div>
       </nav>

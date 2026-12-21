@@ -10,7 +10,9 @@ function montarServicos(nomes) {
   const tabela = FirmaTrator.montar({
     elemento: '#servicos-guia', rotulo: 'Serviços da instalação', storageId: 'instalacao-servicos',
     colunas: [{ id: 'nome', nome: 'Serviço' }, { id: 'origem', nome: 'Origem' }, { id: 'estado', nome: 'Estado' }],
-    recursos: { selecao: false, edicao: false, detalhes: false, filtrosSalvos: false },
+    recursos: { selecao: false, edicao: false, detalhes: false, filtrosSalvos: false,
+      selecionarColunas: false, filtrosHeader: false, ordenacao: false, reordenacao: false,
+      redimensionamento: false, persistencia: false },
     textos: { pagina: ({ total }) => total + ' serviços', busca: 'Buscar serviço' },
     renderCelula(item, id, celula) {
       celula.textContent = item[id];
@@ -117,6 +119,8 @@ function montarServicos(nomes) {
       aviso.scrollIntoView({ block: 'center' });
       return false;
     },
+    contasLocais: () => ['docuseal', 'chatwoot', 'mathesar']
+      .filter(id => !salvos.has(id) && modo(id) === 'DOCKER').map(id => nomes[id]),
     docker: id => modo(id) === 'DOCKER',
     escolhas: () => ids.filter(id => !salvos.has(id)).map(id => escolhidos.get(id) || { servico: id, modo: modo(id) })
   };
