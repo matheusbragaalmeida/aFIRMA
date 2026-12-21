@@ -51,6 +51,7 @@
             <p class="campo-largo">Todos os serviços começam com Docker. O guia usa os contêineres já iniciados. Você pode mudar a origem ou adiar cada serviço antes de clicar em Configurar contas.</p>
             <div class="campo-largo" id="servicos-guia" th:data-docuseal="${docusealPublico}"
                  th:data-chatwoot="${chatwootPublico}" th:data-mathesar="${mathesarPublico}"
+                 th:data-controle="${controleLocal}" th:data-recuperar="${recuperarMathesar}"
                  th:data-reinicio-chatwoot="${reinicioChatwootDisponivel}"></div>
             <div class="campo-largo" id="limpeza-ambiente" hidden>
               <button class="botao-carteira" id="instalacao-reiniciar" type="button"
@@ -232,6 +233,27 @@
         </div>
         <div class="instalacao-vinculo-acoes">
           <button class="botao-carteira" type="submit" disabled>Excluir todos os dados locais</button>
+          <button class="botao-carteira" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="janela-preparacao" id="recuperar-mathesar" aria-labelledby="titulo-recuperar">
+      <h2 id="titulo-recuperar">Redefinir senha do Mathesar</h2>
+      <p>O guia vai alterar a senha de <strong th:text="${recuperarMathesar}"></strong> e vincular a conta.
+        Os dados do Mathesar e da FIRMA serão preservados.</p>
+      <form>
+        <div class="campo">
+          <label for="nova-mathesar">Nova senha</label>
+          <input type="password" id="nova-mathesar" name="nova" minlength="14" maxlength="72" autocomplete="new-password" required>
+          <small>Use pelo menos 14 caracteres.</small>
+        </div>
+        <div class="campo">
+          <label for="repetir-mathesar">Repita a senha</label>
+          <input type="password" id="repetir-mathesar" name="repetir" autocomplete="new-password" required>
+        </div>
+        <p role="status"></p>
+        <div class="instalacao-vinculo-acoes">
+          <button class="botao-carteira" type="submit">Redefinir e vincular</button>
           <button class="botao-carteira" type="button">Cancelar</button>
         </div>
       </form>
