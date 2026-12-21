@@ -24,7 +24,7 @@ final class N8nInstalacao {
         this.json = json;
     }
 
-    record Escolha(String modo, String endereco) {}
+    record Escolha(String modo, String endereco, Boolean confirmado) {}
 
     ContasServicosInstalacao.Resultado verificar(Escolha escolha) {
         if (escolha == null || "DEPOIS".equals(escolha.modo()))
@@ -32,7 +32,21 @@ final class N8nInstalacao {
         boolean interno = "LOCAL".equals(escolha.modo());
         if (interno && !local) throw erro("Ative o complemento local do n8n ou escolha configurar depois.");
         if (!interno && !"EXTERNO".equals(escolha.modo())) throw erro("Escolha o modo de conexão do n8n.");
+        if (!interno && !Boolean.TRUE.equals(escolha.confirmado())) throw erro("Confirme o domínio antes de testar.");
         String base = interno ? "http://n8n:5678" : origem(escolha.endereco());
+        var cliente = cliente(interno);
+        var pedido = new Request.Builder().url(base + "/healthz/readiness").build();
+        try (var resposta = cliente.newCall(pedido).execute()) {
+            if (resposta.code() == 200 && "ok".equals(json.readTree(resposta.peekBody(1024).bytes())
+                    .path("status").asString("")))
+                return new ContasServicosInstalacao.Resultado("PRONTO", interno ? "LOCAL" : base, null);
+        } catch (IOException | tools.jackson.core.JacksonException ignorada) {
+            // Não expor dados da requisição ou o conteúdo retornado.
+        }
+        throw erro("Não foi possível confirmar a conexão com o n8n. Confira o serviço e tente novamente.");
+    }
+
+    static OkHttpClient cliente(boolean interno) {
         var cliente = new OkHttpClient.Builder().proxy(Proxy.NO_PROXY)
                 .followRedirects(false).callTimeout(Duration.ofSeconds(6));
         // Filtrar os endereços usados pela própria conexão, sem segunda resolução.
@@ -45,18 +59,10 @@ final class N8nInstalacao {
             }
             return ips;
         });
-        var pedido = new Request.Builder().url(base + "/healthz/readiness").build();
-        try (var resposta = cliente.build().newCall(pedido).execute()) {
-            if (resposta.code() == 200 && "ok".equals(json.readTree(resposta.peekBody(1024).bytes())
-                    .path("status").asString("")))
-                return new ContasServicosInstalacao.Resultado("PRONTO", interno ? "LOCAL" : base, null);
-        } catch (IOException | tools.jackson.core.JacksonException ignorada) {
-            // Não expor dados da requisição ou o conteúdo retornado.
-        }
-        throw erro("Não foi possível confirmar a conexão com o n8n. Confira o serviço e tente novamente.");
+        return cliente.build();
     }
 
-    private static String origem(String valor) {
+    static String origem(String valor) {
         try {
             URI uri = URI.create(valor == null ? "" : valor.strip());
             String host = uri.getHost();
@@ -64,12 +70,12 @@ final class N8nInstalacao {
                     && host.matches("[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}")
                     && uri.getRawUserInfo() == null && uri.getRawQuery() == null && uri.getRawFragment() == null
                     && (uri.getRawPath().isEmpty() || uri.getRawPath().equals("/"))
-                    && uri.getPort() != 0 && uri.getPort() <= 65535)
+                    && !uri.getRawAuthority().endsWith(":") && uri.getPort() != 0 && uri.getPort() <= 65535)
                 return "https://" + uri.getRawAuthority();
         } catch (IllegalArgumentException ignorada) {
             // Usar a mesma orientação para qualquer entrada inválida.
         }
-        throw erro("Informe o domínio HTTPS público do n8n, sem caminho, parâmetros ou credenciais.");
+        throw erro("Informe o domínio HTTPS público, sem caminho, parâmetros ou credenciais.");
     }
 
     private static ResponseStatusException erro(String mensagem) {
