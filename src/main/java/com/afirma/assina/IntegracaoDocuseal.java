@@ -13,6 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 /** Credencial exclusiva do servidor. Nenhum convite é disparado ao criar o modelo. */
 @Service
 public class IntegracaoDocuseal {
+    private final DestinosInstalacao destinos;
 
   private final String endereco, chave;
   private final ObjectMapper json;
@@ -24,7 +25,7 @@ public class IntegracaoDocuseal {
   @Value("${APP_DOCUSEAL_HTTP_DOCKER:false}")
   private boolean httpDocker;
 
-  public IntegracaoDocuseal(
+  public IntegracaoDocuseal(DestinosInstalacao destinos,
     @Value("${APP_DOCUSEAL_URL:}") String endereco,
     @Value("${APP_DOCUSEAL_API_KEY:}") String chave,
     ObjectMapper json
@@ -32,10 +33,11 @@ public class IntegracaoDocuseal {
     this.endereco = endereco.replaceAll("/+$", "");
     this.chave = chave;
     this.json = json;
+    this.destinos = destinos;
   }
 
   public Object criar(byte[] pdf, String nome, List<Map<String, Object>> campos) {
-    if (endereco.isBlank() || chave.isBlank()) throw erro(
+    if (endereco.isBlank() || chave.isBlank() || !destinos.autorizado("docuseal", endereco)) throw erro(
       HttpStatus.SERVICE_UNAVAILABLE,
       "DocuSeal não configurado. Defina APP_DOCUSEAL_URL e APP_DOCUSEAL_API_KEY no servidor."
     );

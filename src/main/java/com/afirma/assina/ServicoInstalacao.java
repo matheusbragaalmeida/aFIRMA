@@ -11,7 +11,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class ServicoInstalacao {
-    private static final List<String> SERVICOS = List.of("docuseal", "chatwoot", "mathesar", "maily", "sms", "whatsapp", "n8n");
+    private static final List<String> SERVICOS = List.of("docuseal", "chatwoot", "mathesar", "maily", "sms", "whatsapp", "n8n", "bpmn", "mailpit");
+    private final DestinosInstalacao destinos;
     private final JdbcTemplate banco;
     private final AcessoGlobal acesso;
     private final WhatsappInstalacao whatsapp;
@@ -22,7 +23,8 @@ class ServicoInstalacao {
     private final ReinicioChatwootInstalacao reinicioChatwoot;
 
     ServicoInstalacao(JdbcTemplate banco, TransactionTemplate transacao,
-            ContasServicosInstalacao contas, CofreCertificadoEmpresa cofre, ReinicioChatwootInstalacao reinicioChatwoot, AcessoGlobal acesso, WhatsappInstalacao whatsapp, N8nInstalacao n8n) {
+            ContasServicosInstalacao contas, CofreCertificadoEmpresa cofre, ReinicioChatwootInstalacao reinicioChatwoot, AcessoGlobal acesso, WhatsappInstalacao whatsapp, N8nInstalacao n8n, DestinosInstalacao destinos) {
+        this.destinos = destinos;
         this.n8n = n8n;
         this.banco = banco;
         this.acesso = acesso;
@@ -49,14 +51,14 @@ class ServicoInstalacao {
         etapas.add(daFirma(dados));
         for (String servico : SERVICOS) {
             var gravadas = banco.query("""
-                SELECT dados->>'estado' AS estado, dados->>'identificador' AS identificador, dados->>'motivo' AS motivo
+                SELECT dados->>'origem' AS origem, dados->>'estado' AS estado, dados->>'identificador' AS identificador, dados->>'motivo' AS motivo
                 FROM (SELECT "GlobalServicosInstalacao" -> CAST(? AS text) AS dados
                     FROM "GLOBAL" WHERE "GlobalId"=?) conta
                 WHERE dados IS NOT NULL
                 """, (linha, indice) -> new Etapa(servico, linha.getString("estado"),
-                    linha.getString("identificador"), linha.getString("motivo")), servico,
+                    linha.getString("identificador"), linha.getString("motivo"), linha.getString("origem")), servico,
                     dados == null ? null : dados.administrador());
-            if (gravadas.isEmpty() && servico.equals("n8n")) continue;
+            if (gravadas.isEmpty() && List.of("n8n", "bpmn", "mailpit").contains(servico)) continue;
             var etapa = gravadas.isEmpty() ? new Etapa(servico, "PENDENTE", null, null) : gravadas.getFirst();
             if ("BLOQUEADO".equals(etapa.estado()) && contas.configurado(servico)
                     && ("O endereço de provisionamento deste serviço não está configurado.".equals(etapa.motivo())
@@ -84,7 +86,15 @@ class ServicoInstalacao {
         n8n.verificar(escolha);
     }
 
+    void testarDestino(DestinosInstalacao.Escolha escolha) {
+        destinos.testar(escolha);
+    }
+
     Situacao executar(Pedido pedido) {
+        if (pedido.destinos() != null && pedido.n8n() != null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha apenas uma origem para o n8n.");
+        var escolhas = pedido.destinos() == null ? java.util.Map.<String, DestinosInstalacao.Destino>of()
+                : destinos.validar(pedido.destinos());
         var automacao = pedido.n8n() == null ? null : n8n.verificar(pedido.n8n());
         return transacao.execute(estado -> {
             bloquear();
@@ -105,9 +115,24 @@ class ServicoInstalacao {
             String usuarioSms = pedido.usuarioSms() == null ? "" : pedido.usuarioSms().strip();
             var dados = inicializar(pedido, atual);
             if (automacao != null) gravar(dados.administrador(), "n8n", automacao);
-            if (pedido.pularAndroid() && !smsAtual.resolvida()) {
+            var separados = new java.util.HashSet<String>();
+            for (var entrada : escolhas.entrySet()) {
+                String id = entrada.getKey();
+                var destino = entrada.getValue();
+                if ("DOCKER".equals(destino.modo()) && !List.of("bpmn", "mailpit", "n8n").contains(id)) continue;
+                separados.add(id);
+                if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
+                String situacao = "DEPOIS".equals(destino.modo()) ? "DISPENSADO" : "ACESSIVEL";
+                gravar(dados.administrador(), id, new ContasServicosInstalacao.Resultado(situacao,
+                        "EXTERNO".equals(destino.modo()) ? destino.base() : null, null));
+                banco.update("""
+                    UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao",
+                        ARRAY[CAST(? AS text), 'origem'], to_jsonb(CAST(? AS text))) WHERE "GlobalId"=?
+                    """, id, destino.modo(), dados.administrador());
+            }
+            if (!separados.contains("sms") && pedido.pularAndroid() && !smsAtual.resolvida()) {
                 gravar(dados.administrador(), "sms", new ContasServicosInstalacao.Resultado("DISPENSADO", null, null));
-            } else if (configurarSms) {
+            } else if (configurarSms && !separados.contains("sms") && !smsAtual.resolvida()) {
                 var sms = testarSms(usuarioSms, pedido.senhaSms());
                 if (!"PRONTO".equals(sms.estado()) && "PRONTO".equals(smsAtual.estado())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, sms.motivo());
@@ -116,11 +141,11 @@ class ServicoInstalacao {
                 if (!"PRONTO".equals(sms.estado())) return situacao();
                 cofre.guardarCredencialSms(dados.administrador(), usuarioSms, pedido.senhaSms());
             }
-            if (atual.etapas().stream().noneMatch(etapa -> "whatsapp".equals(etapa.servico()) && etapa.resolvida())) {
+            if (!separados.contains("whatsapp") && atual.etapas().stream().noneMatch(etapa -> "whatsapp".equals(etapa.servico()) && etapa.resolvida())) {
                 gravar(dados.administrador(), "whatsapp", whatsapp.confirmar(pedido.whatsappConectado()));
             }
             for (String servico : SERVICOS) {
-                if (servico.equals("n8n") || servico.equals("sms") || servico.equals("whatsapp")) continue;
+                if (separados.contains(servico) || List.of("n8n", "sms", "whatsapp", "bpmn", "mailpit").contains(servico)) continue;
                 if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
                     var resultado = servico.equals("chatwoot") && whatsappPronto()
                             ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senha(), whatsapp)
@@ -287,13 +312,16 @@ class ServicoInstalacao {
 
     record Pedido(String nome, String sobrenome, String email, String usuarioLogin,
                   String senha, boolean pularAndroid, boolean whatsappConectado, String usuarioSms, String senhaSms,
-                  N8nInstalacao.Escolha n8n) {}
+                  N8nInstalacao.Escolha n8n, List<DestinosInstalacao.Escolha> destinos) {}
     record PedidoChatwoot(String email, String senha, Long organizacao) {}
     record VinculoChatwoot(List<ContasServicosInstalacao.OrganizacaoChatwoot> organizacoes, Situacao situacao) {}
     record Cadastro(String nome, String sobrenome, String email, String usuarioLogin) {}
-    record Etapa(String servico, String estado, String identificador, String motivo) {
+    record Etapa(String servico, String estado, String identificador, String motivo, String origem) {
+        Etapa(String servico, String estado, String identificador, String motivo) {
+            this(servico, estado, identificador, motivo, null);
+        }
         boolean resolvida() {
-            return "PRONTO".equals(estado) || (("n8n".equals(servico) || "sms".equals(servico) || "whatsapp".equals(servico)) && "DISPENSADO".equals(estado));
+            return "PRONTO".equals(estado) || "ACESSIVEL".equals(estado) || "DISPENSADO".equals(estado);
         }
     }
     record Situacao(Cadastro cadastro, List<Etapa> etapas, boolean concluida, boolean servicosProntos) {}

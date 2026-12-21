@@ -54,6 +54,7 @@ public class FiltroLimitesAssinatura extends OncePerRequestFilter {
                 && !requisicao.getServletPath().startsWith("/api/assineai/")
                 && !requisicao.getServletPath().startsWith("/api/instalacao/chatwoot")
                 && !requisicao.getServletPath().equals("/api/instalacao/whatsapp")
+                && !requisicao.getServletPath().equals("/api/instalacao/destino")
                 && !requisicao.getServletPath().equals("/api/instalacao/n8n")
                 && !requisicao.getServletPath().equals("/api/instalacao/sms")
                 && !(requisicao.getServletPath().startsWith("/api/passkey/") && "POST".equals(requisicao.getMethod()))

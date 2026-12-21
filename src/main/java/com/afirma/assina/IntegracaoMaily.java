@@ -1,11 +1,9 @@
 package com.afirma.assina;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -18,31 +16,27 @@ import tools.jackson.databind.ObjectMapper;
 class IntegracaoMaily {
   private final String endereco;
   private final ObjectMapper json;
-  private final HttpClient cliente = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+  private final DestinosInstalacao destinos;
 
-  IntegracaoMaily(@Value("${APP_MAILY_URL_INTERNA:}") String endereco, ObjectMapper json) {
+  IntegracaoMaily(@Value("${APP_MAILY_URL_INTERNA:}") String endereco, ObjectMapper json, DestinosInstalacao destinos) {
+    this.destinos = destinos;
     this.endereco = endereco.replaceAll("/+$", "");
     this.json = json;
   }
 
   String renderizar(JsonNode documento, String htmlLocal) {
-    if (endereco.isBlank() || documento == null || documento.isNull()) return htmlLocal;
-
+    var atual = destinos.atuais().get("maily");
+    String base = atual == null ? endereco : atual.base();
+    if (base == null || base.isBlank() || documento == null || documento.isNull()) return htmlLocal;
+    var cliente = N8nInstalacao.cliente(atual == null || !"EXTERNO".equals(atual.modo()));
     var dados = Map.of("content", documento.toString());
-    var pedido = HttpRequest.newBuilder(URI.create(endereco + "/api/v1/emails/preview"))
-        .timeout(Duration.ofSeconds(12))
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(dados)))
-        .build();
-    try {
-      var resposta = cliente.send(pedido, HttpResponse.BodyHandlers.ofString());
-      if (resposta.statusCode() != 200) throw indisponivel();
-      var html = json.readTree(resposta.body()).path("html");
+    var pedido = new Request.Builder().url(base + "/api/v1/emails/preview")
+        .post(RequestBody.create(json.writeValueAsString(dados), MediaType.get("application/json"))).build();
+    try (var resposta = cliente.newCall(pedido).execute()) {
+      if (resposta.code() != 200) throw indisponivel();
+      var html = json.readTree(resposta.body().string()).path("html");
       if (!html.isTextual() || html.asText().isBlank()) throw indisponivel();
       return html.asText();
-    } catch (InterruptedException erro) {
-      Thread.currentThread().interrupt();
-      throw indisponivel();
     } catch (IOException | tools.jackson.core.JacksonException erro) {
       throw indisponivel();
     }

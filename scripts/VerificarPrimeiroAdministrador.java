@@ -35,9 +35,9 @@ public class VerificarPrimeiroAdministrador {
         var acesso = new AcessoGlobal(banco);
         var contas = new Contas();
         var guia = new ServicoInstalacao(banco, transacao, contas, null, null, acesso,
-                new WhatsappInstalacao(null, ""), new N8nInstalacao(false, null));
+                new WhatsappInstalacao(null, ""), new N8nInstalacao(false, null), null);
         var pedido = new ServicoInstalacao.Pedido("Ana", "Teste", "ana@example.invalid", "ana293",
-                UUID.randomUUID().toString(), true, false, null, null, null);
+                UUID.randomUUID().toString(), true, false, null, null, null, null);
         conferir(guia.situacao().cadastro() == null, "Use uma base descartável vazia");
         var parcial = guia.executar(pedido);
         conferir(parcial.cadastro() != null && !parcial.servicosProntos(), "Falha não preservou o cadastro");
