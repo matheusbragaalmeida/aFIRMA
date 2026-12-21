@@ -30,6 +30,8 @@ class ContasServicosInstalacao {
     private final String docusealPublico;
     private final String chatwoot;
     private final String mathesar;
+    @Value("${AFIRMA_POSTGRES_BANCO:afirma_dev}")
+    private String bancoMathesar = "afirma_dev";
     private final String maily;
     private final String sms;
     private final ObjectMapper json;
@@ -302,7 +304,7 @@ class ContasServicosInstalacao {
 
     private boolean globalDisponivelNoMathesar(Sessao sessao) throws IOException, InterruptedException {
         long banco = localizarMathesar(
-                chamarMathesar(sessao, "databases.configured.list", Map.of()), "name", "afirma_dev", "id");
+                chamarMathesar(sessao, "databases.configured.list", Map.of()), "name", bancoMathesar, "id");
         if (banco == 0) return false;
         long esquema = localizarMathesar(
                 chamarMathesar(sessao, "schemas.list", Map.of("database_id", banco)), "name", "public", "oid");

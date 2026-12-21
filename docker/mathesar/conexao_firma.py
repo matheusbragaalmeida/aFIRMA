@@ -9,7 +9,7 @@ from django.db import transaction
 
 HOST = "postgres"
 PORTA = 5432
-BANCO = "afirma_dev"
+BANCO = os.environ.get("AFIRMA_POSTGRES_BANCO", "afirma_dev")
 PAPEL = "afirma_mathesar_global"
 
 

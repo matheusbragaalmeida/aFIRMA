@@ -91,6 +91,42 @@ class ServicoInstalacao {
         return contas.verificarSms(usuario, senha);
     }
 
+    Situacao alterarN8n(DestinosInstalacao.Escolha escolha) {
+        if (escolha == null || !"n8n".equals(escolha.servico()) || exigeAcessoAdministrativo())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira a instalação e o serviço escolhido.");
+        var destino = destinos.validar(List.of(escolha)).get("n8n");
+        return transacao.execute(estado -> {
+            bloquear();
+            var dados = carregar();
+            if (dados == null || exigeAcessoAdministrativo())
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "A instalação não permite alterar o n8n.");
+            var atual = situacao().etapas().stream().filter(e -> "n8n".equals(e.servico())).findFirst();
+            if ("DOCKER".equals(destino.modo()) && atual.isPresent()
+                    && "DOCKER".equals(atual.get().origem()) && "PRONTO".equals(atual.get().estado()))
+                return situacao();
+            gravarDestino(dados.administrador(), "n8n", destino);
+            return situacao();
+        });
+    }
+
+    private void gravarDestino(int administrador, String id, DestinosInstalacao.Destino destino) {
+        String estado = switch (destino.modo()) {
+            case "DEPOIS" -> "DISPENSADO";
+            case "DOCKER" -> "n8n".equals(id) ? "PENDENTE" : "ACESSIVEL";
+            default -> "ACESSIVEL";
+        };
+        gravar(administrador, id, new ContasServicosInstalacao.Resultado(estado,
+                "EXTERNO".equals(destino.modo()) ? destino.base() : null, null));
+        gravarOrigem(administrador, id, destino.modo());
+    }
+
+    private void gravarOrigem(int administrador, String id, String origem) {
+        banco.update("""
+            UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao",
+                ARRAY[CAST(? AS text), 'origem'], to_jsonb(CAST(? AS text))) WHERE "GlobalId"=?
+            """, id, origem, administrador);
+    }
+
     void testarN8n(N8nInstalacao.Escolha escolha) {
         if (escolha == null || "DEPOIS".equals(escolha.modo()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecione uma conexão.");
@@ -140,15 +176,10 @@ class ServicoInstalacao {
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
                 if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
                     gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senha(), false));
+                    gravarOrigem(dados.administrador(), id, destino.modo());
                 } else {
-                    String situacao = "DEPOIS".equals(destino.modo()) ? "DISPENSADO" : "ACESSIVEL";
-                    gravar(dados.administrador(), id, new ContasServicosInstalacao.Resultado(situacao,
-                            "EXTERNO".equals(destino.modo()) ? destino.base() : null, null));
+                    gravarDestino(dados.administrador(), id, destino);
                 }
-                banco.update("""
-                    UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao",
-                        ARRAY[CAST(? AS text), 'origem'], to_jsonb(CAST(? AS text))) WHERE "GlobalId"=?
-                    """, id, destino.modo(), dados.administrador());
             }
             if (!separados.contains("sms") && pedido.pularAndroid() && !smsAtual.resolvida()) {
                 gravar(dados.administrador(), "sms", new ContasServicosInstalacao.Resultado("DISPENSADO", null, null));
@@ -177,6 +208,54 @@ class ServicoInstalacao {
         });
     }
 
+    record OperacaoLocal(String servico, String texto, String senha) {}
+
+    Situacao operarLocal(OperacaoLocal pedido, ControleServicosLocais controle) {
+        var id = pedido == null ? null : pedido.servico();
+        if (id == null || !List.of("docuseal", "mathesar", "n8n", "sms", "whatsapp", "mailpit").contains(id))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Serviço inválido.");
+        return transacao.execute(estado -> {
+            bloquear();
+            var dados = carregar();
+            var atual = situacao();
+            if (dados == null || exigeAcessoAdministrativo() || atual.etapas().stream().noneMatch(e ->
+                    id.equals(e.servico()) && ("DOCKER".equals(e.origem()) || e.origem() == null)
+                    && !"DISPENSADO".equals(e.estado())))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Escolha um serviço Docker da instalação em andamento.");
+            if (pedido.senha() != null) {
+                if (!"mathesar".equals(id) || !"REDEFINIR MATHESAR".equals(pedido.texto()))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira a operação.");
+                carregarBloqueado(id);
+                validarSenha(pedido.senha());
+                String autorizacao = controle.estado();
+                if (!autorizacao.startsWith("ATIVO "))
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A autorização local expirou ou já foi usada.");
+                String usuario = autorizacao.substring(6);
+                controle.executar(java.util.Map.of("acao", "senha", "senha", pedido.senha()));
+                var cadastro = dados.cadastro();
+                var conta = new Cadastro(cadastro.nome(), cadastro.sobrenome(), cadastro.email(), usuario);
+                var acesso = contas.vincular(id, conta, pedido.senha());
+                if (!"PRONTO".equals(acesso.estado()))
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Senha alterada. Use Vincular conta para confirmar o acesso à base da FIRMA.");
+                gravar(dados.administrador(), id, acesso);
+            } else {
+                if (!("APAGAR " + id.toUpperCase(Locale.ROOT)).equals(pedido.texto()))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Digite a confirmação do serviço escolhido.");
+                controle.executar(java.util.Map.of("acao", "limpar", "servico", id));
+                if ("sms".equals(id))
+                    banco.update("UPDATE \"GLOBAL\" SET \"GlobalUsuarioSms\"=NULL, \"GlobalSenhaSms\"=NULL WHERE \"GlobalId\"=?", dados.administrador());
+                registrarLimpeza(dados.administrador(), id);
+            }
+            return situacao();
+        });
+    }
+
+    private void registrarLimpeza(int administrador, String id) {
+        gravar(administrador, id, new ContasServicosInstalacao.Resultado("PENDENTE", null,
+                "Dados locais excluídos. Verifique a disponibilidade do serviço."));
+    }
+
     record PedidoVinculo(String servico, String login, String senha) {}
 
     Situacao vincular(PedidoVinculo pedido) {
@@ -200,6 +279,7 @@ class ServicoInstalacao {
             if (!"PRONTO".equals(resultado.estado()))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, resultado.motivo());
             gravar(dados.administrador(), id, resultado);
+            if ("n8n".equals(id)) gravarOrigem(dados.administrador(), id, "DOCKER");
             return situacao();
         });
     }
@@ -245,9 +325,12 @@ class ServicoInstalacao {
         }
         return transacao.execute(estado -> {
             bloquear();
-            var dados = carregarBloqueado("chatwoot");
+            var dados = carregar();
+            if (dados == null || exigeAcessoAdministrativo() || situacao().etapas().stream().noneMatch(e ->
+                    "chatwoot".equals(e.servico()) && e.origem() == null && !"DISPENSADO".equals(e.estado())))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Selecione o Chatwoot Docker durante a instalação.");
             reinicioChatwoot.executar();
-            gravar(dados.administrador(), "chatwoot", new ContasServicosInstalacao.Resultado("PENDENTE", null, null));
+            registrarLimpeza(dados.administrador(), "chatwoot");
             return situacao();
         });
     }
@@ -255,7 +338,9 @@ class ServicoInstalacao {
     private Instalacao carregarBloqueado(String id) {
         var dados = carregar();
         if (dados == null || situacao().etapas().stream().noneMatch(etapa ->
-                id.equals(etapa.servico()) && "BLOQUEADO".equals(etapa.estado())
+                id.equals(etapa.servico()) && ("BLOQUEADO".equals(etapa.estado())
+                        || "n8n".equals(id) && !exigeAcessoAdministrativo()
+                            && ("PENDENTE".equals(etapa.estado()) || "PRONTO".equals(etapa.estado()) && "DOCKER".equals(etapa.origem())))
                         && (etapa.origem() == null || "DOCKER".equals(etapa.origem())))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Este serviço local não tem uma pendência de acesso.");
         }
