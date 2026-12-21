@@ -140,6 +140,8 @@ A limpeza na linha do Chatwoot exige digitar **APAGAR CHATWOOT**. Apaga contas, 
 
 **Excluir todos os dados da instalação local** fica no rodapé da tabela e só se aplica ao ambiente local dedicado. Exige digitar **APAGAR INSTALAÇÃO** e volta a Pessoal. A limpeza apaga os volumes do projeto Docker e recria os serviços. Cadastros, contas, passkeys, mensagens, anexos e sessões são perdidos. Os aplicativos no celular permanecem instalados e exigem novo vínculo. [Configuração técnica](TECHSPECS.md#operação-local).
 
+**Acompanhar a instalação** · Em Senha, o guia informa quais contas estão previstas. A tabela de Serviços permanece visível acima de Senha com o monitoramento ativo. Para editar, volte a Serviços. A confirmação inicia a fila. Acompanhe o serviço em execução, o tempo e a última atualização. Abra **Ver detalhes** para consultar os eventos. Uma perda de conexão deixa o resultado em aberto. **Verificar novamente** consulta o estado sem repetir a exclusão. Após a limpeza, o guia verifica se o servidor voltou. Se o n8n ainda precisar de proprietário, use **Avançar para Senha**. A confirmação da conta ocorre durante a configuração.
+
 ### Reinício do esquema
 
 Instalações novas recebem a estrutura atual. Bases legadas não são convertidas automaticamente. Os módulos dependentes do esquema antigo permanecem indisponíveis até sua adaptação. Consulte a [compatibilidade do banco](DATABASE.md#inicialização-sem-migrações).
