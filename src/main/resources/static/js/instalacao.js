@@ -191,7 +191,64 @@
   const apagarChatwoot = formularioReinicioChatwoot.querySelector('button[type=submit]');
   const cancelarReinicioChatwoot = document.getElementById('chatwoot-reinicio-cancelar');
 
-  function abrirReinicioChatwoot() {
+  const recuperar = document.getElementById('recuperar-mathesar');
+  const troca = recuperar.querySelector('form');
+  const avisoTroca = recuperar.querySelector('[role=status]');
+  function abrirRecuperacao() {
+    troca.reset();
+    avisoTroca.textContent = '';
+    recuperar.showModal();
+  }
+  recuperar.onclose = () => troca.reset();
+  recuperar.oncancel = evento => { if (troca.elements.nova.disabled) evento.preventDefault(); };
+  troca.querySelector('button[type=button]').onclick = () => recuperar.close();
+  troca.onsubmit = async evento => {
+    evento.preventDefault();
+    const senha = troca.elements.nova.value;
+    if (senha !== troca.elements.repetir.value) {
+      avisoTroca.textContent = 'As senhas precisam ser iguais.';
+      return;
+    }
+    for (const campo of troca.elements) campo.disabled = true;
+    avisoTroca.textContent = 'Confirmando acesso ao Mathesar…';
+    try {
+      const resposta = await fetch('/api/instalacao/local', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ servico: 'mathesar', texto: 'REDEFINIR MATHESAR', senha })
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Confira a autorização local.');
+      recuperar.close();
+      apresentar(dados, false, true);
+    } catch (erro) {
+      avisoTroca.textContent = erro.message;
+    } finally {
+      troca.reset();
+      for (const campo of troca.elements) campo.disabled = false;
+    }
+  };
+
+  let alvo;
+  let limpezaConcluida = false;
+  let frase;
+  function abrirLimpeza(id) {
+    alvo = id;
+    limpezaConcluida = false;
+    confirmacaoChatwoot.closest('.campo').hidden = apagarChatwoot.hidden = false;
+    cancelarReinicioChatwoot.textContent = 'Cancelar';
+    frase = 'APAGAR ' + id.toUpperCase();
+    const impactos = {
+      chatwoot: 'Contas, conversas, anexos e configurações do Chatwoot serão apagados.',
+      docuseal: 'Contas, documentos, modelos e assinaturas do DocuSeal serão apagados.',
+      mathesar: 'Contas, conexões e configurações do Mathesar serão apagadas. O PostgreSQL da FIRMA será preservado.',
+      n8n: 'Contas, fluxos, credenciais e histórico de execuções do n8n serão apagados.',
+      sms: 'Cadastros, mensagens e credenciais do gateway SMS local serão apagados.',
+      whatsapp: 'As sessões locais serão apagadas. Você precisará parear o aparelho novamente.',
+      mailpit: 'Todas as mensagens e anexos do Mailpit local serão apagados.'
+    };
+    janelaReinicioChatwoot.querySelector('h2').textContent = 'Excluir todos os dados locais de ' + nomes[id] + '?';
+    janelaReinicioChatwoot.querySelector('p').textContent = impactos[id] + ' Esta ação é irreversível.';
+    confirmacaoChatwoot.labels[0].textContent = 'Digite ' + frase + ' para confirmar';
     formularioReinicioChatwoot.reset();
     apagarChatwoot.disabled = true;
     estadoReinicioChatwoot.textContent = '';
@@ -199,33 +256,44 @@
   }
 
   confirmacaoChatwoot.addEventListener('input', () => {
-    apagarChatwoot.disabled = confirmacaoChatwoot.value !== 'APAGAR CHATWOOT';
+    apagarChatwoot.disabled = confirmacaoChatwoot.value !== frase;
   });
 
   cancelarReinicioChatwoot.addEventListener('click', () => janelaReinicioChatwoot.close());
+  janelaReinicioChatwoot.addEventListener('close', () => {
+    if (limpezaConcluida) grade.destacar(alvo);
+  });
   janelaReinicioChatwoot.addEventListener('cancel', evento => {
     if (confirmacaoChatwoot.disabled) evento.preventDefault();
   });
 
   formularioReinicioChatwoot.addEventListener('submit', async evento => {
     evento.preventDefault();
-    if (confirmacaoChatwoot.value !== 'APAGAR CHATWOOT' || confirmacaoChatwoot.disabled) return;
+    if (limpezaConcluida || confirmacaoChatwoot.value !== frase || confirmacaoChatwoot.disabled) return;
     apagarChatwoot.disabled = cancelarReinicioChatwoot.disabled = confirmacaoChatwoot.disabled = true;
-    estadoReinicioChatwoot.textContent = 'Apagando os dados do Chatwoot local...';
+    estadoReinicioChatwoot.textContent = 'Apagando os dados locais de ' + nomes[alvo] + '…';
     try {
-      const resposta = await fetch('/api/instalacao/chatwoot/reiniciar', {
+      const resposta = await fetch(alvo === 'chatwoot' ? '/api/instalacao/chatwoot/reiniciar' : '/api/instalacao/local', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto: confirmacaoChatwoot.value })
+        body: JSON.stringify(alvo === 'chatwoot' ? { texto: frase } : { servico: alvo, texto: frase })
       });
       const retorno = await resposta.json();
-      if (!resposta.ok) throw new Error(retorno.mensagem || 'Não foi possível reiniciar o Chatwoot.');
-      janelaReinicioChatwoot.close();
-      apresentar(retorno, false, true);
+      if (!resposta.ok) throw new Error(retorno.mensagem || 'Não foi possível limpar o serviço.');
+      limpezaConcluida = true;
+      confirmacaoChatwoot.closest('.campo').hidden = apagarChatwoot.hidden = true;
+      janelaReinicioChatwoot.querySelector('h2').textContent = 'Dados de ' + nomes[alvo] + ' excluídos';
+      janelaReinicioChatwoot.querySelector('p').textContent = 'Os demais serviços foram preservados.';
+      estadoReinicioChatwoot.textContent = 'Dados excluídos. Confira o serviço antes de continuar.';
+      cancelarReinicioChatwoot.textContent = 'Continuar em Serviços';
+      apresentar(retorno, false, false, true);
     } catch (erro) {
-      estadoReinicioChatwoot.textContent = erro.message;
+      estadoReinicioChatwoot.textContent = erro instanceof TypeError || erro instanceof SyntaxError
+        ? 'Não foi possível confirmar a exclusão. Recarregue o guia para conferir o estado antes de tentar novamente.'
+        : erro.message;
     } finally {
       apagarChatwoot.disabled = cancelarReinicioChatwoot.disabled = confirmacaoChatwoot.disabled = false;
+      if (limpezaConcluida) cancelarReinicioChatwoot.focus();
     }
   });
 
@@ -373,9 +441,24 @@
     mostrarPasso(anterior);
   });
   const nomes = { firma: 'aFIRMA' };
-  const grade = montarServicos(nomes, abrirVinculo, abrirReinicioChatwoot);
+  const grade = montarServicos(nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarN8n);
 
-  function apresentar(dados, abertura, recuperacao = false) {
+  async function salvarN8n(destino) {
+    servicos.disabled = avancar.disabled = voltar.disabled = true;
+    try {
+      const resposta = await fetch('/api/instalacao/destino?salvar=n8n', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(destino)
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível salvar a origem do n8n.');
+      apresentar(dados, false, false, true);
+      grade.destacar('n8n', 'Origem salva. A instância anterior foi preservada.');
+    } finally {
+      servicos.disabled = avancar.disabled = voltar.disabled = false;
+    }
+  }
+
+  function apresentar(dados, abertura, recuperacao = false, permanecer = false) {
     if (dados.concluida && !abertura) {
       location.replace('/afirma/trator');
       return;
@@ -385,7 +468,7 @@
     concluida = dados.concluida;
     limpeza.hidden = !cadastroGravado || concluida;
     navegacao.hidden = false;
-    grade.apresentar(dados.etapas, dados.catalogo);
+    grade.apresentar(dados.etapas, dados.catalogo, cadastroGravado && !concluida);
     const sms = dados.etapas.find(etapa => etapa.servico === 'sms');
     if (sms?.estado === 'DISPENSADO' || !enderecoSms) {
       pularAndroid = true;
@@ -405,7 +488,7 @@
     apenasMaily = cadastroGravado && pendentes.length === 1 && pendentes[0].servico === 'maily';
     const bloqueadas = pendentes.filter(e => e.estado === 'BLOQUEADO');
     resumoPendencias = bloqueadas.length ? 'Confira as pendências na tabela. Os serviços prontos serão mantidos.' : '';
-    const destino = abertura ? passoCadastro : bloqueadas.length ? passoServicos
+    const destino = abertura ? passoCadastro : permanecer || bloqueadas.length ? passoServicos
       : recuperacao ? passoSenhas : servicosProntos ? passoPasskey : passoServicos;
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
@@ -421,7 +504,7 @@
       }
     }
     mostrarPasso(destino, !abertura);
-    if (destino === passoServicos && bloqueadas.length)
+    if (!permanecer && destino === passoServicos && bloqueadas.length)
       document.querySelector('#servicos-guia .motivo-servico')?.scrollIntoView({ block: 'center' });
   }
 
@@ -538,7 +621,7 @@
       return;
     }
     if (etapaAtual === passoCadastro && servicosProntos) {
-      mostrarPasso(passoPasskey);
+      mostrarPasso(passoServicos);
       return;
     }
     if (etapaAtual === passoSenhas && apenasMaily && grade.docker('maily') && !grade.contasLocais().length) {
@@ -550,6 +633,10 @@
       return;
     }
     if (etapaAtual === passoServicos && !grade.validar()) return;
+    if (etapaAtual === passoServicos && servicosProntos) {
+      mostrarPasso(passoPasskey);
+      return;
+    }
     if (etapaAtual < passoWhatsapp && !(etapaAtual === passoSenhas && retomarContas)) {
       mostrarPasso(etapaAtual + 1);
       return;
