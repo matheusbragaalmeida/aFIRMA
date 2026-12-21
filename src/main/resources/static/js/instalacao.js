@@ -315,7 +315,7 @@
       const senha = formulario.elements.senha;
       senha.required = contas.length > 0;
       senha.disabled = !senha.required;
-      senha.closest('.campo').hidden = document.getElementById('instalacao-senha-ajuda').hidden = !senha.required;
+      senha.closest('.campo').hidden = !senha.required;
       if (!senha.required) senha.value = '';
       document.getElementById('contas-locais').textContent = contas.length
         ? 'A senha será usada para configurar ' + new Intl.ListFormat('pt-BR').format(contas) + '.'
