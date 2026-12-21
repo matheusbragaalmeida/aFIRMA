@@ -1,4 +1,6 @@
-function montarServicos(nomes) {
+function montarServicos(nomes, vincular, reiniciarChatwoot) {
+  const raiz = document.getElementById('servicos-guia');
+  const etapasPorId = new Map();
   const expansao = FirmaTrator.criarExpansao();
   const origens = { DOCKER: 'Docker', LOCAL: 'Local autorizado', EXTERNO: 'Externo', DEPOIS: 'Configurar depois' };
   const estados = { PRONTO: 'Pronto', DISPENSADO: 'Adiado', ACESSIVEL: 'Servidor acessível', BLOQUEADO: 'A confirmar' };
@@ -15,21 +17,55 @@ function montarServicos(nomes) {
     recursos: { selecao: false, edicao: false, detalhes: false, filtrosSalvos: false,
       selecionarColunas: false, filtrosHeader: false, ordenacao: false, reordenacao: false,
       redimensionamento: false, persistencia: false },
+    slots: { rodape: document.getElementById('limpeza-ambiente') },
     textos: { pagina: ({ total }) => total + ' serviços', busca: 'Buscar serviço' },
     renderCelula(item, id, celula) {
       celula.textContent = item[id];
+      const etapa = etapasPorId.get(item.id);
+      if (id === 'estado' && etapa?.motivo && (bloqueados.has(item.id) || etapa.estado === 'PENDENTE')) {
+        const aviso = document.createElement('small');
+        aviso.className = 'motivo-servico';
+        aviso.textContent = etapa.motivo;
+        celula.append(aviso);
+      }
+      if (id === 'nome' && etapa && etapa.estado !== 'DISPENSADO') {
+        const url = etapa.origem === 'EXTERNO' ? etapa.identificador : !etapa.origem ? raiz.dataset[item.id] : null;
+        if (url && (bloqueados.has(item.id) || salvos.has(item.id))) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Abrir ' + item.nome;
+          celula.append(link);
+        }
+      }
       celula.dataset.rotulo = { nome: "Serviço", origem: "Origem", estado: "Estado" }[id];
     },
-    larguraAcoes: 130, antesDeRenderizarLinhas: expansao.fechar,
+    larguraAcoes: 205, antesDeRenderizarLinhas: expansao.fechar,
     renderAcoes({ id }, celula) {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'botao-carteira';
       botao.textContent = 'Configurar';
       botao.setAttribute('aria-label', 'Configurar ' + nomes[id]);
-      botao.disabled = salvos.has(id);
+      if (salvos.has(id)) return;
       botao.onclick = () => configurar(id, botao);
-      FirmaTrator.preencherAcoes(celula, expansao.preparar(botao));
+      const acoes = [expansao.preparar(botao)];
+      function adicionar(texto, executar) {
+        const acao = document.createElement('button');
+        acao.type = 'button';
+        acao.className = 'botao-carteira';
+        acao.textContent = texto;
+        acao.setAttribute('aria-label', texto + ' · ' + nomes[id]);
+        acao.onclick = () => { expansao.fechar(); executar(); };
+        acoes.push(acao);
+      }
+      if (bloqueados.has(id) && comSenha.includes(id) && modo(id) === 'DOCKER') {
+        adicionar('Vincular conta', () => vincular(id));
+        if (id === 'chatwoot' && raiz.dataset.reinicioChatwoot === 'true')
+          adicionar('Excluir dados locais', reiniciarChatwoot);
+      }
+      FirmaTrator.preencherAcoes(celula, ...acoes);
     }
   });
 
@@ -105,9 +141,11 @@ function montarServicos(nomes) {
       ids = catalogo.map(servico => servico.id);
       comSenha = catalogo.filter(servico => servico.senhaPadrao).map(servico => servico.id);
       for (const servico of catalogo) nomes[servico.id] = servico.nome;
+      etapasPorId.clear();
       salvos.clear();
       bloqueados.clear();
       for (const e of etapas) {
+        etapasPorId.set(e.servico, e);
         if (e.estado === 'BLOQUEADO') bloqueados.add(e.servico);
         if (['PRONTO', 'DISPENSADO', 'ACESSIVEL'].includes(e.estado)) {
           if (e.servico === 'n8n' && !e.origem && e.estado === 'PRONTO') {
