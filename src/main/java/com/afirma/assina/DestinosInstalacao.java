@@ -89,7 +89,27 @@ final class DestinosInstalacao {
         return new Destino(item.modo(), base);
     }
 
+    String prontidao(String id) {
+        if (!DOCKER.containsKey(id)) throw erro("Serviço desconhecido.");
+        try {
+            testar(id, new Destino("DOCKER", DOCKER.get(id)));
+            if (!"n8n".equals(id)) return "DISPONIVEL";
+            var consulta = new Request.Builder().url(DOCKER.get(id) + "/rest/settings").build();
+            try (var resposta = N8nInstalacao.cliente(true).newCall(consulta).execute()) {
+                if (resposta.isSuccessful()) {
+                    var inicial = json.readTree(resposta.peekBody(262144).bytes()).path("data")
+                            .path("userManagement").path("showSetupOnFirstLoad");
+                    if (inicial.isBoolean()) return inicial.asBoolean() ? "CRIAR" : "VINCULAR";
+                }
+            }
+        } catch (ResponseStatusException | java.io.IOException | tools.jackson.core.JacksonException ignorada) {
+            // A inicialização pode ainda estar em curso.
+        }
+        return "AGUARDANDO";
+    }
+
     private void testar(String servico, Destino destino) {
+        ProgressoInstalacao.etapa(servico, "teste", "Testando a conexão.");
         var cliente = N8nInstalacao.cliente(!"EXTERNO".equals(destino.modo()));
         var pedido = new Request.Builder().url(destino.base() + ROTAS.get(servico)).build();
         try (var resposta = cliente.newCall(pedido).execute()) {
