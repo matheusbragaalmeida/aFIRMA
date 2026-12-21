@@ -1,4 +1,4 @@
-function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
+function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8n) {
   const raiz = document.getElementById('servicos-guia');
   const etapasPorId = new Map();
   const expansao = FirmaTrator.criarExpansao();
@@ -7,6 +7,7 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
   const escolhidos = new Map();
   const salvos = new Map();
   const bloqueados = new Set();
+  let editavel = false;
   let emInstalacao = false;
   let ids = [];
   let comSenha = [];
@@ -23,7 +24,10 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
     renderCelula(item, id, celula) {
       celula.textContent = item[id];
       const etapa = etapasPorId.get(item.id);
-      if (id === 'estado' && etapa?.motivo && (bloqueados.has(item.id) || etapa.estado === 'PENDENTE')) {
+      if (id === 'estado' && etapa?.estado === 'PENDENTE' && modo(item.id) === 'DOCKER'
+          && etapa.motivo?.startsWith('Dados locais excluídos')) {
+        progresso.iniciarVerificacao(item.id, celula);
+      } else if (id === 'estado' && etapa?.motivo && (bloqueados.has(item.id) || etapa.estado === 'PENDENTE')) {
         const aviso = document.createElement('small');
         aviso.className = 'motivo-servico';
         aviso.textContent = etapa.motivo;
@@ -54,6 +58,11 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
           link.textContent = 'Abrir PostgreSQL no Mathesar';
           celula.append(link);
         }
+      }
+      if (id === 'estado') {
+        const resumo = document.createElement('small');
+        resumo.dataset.progresso = item.id;
+        celula.append(resumo);
       }
       celula.dataset.rotulo = { nome: "Serviço", origem: "Origem", estado: "Estado" }[id];
     },
@@ -87,6 +96,10 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
       if (emInstalacao && permiteExcluir && modo(id) === 'DOCKER' && etapasPorId.has(id)
           && etapasPorId.get(id).estado !== 'DISPENSADO')
         adicionar('remover', 'Excluir dados locais', () => excluir(id));
+      for (const acao of acoes) {
+        acao.dataset.edicaoServico = '';
+        acao.disabled = !editavel;
+      }
       FirmaTrator.preencherAcoes(celula, ...acoes);
     }
   });
@@ -139,7 +152,7 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
       testar.disabled = salvar.disabled = true;
       aviso.textContent = 'Testando conexão…';
       try {
-        const resposta = await fetch('/api/instalacao/destino', {
+        const resposta = await progresso.enviar('Testar conexão', [id], '/api/instalacao/destino', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(escolha()), signal
         });
         if (signal.aborted || atual !== versao) return;
@@ -179,6 +192,11 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
   }
 
   return {
+    permitirEdicao(permitir) {
+      editavel = permitir;
+      raiz.toggleAttribute('data-somente-leitura', !permitir);
+      for (const acao of raiz.querySelectorAll('[data-edicao-servico]')) acao.disabled = !permitir;
+    },
     apresentar(etapas, catalogo, emAndamento) {
       emInstalacao = emAndamento;
       ids = catalogo.map(servico => servico.id);
@@ -188,6 +206,7 @@ function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
       salvos.clear();
       bloqueados.clear();
       for (const e of etapas) {
+        if (e.estado !== 'PENDENTE') progresso.limpar(e.servico);
         etapasPorId.set(e.servico, e);
         if (e.estado === 'BLOQUEADO') bloqueados.add(e.servico);
         if (['PRONTO', 'DISPENSADO', 'ACESSIVEL'].includes(e.estado)) {

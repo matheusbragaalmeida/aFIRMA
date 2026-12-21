@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/css/instalacao.css">
   <script src="/js/tabela-core.js" defer></script>
   <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/progresso-instalacao.js" defer></script>
   <script src="/js/servicos-instalacao.js" defer></script>
   <script src="/js/visibilidade-senha.js" defer></script>
   <script src="/js/instalacao.js" defer></script>
@@ -111,6 +112,15 @@
               <small id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</small>
             </div>
           </fieldset>
+          <template id="modelo-progresso">
+            <div class="guia-progresso" role="group" aria-label="Progresso da instalação">
+              <strong role="status" aria-atomic="true"></strong>
+              <small></small>
+              <ul></ul>
+              <details><summary>Ver detalhes</summary><ol tabindex="0" aria-label="Eventos da operação"></ol></details>
+              <button type="button" class="botao-carteira" hidden>Verificar novamente</button>
+            </div>
+          </template>
           <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
           <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
         </div>

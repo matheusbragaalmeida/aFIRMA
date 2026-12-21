@@ -145,3 +145,34 @@
 #servicos-guia .acoes-padrao .excluir-local { color: var(--accent); }
 #servicos-guia .acoes-padrao .botao-carteira { margin-block: 6px; padding: 6px; font-size: 13px; }
 #recuperar-mathesar .campo { margin-top: 12px; }
+
+.guia-progresso {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  text-align: left;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-margin: 80px;
+}
+.guia-progresso small { display: block; margin-block: 4px; font-variant-numeric: tabular-nums; }
+.guia-progresso ul { list-style: none; margin: 6px 0; padding: 0; }
+.guia-progresso summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.guia-progresso ol {
+  background: #091c15;
+  color: #dcfbe8;
+  padding: 12px;
+  list-style: none;
+  font: 13px/1.6 ui-monospace, monospace;
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0;
+}
+.guia-progresso [data-resultado="acao"], .guia-progresso [data-resultado="falha"] { color: #ffcb94; }
+.guia-progresso [hidden] { display: none !important; }
+.guia-progresso button { margin-top: 8px; }
+#servicos-guia .guia-progresso { font-size: 14px; padding: 8px; }
+#servicos-guia[data-somente-leitura] [data-avancar-senha] button { display: none; }
