@@ -25,6 +25,7 @@ import tools.jackson.databind.ObjectMapper;
 class ControleInstalacao {
     private static final String COOKIE_CADASTRO = "afirma_instalacao_passkey";
     private final ServicoInstalacao instalacao;
+    private final ControleServicosLocais controle;
     private final WhatsappInstalacao whatsapp;
     private final ReinicioAmbienteInstalacao reinicioAmbiente;
     private final CadastroPasskey cadastroPasskey;
@@ -48,9 +49,10 @@ class ControleInstalacao {
     @Value("${APP_INSTALACAO_SMS_TOKEN:}")
     private String smsToken;
 
-    ControleInstalacao(ServicoInstalacao instalacao, ConfiguracaoPasskey.OrigemPasskey origem,
+    ControleInstalacao(ControleServicosLocais controle, ServicoInstalacao instalacao, ConfiguracaoPasskey.OrigemPasskey origem,
             AcessoInstalacaoLocal acessoLocal, SessaoPasskey sessoes, ObjectMapper json,
             CadastroPasskey cadastroPasskey, WhatsappInstalacao whatsapp, ReinicioAmbienteInstalacao reinicioAmbiente) {
+        this.controle = controle;
         this.instalacao = instalacao;
         this.whatsapp = whatsapp;
         this.reinicioAmbiente = reinicioAmbiente;
@@ -67,6 +69,9 @@ class ControleInstalacao {
         resposta.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().getHeaderValue());
         var sessao = sessoes.buscar(pedido);
         if (!instalacao.exigeAcessoAdministrativo() || sessao != null) {
+            var estado = controle.estado();
+            modelo.addAttribute("controleLocal", estado.startsWith("ATIVO"));
+            modelo.addAttribute("recuperarMathesar", estado.startsWith("ATIVO ") ? estado.substring(6) : "");
             modelo.addAttribute("smsAndroid", smsAndroid);
             modelo.addAttribute("smsToken", smsToken);
         }
@@ -117,10 +122,12 @@ class ControleInstalacao {
     }
 
     @PostMapping(value = "/api/instalacao/destino", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Void> testarDestino(
+    ResponseEntity<?> testarDestino(
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
             @RequestBody DestinosInstalacao.Escolha escolha) {
         autorizar(origemPedido, pedido);
+        if ("n8n".equals(pedido.getParameter("salvar")))
+            return semCache(instalacao.alterarN8n(escolha));
         instalacao.testarDestino(escolha);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
@@ -157,6 +164,14 @@ class ControleInstalacao {
     }
 
     private record PedidoWhatsapp(String acao) {}
+
+    @PostMapping(value = "/api/instalacao/local", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<ServicoInstalacao.Situacao> operarLocal(
+            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
+            @RequestBody ServicoInstalacao.OperacaoLocal dados) {
+        autorizar(origemPedido, pedido);
+        return semCache(instalacao.operarLocal(dados, controle));
+    }
 
     @PostMapping(value = "/api/instalacao/vincular", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ServicoInstalacao.Situacao> vincular(

@@ -1,0 +1,6 @@
+services:
+  java:
+    environment:
+      APP_CANAL_SERVICOS: /controle-servicos/servicos.sock
+    volumes:
+      - "${AFIRMA_CANAL_SERVICOS:?Informe o diretório privado do controle de serviços}:/controle-servicos:ro"

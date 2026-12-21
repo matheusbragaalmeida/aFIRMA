@@ -57,6 +57,7 @@ services:
       APP_INSTALACAO_CHATWOOT: http://chatwoot:3000
       APP_INSTALACAO_CHATWOOT_PUBLICO: http://localhost:${CHATWOOT_PORTA:-3100}
       APP_INSTALACAO_MATHESAR: http://mathesar:8000
+      AFIRMA_POSTGRES_BANCO: ${AFIRMA_POSTGRES_BANCO:-afirma_dev}
       APP_INSTALACAO_MATHESAR_PUBLICO: http://localhost:${MATHESAR_PORTA:-8000}
       APP_DOCUSEAL_URL: ${APP_DOCUSEAL_URL:-http://docuseal:3000/api}
       APP_DOCUSEAL_HTTP_DOCKER: "true"
@@ -220,6 +221,7 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.production
       POSTGRES_HOST: mathesar-postgres
+      AFIRMA_POSTGRES_BANCO: ${AFIRMA_POSTGRES_BANCO:-afirma_dev}
       POSTGRES_DB: mathesar_django
       POSTGRES_USER: mathesar
       POSTGRES_PASSWORD: ${MATHESAR_POSTGRES_SENHA:-mathesar-local}
@@ -239,10 +241,12 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.configuracao_firma
       POSTGRES_HOST: mathesar-postgres
+      AFIRMA_POSTGRES_BANCO: ${AFIRMA_POSTGRES_BANCO:-afirma_dev}
       ALLOWED_HOSTS: localhost,127.0.0.1,mathesar
     volumes:
       - ./docker/mathesar/conexao_firma.py:/code/conexao_firma.py:ro
       - ./docker/mathesar/configuracao_firma.py:/code/config/settings/configuracao_firma.py:ro
+      - ./docker/mathesar/urls_firma.py:/code/urls_firma.py:ro
 
 volumes:
   baileys_dados:

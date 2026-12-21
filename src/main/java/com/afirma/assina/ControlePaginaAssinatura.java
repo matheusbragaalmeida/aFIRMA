@@ -45,7 +45,7 @@ public class ControlePaginaAssinatura {
     var atuais = destinos.atuais();
     modelo.addAttribute("docusealUrl", destinos.publico(atuais, "docuseal", docusealUrl, "/"));
     modelo.addAttribute("chatwootUrl", destinos.publico(atuais, "chatwoot", chatwootUrl, "/"));
-    modelo.addAttribute("mathesarUrl", destinos.publico(atuais, "mathesar", mathesarUrl, "/"));
+    modelo.addAttribute("mathesarUrl", destinos.publico(atuais, "mathesar", mathesarUrl.replaceFirst("/+$", "") + "/firma/", "/"));
     modelo.addAttribute("smsUrl", destinos.publico(atuais, "sms", smsUrl, "/health"));
     modelo.addAttribute("mailpitUrl", destinos.publico(atuais, "mailpit", "http://localhost:8025/", "/"));
     return "paginas/institucional/inicio";
