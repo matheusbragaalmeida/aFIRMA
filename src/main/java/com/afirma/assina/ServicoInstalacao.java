@@ -139,7 +139,7 @@ class ServicoInstalacao {
                 separados.add(id);
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
                 if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
-                    gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senha()));
+                    gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senha(), false));
                 } else {
                     String situacao = "DEPOIS".equals(destino.modo()) ? "DISPENSADO" : "ACESSIVEL";
                     gravar(dados.administrador(), id, new ContasServicosInstalacao.Resultado(situacao,
@@ -177,6 +177,33 @@ class ServicoInstalacao {
         });
     }
 
+    record PedidoVinculo(String servico, String login, String senha) {}
+
+    Situacao vincular(PedidoVinculo pedido) {
+        if (pedido == null || pedido.servico() == null || !List.of("docuseal", "mathesar", "n8n").contains(pedido.servico())
+                || pedido.senha() == null || pedido.senha().isEmpty() || pedido.senha().length() > 1024)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira o serviço e os dados da conta.");
+        var id = pedido.servico();
+        boolean usuario = "mathesar".equals(id);
+        String login = campo(pedido.login(), usuario ? 150 : 200);
+        if (!usuario && !login.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira o e-mail da conta.");
+        return transacao.execute(estado -> {
+            bloquear();
+            var dados = carregarBloqueado(id);
+            var anterior = dados.cadastro();
+            var cadastro = new Cadastro(anterior.nome(), anterior.sobrenome(),
+                    usuario ? anterior.email() : login.toLowerCase(Locale.ROOT),
+                    usuario ? login : anterior.usuarioLogin());
+            var resultado = "n8n".equals(id) ? n8n.configurarProprietario(cadastro, pedido.senha(), true)
+                    : contas.vincular(id, cadastro, pedido.senha());
+            if (!"PRONTO".equals(resultado.estado()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, resultado.motivo());
+            gravar(dados.administrador(), id, resultado);
+            return situacao();
+        });
+    }
+
     VinculoChatwoot vincularChatwoot(PedidoChatwoot pedido) {
         if (pedido == null || pedido.senha() == null || pedido.senha().isEmpty() || pedido.senha().length() > 1024) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o e-mail e a senha do Chatwoot.");
@@ -187,7 +214,7 @@ class ServicoInstalacao {
         }
         return transacao.execute(estado -> {
             bloquear();
-            var dados = carregarChatwootBloqueado();
+            var dados = carregarBloqueado("chatwoot");
             var acesso = contas.autenticarChatwoot(email, pedido.senha());
             var organizacoes = acesso.organizacoes();
             if (pedido.organizacao() == null && organizacoes.size() > 1) {
@@ -218,18 +245,19 @@ class ServicoInstalacao {
         }
         return transacao.execute(estado -> {
             bloquear();
-            var dados = carregarChatwootBloqueado();
+            var dados = carregarBloqueado("chatwoot");
             reinicioChatwoot.executar();
             gravar(dados.administrador(), "chatwoot", new ContasServicosInstalacao.Resultado("PENDENTE", null, null));
             return situacao();
         });
     }
 
-    private Instalacao carregarChatwootBloqueado() {
+    private Instalacao carregarBloqueado(String id) {
         var dados = carregar();
         if (dados == null || situacao().etapas().stream().noneMatch(etapa ->
-                "chatwoot".equals(etapa.servico()) && "BLOQUEADO".equals(etapa.estado()))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A configuração do Chatwoot não está bloqueada.");
+                id.equals(etapa.servico()) && "BLOQUEADO".equals(etapa.estado())
+                        && (etapa.origem() == null || "DOCKER".equals(etapa.origem())))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este serviço local não tem uma pendência de acesso.");
         }
         return dados;
     }
