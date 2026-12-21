@@ -106,9 +106,28 @@
 }
 
 .navegacao-instalacao .modulos-wizard {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .navegacao-instalacao .modulo-texto {
   overflow-wrap: anywhere;
+}
+
+#n8n-origem[hidden], #n8n-testar[hidden] { display: none; }
+#n8n-modo { width: 100%; }
+
+.navegacao-instalacao { background: var(--background); }
+.instalacao { padding-bottom: 170px; }
+.instalacao #automacao { scroll-margin-bottom: 160px; }
+
+@media (max-width: 1050px) {
+  .navegacao-instalacao .modulo-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .navegacao-instalacao .modulos-wizard { gap: 2px; }
+  .navegacao-instalacao .modulo-wizard { min-width: 0; padding: 2px; }
 }

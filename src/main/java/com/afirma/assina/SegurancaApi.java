@@ -103,7 +103,7 @@ public class SegurancaApi {
               "/api/passkey/login/opcoes", "/api/passkey/login", "/api/passkey/sair",
               "/api/passkey/cadastro/convite").permitAll()
           .requestMatchers(HttpMethod.POST, "/api/instalacao", "/api/instalacao/estado", "/api/instalacao/reiniciar",
-                  "/api/instalacao/passkey", "/api/instalacao/passkey/opcoes", "/api/instalacao/chatwoot", "/api/instalacao/chatwoot/reiniciar", "/api/instalacao/whatsapp", "/api/instalacao/sms").permitAll()
+                  "/api/instalacao/passkey", "/api/instalacao/passkey/opcoes", "/api/instalacao/chatwoot", "/api/instalacao/chatwoot/reiniciar", "/api/instalacao/whatsapp", "/api/instalacao/n8n", "/api/instalacao/sms").permitAll()
           .requestMatchers(HttpMethod.POST, "/api/preparacao-assineai/paginas", "/api/preparacao-assineai/previsualizar", "/api/preparacao-assineai/convites")
           .permitAll()
           .requestMatchers("/api/global/certificado", "/api/global/cadastro").permitAll()
