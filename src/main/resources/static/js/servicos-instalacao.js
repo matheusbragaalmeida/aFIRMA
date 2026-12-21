@@ -6,7 +6,7 @@ function montarServicos(nomes) {
   const salvos = new Map();
   const ids = Object.keys(nomes).filter(id => id !== 'firma');
   const modo = id => escolhidos.get(id)?.modo || salvos.get(id)?.origem
-    || (salvos.get(id)?.estado === 'DISPENSADO' || ['n8n', 'bpmn', 'mailpit'].includes(id) ? 'DEPOIS' : 'DOCKER');
+    || (salvos.get(id)?.estado === 'DISPENSADO' ? 'DEPOIS' : 'DOCKER');
   const tabela = FirmaTrator.montar({
     elemento: '#servicos-guia', rotulo: 'Serviços da instalação', storageId: 'instalacao-servicos',
     colunas: [{ id: 'nome', nome: 'Serviço' }, { id: 'origem', nome: 'Origem' }, { id: 'estado', nome: 'Estado' }],
