@@ -50,7 +50,7 @@ final class N8nInstalacao {
     }
 
     // Só o complemento Docker pode receber a senha padrão. Nunca usar a URL do formulário.
-    ContasServicosInstalacao.Resultado configurarProprietario(ServicoInstalacao.Cadastro cadastro, String senha) {
+    ContasServicosInstalacao.Resultado configurarProprietario(ServicoInstalacao.Cadastro cadastro, String senha, boolean apenasLogin) {
         if (!local) return ContasServicosInstalacao.bloqueado("Ative o complemento Docker do n8n.");
         var http = cliente(true);
         String base = "http://n8n:5678/rest/";
@@ -63,6 +63,8 @@ final class N8nInstalacao {
                         .path("userManagement").path("showSetupOnFirstLoad");
                 if (!inicial.isBoolean()) throw new IOException();
                 criar = inicial.asBoolean();
+                if (criar && apenasLogin)
+                    return ContasServicosInstalacao.bloqueado("O n8n ainda não tem proprietário. Volte a Senha para criar a conta.");
             }
             var campos = criar
                     ? Map.of("email", cadastro.email(), "firstName", cadastro.nome(),

@@ -89,9 +89,11 @@ class ControleInstalacao {
     @PostMapping("/api/instalacao/reiniciar")
     ResponseEntity<java.util.Map<String, String>> reiniciar(
             @RequestHeader(name = "Origin", required = false) String origemPedido,
-            HttpServletRequest pedido) {
+            HttpServletRequest pedido, @RequestBody(required = false) ConfirmacaoLimpeza confirmacao) {
         autorizar(origemPedido, pedido);
         String comando = "estado".equals(pedido.getParameter("acao")) ? "ESTADO" : "REINICIAR";
+        if ("REINICIAR".equals(comando) && (confirmacao == null || !"APAGAR INSTALAÇÃO".equals(confirmacao.texto())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme a exclusão dos dados da instalação.");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(java.util.Map.of("estado", reinicioAmbiente.consultar(comando)));
     }
@@ -156,6 +158,14 @@ class ControleInstalacao {
 
     private record PedidoWhatsapp(String acao) {}
 
+    @PostMapping(value = "/api/instalacao/vincular", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<ServicoInstalacao.Situacao> vincular(
+            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
+            @RequestBody ServicoInstalacao.PedidoVinculo credenciais) {
+        autorizar(origemPedido, pedido);
+        return semCache(instalacao.vincular(credenciais));
+    }
+
     @PostMapping(value = "/api/instalacao/chatwoot", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ServicoInstalacao.VinculoChatwoot> vincularChatwoot(
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
@@ -167,12 +177,12 @@ class ControleInstalacao {
     @PostMapping(value = "/api/instalacao/chatwoot/reiniciar", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ServicoInstalacao.Situacao> reiniciarChatwoot(
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody ConfirmacaoChatwoot confirmacao) {
+            @RequestBody ConfirmacaoLimpeza confirmacao) {
         autorizar(origemPedido, pedido);
         return semCache(instalacao.reiniciarChatwoot(confirmacao == null ? null : confirmacao.texto()));
     }
 
-    private record ConfirmacaoChatwoot(String texto) {}
+    private record ConfirmacaoLimpeza(String texto) {}
 
     @PostMapping("/api/instalacao/passkey/opcoes")
     ResponseEntity<String> opcoesPasskey(
