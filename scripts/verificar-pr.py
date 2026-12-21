@@ -3,6 +3,8 @@ import json
 import re
 import subprocess
 import sys
+import time
+import urllib.request
 
 REPO = "matheusbragaalmeida/aFIRMA"
 PROJETO = "PVT_kwHOAWAq-c4Biot4"  # Project 6 do mantenedor
@@ -30,11 +32,39 @@ query($pr:Int!) {
 """
 
 
+def projeto_publico(tipo, numero):
+    # O GITHUB_TOKEN pode omitir projetos pessoais públicos. Só aceitar o
+    # campo estruturado da issue ou o widget da barra lateral do próprio PR.
+    url = f"https://github.com/{REPO}/{tipo}/{int(numero)}"
+    with urllib.request.urlopen(url, timeout=15) as resposta:
+        pagina = resposta.read().decode()
+    if tipo == "issues":
+        trecho = re.search(r'data-target="react-app.embeddedData">(.*?)</script>', pagina, re.S)
+        if not trecho:
+            return False
+        dados = json.loads(trecho[1])["payload"]["issueViewerRoute"]["data"]["repository"]["issue"]
+        return dados["number"] == numero and any(
+            not item["node"]["isArchived"] and item["node"]["project"]["id"] == PROJETO
+            for item in dados["projectItems"]["edges"])
+    inicio = f'action="/{REPO}/projects/issues/{numero}"'
+    lateral = pagina.partition(inicio)[2].partition("</form>")[0]
+    return bool(re.search(r'<collapsible-sidebar-widget url="/memexes/25856888/items/[0-9]+/edit_form">', lateral)
+                and 'href="/users/matheusbragaalmeida/projects/6"' in lateral)
+
+
 def ler(numero):
     resposta = subprocess.check_output(
         ["gh", "api", "graphql", "-f", f"query={CONSULTA}", "-F", f"pr={int(numero)}"],
         text=True)
-    return json.loads(resposta)["data"]["repository"]["pullRequest"]
+    pr = json.loads(resposta)["data"]["repository"]["pullRequest"]
+    objetos = [("pull", int(numero), pr)]
+    for issue in pr["closingIssuesReferences"]["nodes"]:
+        if issue["repository"]["nameWithOwner"] == REPO:
+            objetos.append(("issues", issue["number"], issue))
+    for tipo, identificador, objeto in objetos:
+        if not objeto["projectItems"]["nodes"] and projeto_publico(tipo, identificador):
+            objeto["projectItems"]["nodes"].append({"project": {"id": PROJETO}, "isArchived": False})
+    return pr
 
 
 def validar(pr, sha):
@@ -69,7 +99,18 @@ def validar(pr, sha):
 
 
 if __name__ == "__main__":
-    erros = validar(ler(sys.argv[1]), sys.argv[2])
+    # O GitHub aplica os metadados em chamadas separadas logo após abrir o PR.
+    for tentativa in range(3):
+        try:
+            erros = validar(ler(sys.argv[1]), sys.argv[2])
+        except (OSError, ValueError, KeyError, subprocess.CalledProcessError):
+            if tentativa == 2:
+                raise
+        else:
+            if not erros:
+                break
+        if tentativa < 2:
+            time.sleep(6)
     if erros:
         raise SystemExit("\n".join(erros))
     print("Destino, revisão, propriedades e vínculo em Development conferidos.")
