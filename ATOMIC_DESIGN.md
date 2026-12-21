@@ -1,12 +1,12 @@
 # Atomic Design da FIRMA
 
-Este documento define como organizar e compor o frontend da aFIRMA com Thymeleaf, CSS e JavaScript. Aplica-se a todo o frontend. A reorganização será feita por módulos, preservando os fluxos existentes em cada etapa.
+Este documento define como organizar e compor o frontend da FIRMA com Thymeleaf, CSS e JavaScript. Aplica-se a todo o frontend. A reorganização será feita por módulos, preservando os fluxos existentes em cada etapa.
 
 Use o [catálogo de componentes](DESIGN.md#catálogo-de-componentes) para escolher a implementação e o [guia](src/main/resources/static/guia-de-estilo.html#controles) para conferir o resultado, [TRATOR.md](TRATOR.md) para o contrato das tabelas e [PRD.md](PRD.md) para o comportamento do produto.
 
 ## Camadas
 
-| Camada | Responsabilidade | Exemplo na aFIRMA |
+| Camada | Responsabilidade | Exemplo na FIRMA |
 | --- | --- | --- |
 | Átomo | Controle ou elemento visual que cumpre uma função básica. | Botão principal `.botao-navegacao-wizard`, rótulo, campo, ícone ou indicador de estado. |
 | Molécula | Conjunto pequeno de elementos que cumpre uma tarefa. | Campo de busca com botão ou controle de paginação com seletor de quantidade. |
