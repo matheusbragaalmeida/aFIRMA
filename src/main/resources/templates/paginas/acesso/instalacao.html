@@ -6,7 +6,12 @@
   <title>Configurar a FIRMA</title>
   <link rel="stylesheet" href="/css/assinatura.css">
   <link rel="stylesheet" href="/css/envelopes.css">
+  <link rel="stylesheet" href="/css/tabela-core.css">
+  <link rel="stylesheet" href="/css/trator-firma.css">
   <link rel="stylesheet" href="/css/instalacao.css">
+  <script src="/js/tabela-core.js" defer></script>
+  <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/servicos-instalacao.js" defer></script>
   <script src="/js/visibilidade-senha.js" defer></script>
   <script src="/js/instalacao.js" defer></script>
 </head>
@@ -63,24 +68,30 @@
               </div>
             </div>
             <p class="campo-largo nota-seguranca" id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</p>
-            <div class="campo">
-              <label for="n8n-modo">Conexão com o n8n</label>
-              <select id="n8n-modo" class="seletor-posicionamento" aria-describedby="n8n-ajuda">
-                <option value="DEPOIS">Configurar depois</option>
-                <option value="LOCAL">Local</option>
-                <option value="EXTERNO">Externo</option>
-              </select>
-            </div>
-            <div class="campo" id="n8n-origem" hidden>
-              <label for="n8n-endereco">Endereço público do n8n</label>
-              <input type="url" id="n8n-endereco" maxlength="270" autocomplete="off"
-                     aria-describedby="n8n-ajuda" placeholder="https://n8n.exemplo.com" disabled>
-            </div>
-            <p class="campo-largo nota-seguranca" id="n8n-ajuda">Você pode continuar a instalação sem o n8n.</p>
-            <div class="campo-largo">
-              <button class="botao-carteira" id="n8n-testar" type="button" hidden>Testar conexão</button>
-              <p class="instalacao-estado" id="n8n-estado" role="status"></p>
-            </div>
+            <p class="campo-largo">Escolha os serviços. As escolhas ficam neste guia até você clicar em Configurar contas. Docker usa os serviços já iniciados.</p>
+            <div class="campo-largo" id="servicos-guia"></div>
+            <template id="configurar-servico">
+              <div class="origem-servico">
+                <label>Origem
+                  <select class="seletor-posicionamento">
+                    <option value="DOCKER">Docker</option>
+                    <option value="LOCAL">Local autorizado</option>
+                    <option value="EXTERNO">Externo</option>
+                    <option value="DEPOIS">Configurar depois</option>
+                  </select>
+                </label>
+                <label hidden>Domínio HTTPS público
+                  <input type="url" maxlength="267" autocomplete="off" placeholder="https://servico.exemplo.org">
+                </label>
+                <label hidden><input type="checkbox"> <span></span></label>
+                <p role="status"></p>
+                <div>
+                  <button class="botao-carteira" type="button">Testar conexão</button>
+                  <button class="botao-carteira" type="button">Salvar escolha</button>
+                  <button class="botao-carteira" type="button">Cancelar</button>
+                </div>
+              </div>
+            </template>
           </fieldset>
           <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
           <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
@@ -150,6 +161,7 @@
               <button class="botao-carteira" id="instalacao-pular-android" type="button">Pular SMS</button>
             </div>
           </fieldset>
+          <p hidden>O guia vai manter a escolha feita em Senha. A conexão local foi pulada.</p>
         </div>
       </section>
 
@@ -167,6 +179,7 @@
               </div>
             </div>
           </fieldset>
+          <p hidden>O guia vai manter a escolha feita em Senha. A conexão local foi pulada.</p>
         </div>
       </section>
 

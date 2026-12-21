@@ -37,7 +37,7 @@
     </div>
   </footer>
   <nav class="modulos" aria-label="Projetos da FIRMA">
-    <a class="modulo modulo-talk" href="http://localhost:3000/" th:href="${docusealUrl}">
+    <a class="modulo modulo-talk" href="http://localhost:3000/" th:if="${!#strings.isEmpty(docusealUrl)}" th:href="${docusealUrl}">
       <span class="modulo-icone" aria-hidden="true">✳</span>
       <span class="modulo-texto"><strong>DocuSeal</strong><small>ASSINATURA DIGITAL</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
@@ -47,7 +47,7 @@
       <span class="modulo-texto"><strong>Assinatura PDF</strong><small>CARTÓRIO</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
     </a>
-    <a class="modulo modulo-talk" href="http://localhost:3100/" th:href="${chatwootUrl}">
+    <a class="modulo modulo-talk" href="http://localhost:3100/" th:if="${!#strings.isEmpty(chatwootUrl)}" th:href="${chatwootUrl}">
       <span class="modulo-icone" aria-hidden="true">◉</span>
       <span class="modulo-texto"><strong>Chatwoot</strong><small>RELACIONAMENTO</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
@@ -58,28 +58,28 @@
       <span class="modulo-seta" aria-hidden="true">↗</span>
     </a>
     <a class="modulo modulo-talk" href="http://localhost:3202/playground"
-       th:href="${#strings.isEmpty(mailyUrl) ? 'http://localhost:3202/playground' : mailyUrl}">
+       th:if="${!#strings.isEmpty(mailyUrl)}" th:href="${mailyUrl}">
       <span class="modulo-icone" aria-hidden="true">✉</span>
       <span class="modulo-texto"><strong>Maily</strong><small>EDITOR DE E-MAIL</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
     </a>
-    <a class="modulo modulo-adv" href="http://localhost:3001/health" th:href="${smsUrl}">
+    <a class="modulo modulo-adv" href="http://localhost:3001/health" th:if="${!#strings.isEmpty(smsUrl)}" th:href="${smsUrl}">
       <span class="modulo-icone" aria-hidden="true">▤</span>
       <span class="modulo-texto"><strong>SMS</strong><small>ENVIO DE SMS</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
     </a>
-    <a class="modulo modulo-talk" href="http://localhost:8000/" th:href="${mathesarUrl}">
+    <a class="modulo modulo-talk" href="http://localhost:8000/" th:if="${!#strings.isEmpty(mathesarUrl)}" th:href="${mathesarUrl}">
       <span class="modulo-icone" aria-hidden="true">▦</span>
       <span class="modulo-texto"><strong>Mathesar</strong><small>CATÁLOGO POSTGRESQL</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
     </a>
     <a class="modulo modulo-adv" href="http://localhost:3201/"
-       th:href="${#strings.isEmpty(bpmnUrl) ? 'http://localhost:3201/' : bpmnUrl}">
+       th:if="${!#strings.isEmpty(bpmnUrl)}" th:href="${bpmnUrl}">
       <span class="modulo-icone" aria-hidden="true">◇</span>
       <span class="modulo-texto"><strong>bpmn-js</strong><small>MODELAGEM DE PROCESSOS</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
     </a>
-    <a class="modulo modulo-talk" href="http://localhost:8025/">
+    <a class="modulo modulo-talk" href="http://localhost:8025/" th:if="${!#strings.isEmpty(mailpitUrl)}" th:href="${mailpitUrl}">
       <span class="modulo-icone" aria-hidden="true">✉</span>
       <span class="modulo-texto"><strong>Mailpit</strong><small>CAIXA DE E-MAIL DE TESTE</small></span>
       <span class="modulo-seta" aria-hidden="true">↗</span>
