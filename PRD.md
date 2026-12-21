@@ -122,9 +122,9 @@ Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro 
 | --- | --- |
 | DocuSeal, Chatwoot e Mathesar | Criar ou confirmar as contas. Mathesar usa o usuário informado. DocuSeal e Chatwoot usam e-mail onde exigido. O Maily local oferece o editor de demonstração. |
 | SMS opcional | Mostrar endereço HTTPS e token do gateway privado. Receber usuário e senha gerados no Android. **Testar conexão** verifica credenciais e reconhecimento do aparelho sem enviar SMS nem gravar dados. Cifrar a senha ao salvar. |
-| Automação opcional | Escolher a origem do n8n em Serviços. Em Docker, criar o proprietário com nome, sobrenome, e-mail e senha padrão ao confirmar as contas. Se já houver proprietário, validar o acesso sem trocar a senha. Permitir corrigir falhas ou adiar a integração. |
+| Automação opcional | Escolher a origem do n8n em Serviços. Usar Configurar → Origem mesmo quando o n8n estiver pronto ou adiado. Para autenticar o proprietário da instância Docker, usar Vincular conta. Trocar o destino preserva a instância anterior. Em Docker, criar o proprietário com nome, sobrenome, e-mail e senha padrão ao confirmar as contas. Se já houver proprietário, validar o acesso sem trocar a senha. Permitir corrigir falhas ou adiar a integração. |
 | WhatsApp opcional | Parear por QR code e confirmar a conexão. É possível pular WhatsApp e SMS independentemente. |
-| Mathesar | Marcar como pronto após confirmar login e abrir a GLOBAL pela conexão **FIRMA**. |
+| Mathesar | Conectar automaticamente o Mathesar Docker à base PostgreSQL da instalação. Marcar como pronto após confirmar login e abrir a GLOBAL pela conexão **FIRMA**. Exibir um único atalho para a base após confirmar o acesso. |
 
 **Chatwoot.** Em instância vazia, habilitar o formulário nativo de cadastro e conferir os requisitos da senha antes do envio. Se o formulário estiver indisponível e o login falhar, informar ambas as condições sem concluir que existe uma conta. Para conta existente, verificar credenciais próprias e administração de organização ativa. Se houver várias, permitir escolher. Guardar identificadores da organização e do usuário. Usar a senha apenas na verificação.
 
@@ -132,7 +132,11 @@ Com WhatsApp conectado, criar ou reutilizar a caixa **WhatsApp da FIRMA**, adici
 
 **Recuperar acesso.** A coluna Estado de Serviços apresenta o motivo da falha na própria linha. Vincular conta confirma uma conta existente de DocuSeal, Chatwoot, Mathesar ou n8n sem criar uma conta ou redefinir a senha. A última pendência resolvida devolve o operador a Senha. Contas já confirmadas ficam fora da senha padrão. Se nenhuma precisar dela, basta avançar.
 
-**Excluir dados locais** na linha do Chatwoot exige digitar **APAGAR CHATWOOT**. Apaga contas, conversas, anexos, configurações e sessões dessa instância. Mesmo após recarregar, o guia mostra que aguarda cadastro. Preserva o cadastro da FIRMA e os demais serviços.
+**Recuperar o Mathesar.** Durante a instalação, a conta administrativa autorizada no computador pode redefinir a senha de um Mathesar Docker bloqueado. A senha é digitada duas vezes e o guia tenta vincular a conta. O atalho Abrir PostgreSQL no Mathesar leva à base configurada da instalação com as permissões da conexão FIRMA. A limpeza do Mathesar apaga seus metadados, contas e conexões, preservando os dados do PostgreSQL da FIRMA.
+
+**Excluir dados locais** exige selecionar o serviço e digitar a frase exclusiva exibida no diálogo. A ação é restrita aos serviços Docker da instalação em andamento. O diálogo indica o progresso e aguarda confirmação do resultado. O guia permanece em Serviços e mantém o aviso de exclusão na linha até a próxima configuração. O controle local atende DocuSeal, Mathesar, n8n, Mailpit, gateway SMS e ponte WhatsApp ativos. Maily e BPMN são editores sem armazenamento próprio neste Compose. Serviços adiados ou externos ficam fora da limpeza.
+
+A limpeza na linha do Chatwoot exige digitar **APAGAR CHATWOOT**. Apaga contas, conversas, anexos, configurações e sessões dessa instância. Mesmo após recarregar, o guia mostra que aguarda cadastro. Preserva o cadastro da FIRMA e os demais serviços.
 
 **Excluir todos os dados da instalação local** fica no rodapé da tabela e só se aplica ao ambiente local dedicado. Exige digitar **APAGAR INSTALAÇÃO** e volta a Pessoal. A limpeza apaga os volumes do projeto Docker e recria os serviços. Cadastros, contas, passkeys, mensagens, anexos e sessões são perdidos. Os aplicativos no celular permanecem instalados e exigem novo vínculo. [Configuração técnica](TECHSPECS.md#operação-local).
 

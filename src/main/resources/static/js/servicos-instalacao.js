@@ -1,4 +1,4 @@
-function montarServicos(nomes, vincular, reiniciarChatwoot) {
+function montarServicos(nomes, vincular, excluir, recuperar, salvarN8n) {
   const raiz = document.getElementById('servicos-guia');
   const etapasPorId = new Map();
   const expansao = FirmaTrator.criarExpansao();
@@ -7,6 +7,7 @@ function montarServicos(nomes, vincular, reiniciarChatwoot) {
   const escolhidos = new Map();
   const salvos = new Map();
   const bloqueados = new Set();
+  let emInstalacao = false;
   let ids = [];
   let comSenha = [];
   const modo = id => escolhidos.get(id)?.modo || salvos.get(id)?.origem
@@ -28,7 +29,7 @@ function montarServicos(nomes, vincular, reiniciarChatwoot) {
         aviso.textContent = etapa.motivo;
         celula.append(aviso);
       }
-      if (id === 'nome' && etapa && etapa.estado !== 'DISPENSADO') {
+      if (id === 'nome' && etapa && etapa.estado !== 'DISPENSADO' && !(item.id === 'mathesar' && modo(item.id) === 'DOCKER')) {
         const url = etapa.origem === 'EXTERNO' ? etapa.identificador : !etapa.origem ? raiz.dataset[item.id] : null;
         if (url && (bloqueados.has(item.id) || salvos.has(item.id))) {
           const link = document.createElement('a');
@@ -39,32 +40,53 @@ function montarServicos(nomes, vincular, reiniciarChatwoot) {
           celula.append(link);
         }
       }
+      if (id === 'nome' && item.id === 'mathesar' && modo(item.id) === 'DOCKER' && raiz.dataset.mathesar) {
+        if (etapa?.estado !== 'PRONTO') {
+          const texto = document.createElement('small');
+          texto.className = 'motivo-servico';
+          texto.textContent = 'A conexão com o PostgreSQL da FIRMA é automática. Conclua o acesso em Senha.';
+          celula.append(texto);
+        } else {
+          const link = document.createElement('a');
+          link.href = new URL('/firma/', raiz.dataset.mathesar).href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Abrir PostgreSQL no Mathesar';
+          celula.append(link);
+        }
+      }
       celula.dataset.rotulo = { nome: "Serviço", origem: "Origem", estado: "Estado" }[id];
     },
-    larguraAcoes: 205, antesDeRenderizarLinhas: expansao.fechar,
+    larguraAcoes: 144, antesDeRenderizarLinhas: expansao.fechar,
     renderAcoes({ id }, celula) {
-      const botao = document.createElement('button');
-      botao.type = 'button';
-      botao.className = 'botao-carteira';
-      botao.textContent = 'Configurar';
-      botao.setAttribute('aria-label', 'Configurar ' + nomes[id]);
-      if (salvos.has(id)) return;
-      botao.onclick = () => configurar(id, botao);
-      const acoes = [expansao.preparar(botao)];
-      function adicionar(texto, executar) {
-        const acao = document.createElement('button');
-        acao.type = 'button';
-        acao.className = 'botao-carteira';
-        acao.textContent = texto;
-        acao.setAttribute('aria-label', texto + ' · ' + nomes[id]);
-        acao.onclick = () => { expansao.fechar(); executar(); };
+      const botao = FirmaTabela.botaoAcao('configurar', 'Configurar ' + nomes[id], () => configurar(id, botao));
+      const acoes = salvos.has(id) && !(id === 'n8n' && emInstalacao) ? [] : [expansao.preparar(botao)];
+      function adicionar(tipo, texto, executar) {
+        const acao = FirmaTabela.botaoAcao(tipo, texto + ' · ' + nomes[id], () => {
+          expansao.fechar();
+          return executar();
+        });
+        // A instalação usa confirmação digitada em vez do diálogo genérico do Trator.
+        if (tipo === 'remover') acao.classList.replace('destrutivo', 'excluir-local');
         acoes.push(acao);
       }
-      if (bloqueados.has(id) && comSenha.includes(id) && modo(id) === 'DOCKER') {
-        adicionar('Vincular conta', () => vincular(id));
-        if (id === 'chatwoot' && raiz.dataset.reinicioChatwoot === 'true')
-          adicionar('Excluir dados locais', reiniciarChatwoot);
+      if ((bloqueados.has(id) || id === 'n8n' && emInstalacao && etapasPorId.has(id)) && comSenha.includes(id) && modo(id) === 'DOCKER') {
+        adicionar('vincular', 'Vincular conta', () => vincular(id));
+        if (id === 'mathesar' && raiz.dataset.recuperar) {
+          const redefinir = document.createElement('button');
+          redefinir.type = 'button';
+          redefinir.className = 'botao-carteira';
+          redefinir.textContent = 'Redefinir senha';
+          redefinir.onclick = () => { expansao.fechar(); recuperar(); };
+          acoes.push(redefinir);
+        }
       }
+      const permiteExcluir = id === 'chatwoot'
+        ? raiz.dataset.reinicioChatwoot === 'true'
+        : raiz.dataset.controle === 'true' && ['docuseal', 'mathesar', 'n8n', 'sms', 'whatsapp', 'mailpit'].includes(id);
+      if (emInstalacao && permiteExcluir && modo(id) === 'DOCKER' && etapasPorId.has(id)
+          && etapasPorId.get(id).estado !== 'DISPENSADO')
+        adicionar('remover', 'Excluir dados locais', () => excluir(id));
       FirmaTrator.preencherAcoes(celula, ...acoes);
     }
   });
@@ -87,7 +109,7 @@ function montarServicos(nomes, vincular, reiniciarChatwoot) {
     const [testar, salvar, cancelar] = painel.querySelectorAll('button');
     const aviso = painel.querySelector('p');
     seletor.value = modo(id);
-    url.value = escolhidos.get(id)?.endereco || '';
+    url.value = escolhidos.get(id)?.endereco || (salvos.get(id)?.origem === 'EXTERNO' ? salvos.get(id).identificador : '') || '';
     let versao = 0;
     function atualizarTeste() {
       versao++;
@@ -121,23 +143,44 @@ function montarServicos(nomes, vincular, reiniciarChatwoot) {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(escolha()), signal
         });
         if (signal.aborted || atual !== versao) return;
-        if (resposta.status !== 204) throw new Error();
+        if (resposta.status !== 204) {
+          const erro = await resposta.json().catch(() => ({}));
+          throw new Error(erro.mensagem || 'Confira a autorização e a disponibilidade do servidor.');
+        }
         salvar.disabled = false;
         aviso.textContent = 'Servidor acessível. O teste não confirma a conta.';
-      } catch {
-        if (atual === versao) aviso.textContent = 'Confira a autorização e a disponibilidade do servidor.';
+      } catch (erro) {
+        if (atual === versao) aviso.textContent = erro.message;
       } finally {
         if (atual === versao) testar.disabled = false;
       }
     };
-    salvar.onclick = () => { escolhidos.set(id, escolha()); bloqueados.delete(id); atualizar(); };
+    salvar.onclick = async () => {
+      const destino = escolha();
+      if (id === 'n8n' && emInstalacao) {
+        for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = true;
+        aviso.textContent = 'Salvando a origem do n8n…';
+        try {
+          await salvarN8n(destino);
+        } catch (erro) {
+          for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = false;
+          atualizarTeste();
+          aviso.textContent = erro.message;
+        }
+        return;
+      }
+      escolhidos.set(id, destino);
+      bloqueados.delete(id);
+      atualizar();
+    };
     cancelar.onclick = () => { expansao.fechar(); botao.focus(); };
     atualizarTeste();
     seletor.focus();
   }
 
   return {
-    apresentar(etapas, catalogo) {
+    apresentar(etapas, catalogo, emAndamento) {
+      emInstalacao = emAndamento;
       ids = catalogo.map(servico => servico.id);
       comSenha = catalogo.filter(servico => servico.senhaPadrao).map(servico => servico.id);
       for (const servico of catalogo) nomes[servico.id] = servico.nome;
@@ -156,6 +199,21 @@ function montarServicos(nomes, vincular, reiniciarChatwoot) {
         }
       }
       atualizar();
+    },
+    destacar(id, mensagem) {
+      const linha = [...raiz.querySelectorAll('tbody tr')].find(tr =>
+        tr.querySelector('[data-rotulo="Serviço"]')?.firstChild?.textContent === nomes[id]);
+      const estado = linha?.querySelector('[data-rotulo="Estado"]');
+      if (!estado) return;
+      if (mensagem) {
+        const aviso = document.createElement('small');
+        aviso.className = 'motivo-servico';
+        aviso.textContent = mensagem;
+        estado.append(aviso);
+      }
+      estado.tabIndex = -1;
+      estado.focus({ preventScroll: true });
+      estado.scrollIntoView({ block: 'center' });
     },
     validar() {
       const aviso = document.querySelector('#servicos-guia .origem-servico p');

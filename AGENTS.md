@@ -34,6 +34,8 @@ Ative [iniciar-tarefas](.agents/skills/iniciar-tarefas/SKILL.md) só pelo comand
 
 ## Serviços que exigem cadastro
 
+Na tabela de Serviços, reutilize as ações do Trator. **Configurar → Origem** escolhe o servidor. **Vincular conta** autentica uma conta existente. Não crie um botão de conexão exclusivo por integração nem renomeie as opções de origem por serviço. Antes de entregar, compare a linha alterada com outra integração no mesmo estado e confira os ícones, os rótulos, a ordem das opções e o diálogo de vínculo em tela larga e estreita.
+
 Ao integrar um serviço que exige cadastro prévio, inclua a configuração no guia de instalação na mesma entrega. Cadastre o serviço em `ServicoInstalacao.CATALOGO`, que alimenta a tabela de Serviços e o resumo de Senha. Implemente a criação ou confirmação da conta local. Se o serviço exigir outro método de acesso, indique a etapa própria e documente o motivo. Nunca envie a senha padrão a destinos externos ou locais informados pelo operador. Teste instalação nova, conta existente, credencial recusada, adiamento e retomada sem redefinir senhas. Atualize PRD, TECHSPECS e o registro de manutenção.
 
 ## Interface
