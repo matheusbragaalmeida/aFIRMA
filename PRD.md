@@ -91,7 +91,28 @@ Inventariar falhas de preparação, armazenamento, envio, reenvio, abertura, ver
 | Conteúdo mudou | Iniciar nova coleta para a nova versão e manter o histórico anterior. |
 | Signatário obrigatório recusou | Encerrar como **Recusado**, invalidar convites pendentes e mostrar quem recusou e quem já assinou. Para retomar, criar outro envelope a partir do anterior e manter o recusado no histórico. |
 
+## Instalação e infraestrutura planejadas
+
+O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organiza o trabalho abaixo. As fases indicam o escopo pretendido. A disponibilidade atual está em [Instalação inicial](#instalação-inicial).
+
+| Fase | Resultado esperado |
+| --- | --- |
+| P0 · #412 a #415 | Guia com cinco passos. Centralizar destinos e credenciais em Senha. Permitir Docker, serviço local existente, servidor remoto e adiamento de opcionais. Informar o que falta, testar antes de salvar e retomar sem duplicar contas. Aplicar controle de acesso desde a primeira entrega. |
+| P1 · #416 a #418 | Antes do guia, apresentar diagnóstico, recomendação e planos mínimo, completo e personalizado. Reconhecer instalações anteriores e oferecer recuperação. |
+| P2 · #419 e #420 | Um mecanismo para instalador gráfico, navegador, terminal e agentes de IA. Assistir iniciantes no Windows, Linux e macOS e permitir instalação sem tela em servidor. |
+| P3 · #421 e #422 | Aba Serviços do Trator com assistente individual, filtros, seletor de colunas e operações por registro. Consultar dependências, versões, disponibilidade, CPU, memória, armazenamento, logs e histórico. Testar acessos, atualizar, instalar, remover, iniciar, parar, reiniciar, trocar destino, fazer backup e restaurar. |
+| P4 · #423 e #424 | Cadastrar servidores, conectar por APIs ou vincular agentes, distribuir e transferir serviços. Uma única instalação continua atendendo uma pessoa ou empresa. |
+| P5 · #425 e #426 | No mesmo Trator, oferecer as abas API e Segurança. Manter operações administrativas fora da API pública. |
+
+**Escolha dos serviços.** O plano mínimo exige a aplicação e acesso a PostgreSQL, Redis e MinIO. Os três recursos podem ser locais ou externos em todos os planos. O completo oferece também DocuSeal, Chatwoot, Mathesar, Maily, n8n, SMS Gateway, ponte WhatsApp, modelador BPMN e Mailpit. O personalizado inicia apenas o necessário para as escolhas feitas. Mostrar as dependências compartilhadas antes de confirmar. Um servidor já instalado exige confirmação antes da reutilização.
+
+**Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos usam suas próprias credenciais. O administrador entra na aFIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
+
+**Boas-vindas e recuperação.** Indicar Pronto, Atenção, Bloqueado ou Opcional conforme o plano. Apresentar estimativas de espaço e consumo, portas alternativas e correções propostas. Permitir exportar relatório sem segredos. Oferecer retomada, reparo, importação, atualização ou nova instalação. Preservar dados e solicitar autorização explícita antes de operações destrutivas.
+
 ## Instalação inicial
+
+O guia segue **Pessoal → Senha → SMS → WhatsApp → Passkey**. O n8n fica em Senha. Os demais seletores de destino estão previstos na #413. Pular WhatsApp não envia o cadastro. A confirmação ocorre em **Configurar contas**.
 
 Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais. Depois de confirmar as opções de comunicação e automação, **Retomar** leva às pendências. Se faltar apenas a verificação do editor Maily, retomar sem pedir senha.
 
@@ -99,7 +120,7 @@ Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro 
 | --- | --- |
 | DocuSeal, Chatwoot e Mathesar | Criar ou confirmar as contas. Mathesar usa o usuário informado. DocuSeal e Chatwoot usam e-mail onde exigido. O Maily local oferece o editor de demonstração. |
 | SMS opcional | Mostrar endereço HTTPS e token do gateway privado. Receber usuário e senha gerados no Android. **Testar conexão** verifica credenciais e reconhecimento do aparelho sem enviar SMS nem gravar dados. Cifrar a senha ao salvar. |
-| Automação opcional | Após WhatsApp, permitir configurar o n8n depois, testar o complemento local já ativo ou informar um domínio HTTPS público. Testar sem gravar e verificar novamente ao configurar as contas. Permitir corrigir falhas sem repetir dados pessoais. |
+| Automação opcional | Em **Senha**, permitir configurar o n8n depois, testar o complemento local já ativo ou informar um domínio HTTPS público. Testar sem gravar e verificar novamente ao configurar as contas. Permitir corrigir falhas sem repetir dados pessoais. |
 | WhatsApp opcional | Parear por QR code e confirmar a conexão. É possível pular WhatsApp e SMS independentemente. |
 | Mathesar | Marcar como pronto após confirmar login e abrir a GLOBAL pela conexão **FIRMA**. |
 
