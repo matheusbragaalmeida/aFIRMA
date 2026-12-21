@@ -6,6 +6,8 @@ O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/gui
 
 ## Serviços no guia de instalação
 
+Na #413, o fluxo aprovado mantém os cinco passos da #412. Em Senha, a tabela do Trator mostra Serviço, Origem, Estado e Ações. Configurar expande a linha. O seletor, os botões e o aviso de conexão seguem os componentes do guia. No celular, os rótulos acompanham cada valor para manter o serviço e sua ação juntos. Mudar o domínio invalida a confirmação. Salvar escolha mantém o rascunho até Configurar contas.
+
 Em `/instalacao`, a #412 substitui a etapa Automação da #384 pelo seletor de n8n em Senha, conforme a prévia de cinco passos. A barra, a caixa e os passos permanecem transparentes inclusive ao passar o mouse. O número e a cor indicam o passo atual. O [guia](src/main/resources/templates/paginas/acesso/instalacao.html) reutiliza o seletor do catálogo, o botão e o estado de conexão do SMS. Apenas o modo Externo mostra o endereço. Em telas estreitas, a barra mostra números e mantém os nomes acessíveis. No Edge a 390 e 1280 px, o erro e a confirmação ficaram acima da barra após o ajuste de rolagem.
 
 Na retomada da #384, o botão do guia mostra **Retomar** após recuperar as opções gravadas. O estado resume o que falta e a lista prioriza pendências. No Edge a 390 e 1280 px, o cadastro parcial chegou diretamente à senha sem repetir etapas opcionais.
