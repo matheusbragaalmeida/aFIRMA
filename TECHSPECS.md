@@ -48,6 +48,12 @@ Frameworks e bibliotecas sem versão própria no POM seguem o gerenciamento de d
 
 Decisões do [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411). A #412 trata do guia. Os contratos abaixo orientam entregas futuras e não indicam suporte já disponível.
 
+### Cadastro de novas integrações
+
+O campo `catalogo` da situação da instalação vem de `ServicoInstalacao.CATALOGO`. Cada entrada define identificador, nome e uso da senha padrão. A tabela de Serviços, a lista em Senha e a validação do servidor usam esse catálogo. Ao adicionar um serviço, configure também os destinos e as rotas em `DestinosInstalacao`, implemente o cadastro e a retomada e valide o acesso real. Serviços com QR ou token têm fluxo próprio.
+
+No n8n Docker 3.6.8, testar a conexão consulta apenas a prontidão. Ao confirmar as contas, o servidor consulta `/rest/settings` e usa `/rest/owner/setup` somente quando a configuração inicial está pendente. Caso contrário, usa `/rest/login`. A resposta precisa confirmar o e-mail e o papel de proprietário. O guia descarta o cookie e não grava a senha no resultado. Em caso de recusa, corrija a credencial ou adie a integração. Repita os testes de criação e login ao mudar a versão do n8n, pois essas rotas são internas.
+
 ### Destinos no guia da #413
 
 O guia testa cada escolha em `POST /api/instalacao/destino`. O gateway exige acesso local e a aplicação confere a origem do navegador. O teste usa uma rota fixa por serviço, sem cookies, credenciais, proxy ou redirecionamento. Para destinos externos, informe apenas um domínio HTTPS e confirme o destino. O cliente verifica os endereços resolvidos na conexão. Uma resposta de autenticação indica que o servidor respondeu. A conta continua sem confirmação.
@@ -110,7 +116,7 @@ docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml c
 docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml up -d --build
 ```
 
-Abra [o editor local](http://localhost:5678) e crie a conta do proprietário. A porta externa pode ser ajustada em `AFIRMA_N8N_PORTA`. Confira [a prontidão](http://localhost:5678/healthz/readiness) na mesma porta. O volume `n8n_data` guarda fluxos e a chave das credenciais. Proteja a cópia integral desse volume. Não execute `down -v` para desligar o serviço.
+Em Serviços, mantenha o n8n em Docker e confirme em Configurar contas. Entre no [editor local](http://localhost:5678) com o e-mail e a senha usados no guia. A porta externa pode ser ajustada em `AFIRMA_N8N_PORTA`. Confira [a prontidão](http://localhost:5678/healthz/readiness) na mesma porta. O volume `n8n_data` guarda fluxos e a chave das credenciais. Proteja a cópia integral desse volume. Não execute `down -v` para desligar o serviço.
 
 O complemento liga o Java à rede privada `n8n_interna` e ativa `APP_N8N_LOCAL`. O n8n usa `n8n_saida` para acessar provedores externos. O Java mantém uma única rota padrão para que o gateway reconheça o acesso local. Para um fluxo publicado, use internamente `http://n8n:5678/webhook/atendimento`, substituindo o último segmento pelo caminho configurado. Cada segmento aceita letras ASCII, números, hífen e sublinhado. O endereço do navegador, rotas de teste e parâmetros de consulta não são aceitos nesse modo. Destinos externos continuam exigindo HTTPS público. O serviço não é pré-requisito para iniciar o Java.
 

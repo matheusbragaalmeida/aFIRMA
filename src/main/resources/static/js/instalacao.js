@@ -367,7 +367,7 @@
     const anterior = paineis.findLastIndex((painel, indice) => indice < etapaAtual && !painel.hidden);
     mostrarPasso(anterior);
   });
-  const nomes = { firma: 'aFIRMA', docuseal: 'DocuSeal', chatwoot: 'Chatwoot', mathesar: 'Mathesar', maily: 'Maily', sms: 'SMS Gateway', whatsapp: 'WhatsApp', n8n: 'n8n', bpmn: 'BPMN', mailpit: 'Mailpit' };
+  const nomes = { firma: 'aFIRMA' };
   const grade = montarServicos(nomes);
 
   function apresentar(dados, abertura) {
@@ -384,7 +384,7 @@
     resultado.hidden = !cadastroGravado;
     resultado.open = cadastroGravado && !dados.servicosProntos;
     const n8n = dados.etapas.find(etapa => etapa.servico === 'n8n');
-    grade.apresentar(dados.etapas);
+    grade.apresentar(dados.etapas, dados.catalogo);
     const sms = dados.etapas.find(etapa => etapa.servico === 'sms');
     if (sms?.estado === 'DISPENSADO' || !enderecoSms) {
       pularAndroid = true;

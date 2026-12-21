@@ -8,6 +8,9 @@ import java.time.Duration;
 import okhttp3.Dns;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.MediaType;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -44,6 +47,44 @@ final class N8nInstalacao {
             // Não expor dados da requisição ou o conteúdo retornado.
         }
         throw erro("Não foi possível confirmar a conexão com o n8n. Confira o serviço e tente novamente.");
+    }
+
+    // Só o complemento Docker pode receber a senha padrão. Nunca usar a URL do formulário.
+    ContasServicosInstalacao.Resultado configurarProprietario(ServicoInstalacao.Cadastro cadastro, String senha) {
+        if (!local) return ContasServicosInstalacao.bloqueado("Ative o complemento Docker do n8n.");
+        var http = cliente(true);
+        String base = "http://n8n:5678/rest/";
+        try {
+            boolean criar;
+            var consulta = new Request.Builder().url(base + "settings").build();
+            try (var resposta = http.newCall(consulta).execute()) {
+                if (!resposta.isSuccessful()) throw new IOException();
+                var inicial = json.readTree(resposta.peekBody(262144).bytes()).path("data")
+                        .path("userManagement").path("showSetupOnFirstLoad");
+                if (!inicial.isBoolean()) throw new IOException();
+                criar = inicial.asBoolean();
+            }
+            var campos = criar
+                    ? Map.of("email", cadastro.email(), "firstName", cadastro.nome(),
+                            "lastName", cadastro.sobrenome(), "password", senha)
+                    : Map.of("emailOrLdapLoginId", cadastro.email(), "password", senha);
+            var pedido = new Request.Builder().url(base + (criar ? "owner/setup" : "login"))
+                    .post(RequestBody.create(json.writeValueAsString(campos), MediaType.get("application/json")))
+                    .build();
+            try (var resposta = http.newCall(pedido).execute()) {
+                if (resposta.isSuccessful()) {
+                    var conta = json.readTree(resposta.peekBody(65536).bytes()).path("data");
+                    if (cadastro.email().equalsIgnoreCase(conta.path("email").asString(""))
+                            && conta.path("isOwner").asBoolean(false))
+                        return new ContasServicosInstalacao.Resultado("PRONTO", cadastro.email(), null);
+                }
+                return ContasServicosInstalacao.bloqueado(criar
+                        ? "O n8n não confirmou a criação do proprietário. Confira os dados e tente novamente."
+                        : "O n8n já tem proprietário. Confira o e-mail e a senha existentes ou adie o serviço.");
+            }
+        } catch (IOException | tools.jackson.core.JacksonException erro) {
+            return ContasServicosInstalacao.bloqueado("Não foi possível confirmar o proprietário do n8n. Tente novamente.");
+        }
     }
 
     static OkHttpClient cliente(boolean interno) {

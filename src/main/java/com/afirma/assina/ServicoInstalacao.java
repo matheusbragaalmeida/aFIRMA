@@ -11,7 +11,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class ServicoInstalacao {
-    private static final List<String> SERVICOS = List.of("docuseal", "chatwoot", "mathesar", "maily", "sms", "whatsapp", "n8n", "bpmn", "mailpit");
+    record Servico(String id, String nome, boolean senhaPadrao) {}
+    private static final List<Servico> CATALOGO = List.of(
+            new Servico("docuseal", "DocuSeal", true),
+            new Servico("chatwoot", "Chatwoot", true),
+            new Servico("mathesar", "Mathesar", true),
+            new Servico("maily", "Maily", false),
+            new Servico("sms", "SMS Gateway", false),
+            new Servico("whatsapp", "WhatsApp", false),
+            new Servico("n8n", "n8n", true),
+            new Servico("bpmn", "BPMN", false),
+            new Servico("mailpit", "Mailpit", false));
+    private static final List<String> SERVICOS = CATALOGO.stream().map(Servico::id).toList();
     private final DestinosInstalacao destinos;
     private final JdbcTemplate banco;
     private final AcessoGlobal acesso;
@@ -67,7 +78,7 @@ class ServicoInstalacao {
             }
             etapas.add(etapa);
         }
-        return new Situacao(dados == null ? null : dados.cadastro(), etapas,
+        return new Situacao(dados == null ? null : dados.cadastro(), etapas, CATALOGO,
                 etapas.stream().allMatch(Etapa::resolvida),
                 dados != null && etapas.stream().skip(1).allMatch(Etapa::resolvida));
     }
@@ -107,9 +118,11 @@ class ServicoInstalacao {
                 return situacao();
             }
 
-            boolean precisaSenha = atual.etapas().stream().anyMatch(e -> !e.resolvida()
-                    && List.of("docuseal", "chatwoot", "mathesar").contains(e.servico())
-                    && (!escolhas.containsKey(e.servico()) || "DOCKER".equals(escolhas.get(e.servico()).modo())));
+            boolean precisaSenha = CATALOGO.stream().filter(Servico::senhaPadrao).anyMatch(servico -> {
+                var escolha = escolhas.get(servico.id());
+                boolean docker = escolha != null ? "DOCKER".equals(escolha.modo()) : !"n8n".equals(servico.id());
+                return docker && atual.etapas().stream().noneMatch(e -> servico.id().equals(e.servico()) && e.resolvida());
+            });
             if (precisaSenha) validarSenha(pedido.senha());
             var smsAtual = atual.etapas().stream().filter(etapa -> "sms".equals(etapa.servico()))
                     .findFirst().orElseThrow();
@@ -125,9 +138,13 @@ class ServicoInstalacao {
                 if ("DOCKER".equals(destino.modo()) && !List.of("bpmn", "mailpit", "n8n").contains(id)) continue;
                 separados.add(id);
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
-                String situacao = "DEPOIS".equals(destino.modo()) ? "DISPENSADO" : "ACESSIVEL";
-                gravar(dados.administrador(), id, new ContasServicosInstalacao.Resultado(situacao,
-                        "EXTERNO".equals(destino.modo()) ? destino.base() : null, null));
+                if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
+                    gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senha()));
+                } else {
+                    String situacao = "DEPOIS".equals(destino.modo()) ? "DISPENSADO" : "ACESSIVEL";
+                    gravar(dados.administrador(), id, new ContasServicosInstalacao.Resultado(situacao,
+                            "EXTERNO".equals(destino.modo()) ? destino.base() : null, null));
+                }
                 banco.update("""
                     UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao",
                         ARRAY[CAST(? AS text), 'origem'], to_jsonb(CAST(? AS text))) WHERE "GlobalId"=?
@@ -327,6 +344,6 @@ class ServicoInstalacao {
             return "PRONTO".equals(estado) || "ACESSIVEL".equals(estado) || "DISPENSADO".equals(estado);
         }
     }
-    record Situacao(Cadastro cadastro, List<Etapa> etapas, boolean concluida, boolean servicosProntos) {}
+    record Situacao(Cadastro cadastro, List<Etapa> etapas, List<Servico> catalogo, boolean concluida, boolean servicosProntos) {}
     private record Instalacao(int administrador, Cadastro cadastro) {}
 }
