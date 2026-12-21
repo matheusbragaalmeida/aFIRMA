@@ -48,6 +48,14 @@ Frameworks e bibliotecas sem versão própria no POM seguem o gerenciamento de d
 
 Decisões do [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411). A #412 trata do guia. Os contratos abaixo orientam entregas futuras e não indicam suporte já disponível.
 
+### Destinos no guia da #413
+
+O guia testa cada escolha em `POST /api/instalacao/destino`. O gateway exige acesso local e a aplicação confere a origem do navegador. O teste usa uma rota fixa por serviço, sem cookies, credenciais, proxy ou redirecionamento. Para destinos externos, informe apenas um domínio HTTPS e confirme o destino. O cliente verifica os endereços resolvidos na conexão. Uma resposta de autenticação indica que o servidor respondeu. A conta continua sem confirmação.
+
+Para autorizar um serviço local, defina por exemplo `APP_INSTALACAO_LOCAL_MAILPIT=http://mailpit:8025` no ambiente do Java. O endereço do navegador é opcional e separado, por exemplo `APP_INSTALACAO_LOCAL_MAILPIT_PUBLICO=http://localhost:8025/`. Recrie o Java ao mudar essas variáveis. O navegador não escolhe um IP interno. Docker usa serviços já iniciados no Compose. O guia não inicia contêineres.
+
+O rascunho fica na memória da página. Configurar contas revalida os destinos selecionados e grava as escolhas por serviço em `GlobalServicosInstalacao`. Configurar depois dispensa a etapa. O Maily pode receber o conteúdo das prévias no destino confirmado. Para usar chaves de DocuSeal, SMS ou da ponte WhatsApp, a origem precisa coincidir com o endereço já configurado para a credencial. A seleção do Mailpit se refere à interface web e não altera o transporte SMTP. A configuração individual de credenciais faz parte da #414.
+
 ### Inicialização e diagnóstico
 
 O mecanismo de instalação deve funcionar antes de o Java ou o banco iniciar. Resolver as conexões de PostgreSQL, Redis e MinIO no plano inicial e verificar permissões e compatibilidade antes de aplicar o esquema. A etapa Senha exibe os destinos, mas não pode depender da própria aplicação para iniciar o banco que ela usa. Distinguir o endereço de acesso do navegador do destino alcançável pelo contêiner.
