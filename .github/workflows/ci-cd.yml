@@ -3,7 +3,7 @@ name: CI e publicação
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled, assigned, unassigned]
   push:
     branches: [main]
 
@@ -18,6 +18,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  propriedades:
+    name: Propriedades do PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - name: Conferir destino
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        run: |
+          echo "::error::O destino do PR deve ser main."
+          exit 1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - name: Conferir propriedades e Development
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I scripts/verificar-pr.py "$PR" "$SHA"
+      - name: Confirmar execução sem PR
+        if: github.event_name != 'pull_request'
+        run: echo "Execução direta na branch."
+
   java:
     name: Compilação Java
     runs-on: ubuntu-latest
@@ -147,13 +176,13 @@ jobs:
     name: Verificações do aFIRMA
     runs-on: ubuntu-latest
     permissions: {}
-    needs: [java, interface, dependencias, analise]
+    needs: [java, interface, dependencias, analise, propriedades]
     if: always()
     steps:
       - name: Exigir sucesso de todos os jobs
         env:
           RESULTADOS: ${{ toJSON(needs) }}
-        run: jq -e 'length == 4 and all(.[]; .result == "success")' <<< "$RESULTADOS"
+        run: jq -e 'length == 5 and all(.[]; .result == "success")' <<< "$RESULTADOS"
 
   publicar:
     name: Publicar imagem
