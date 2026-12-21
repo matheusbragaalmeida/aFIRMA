@@ -17,6 +17,8 @@ Menção, exemplo ou edição desta skill não ativa o fluxo. Ao receber o coman
 - Separe os aceites por issue. Primeiro teste manual do usuário, depois aprovação da última prévia completa do PR, depois autorização de merge. Comentário e publicação exigem prévia e autorização próprias. Vale também para draft e piloto automático. Nenhum sinalizador substitui o aceite.
 - Use `python3` para arquivos `.py` e `bash` para `.sh`. Caminhos `scripts/` relativos à pasta desta skill. Execute a partir do mesmo clone para localizar os registros locais.
 
+Antes de criar ou editar uma issue ou épico, valide título e descrição finais separadamente com `scripts/voz-guard.sh`, inclusive em lote, pela API ou pelo GitHub CLI. Prefira `scripts/projeto.py create` e `scripts/projeto.py edit`, que fazem essa validação. Se algum campo falhar, corrija o texto antes de publicar.
+
 ## Avisos antes de agir
 
 Siga o [painel de manutenção](../../../MANUTENCAO.md) antes de criar arquivos, executar testes ou alterar esquema. Agrupe os avisos por etapa com caminho e motivo de cada arquivo, inclusive artefatos de lote e auxiliares. Não gere suítes ou migrações por padrão. Para interface, apresente o mapa de reuso de [Atomic Design](../../../ATOMIC_DESIGN.md) antes do código. Confirme o componente real no [catálogo](../../../DESIGN.md#catálogo-de-componentes) e no [guia](../../../src/main/resources/static/guia-de-estilo.html).
