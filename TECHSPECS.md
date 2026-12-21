@@ -67,7 +67,7 @@ docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml u
 
 Abra [o editor local](http://localhost:5678) e crie a conta do proprietário. A porta externa pode ser ajustada em `AFIRMA_N8N_PORTA`. Confira [a prontidão](http://localhost:5678/healthz/readiness) na mesma porta. O volume `n8n_data` guarda fluxos e a chave das credenciais. Proteja a cópia integral desse volume. Não execute `down -v` para desligar o serviço.
 
-O complemento liga o Java à rede `automacao` e ativa `APP_N8N_LOCAL`. Para um fluxo publicado, use internamente `http://n8n:5678/webhook/atendimento`, substituindo o último segmento pelo caminho configurado. Cada segmento aceita letras ASCII, números, hífen e sublinhado. O endereço do navegador, rotas de teste e parâmetros de consulta não são aceitos nesse modo. Destinos externos continuam exigindo HTTPS público. O serviço não é pré-requisito para iniciar o Java.
+O complemento liga o Java à rede privada `n8n_interna` e ativa `APP_N8N_LOCAL`. O n8n usa `n8n_saida` para acessar provedores externos. O Java mantém uma única rota padrão para que o gateway reconheça o acesso local. Para um fluxo publicado, use internamente `http://n8n:5678/webhook/atendimento`, substituindo o último segmento pelo caminho configurado. Cada segmento aceita letras ASCII, números, hífen e sublinhado. O endereço do navegador, rotas de teste e parâmetros de consulta não são aceitos nesse modo. Destinos externos continuam exigindo HTTPS público. O serviço não é pré-requisito para iniciar o Java.
 
 Para desativar, pause os bots dependentes, pare o n8n e reaplique a configuração original sem o complemento. Preserve o mesmo nome de projeto para recuperar os fluxos ao reativar.
 

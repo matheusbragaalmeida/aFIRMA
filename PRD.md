@@ -93,12 +93,13 @@ Inventariar falhas de preparação, armazenamento, envio, reenvio, abertura, ver
 
 ## Instalação inicial
 
-Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais.
+Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais. Depois de confirmar as opções de comunicação e automação, **Retomar** leva às pendências. Se faltar apenas a verificação do editor Maily, retomar sem pedir senha.
 
 | Serviço | Comportamento esperado |
 | --- | --- |
 | DocuSeal, Chatwoot e Mathesar | Criar ou confirmar as contas. Mathesar usa o usuário informado. DocuSeal e Chatwoot usam e-mail onde exigido. O Maily local oferece o editor de demonstração. |
 | SMS opcional | Mostrar endereço HTTPS e token do gateway privado. Receber usuário e senha gerados no Android. **Testar conexão** verifica credenciais e reconhecimento do aparelho sem enviar SMS nem gravar dados. Cifrar a senha ao salvar. |
+| Automação opcional | Após WhatsApp, permitir configurar o n8n depois, testar o complemento local já ativo ou informar um domínio HTTPS público. Testar sem gravar e verificar novamente ao configurar as contas. Permitir corrigir falhas sem repetir dados pessoais. |
 | WhatsApp opcional | Parear por QR code e confirmar a conexão. É possível pular WhatsApp e SMS independentemente. |
 | Mathesar | Marcar como pronto após confirmar login e abrir a GLOBAL pela conexão **FIRMA**. |
 

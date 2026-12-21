@@ -114,6 +114,15 @@ class ControleInstalacao {
         return semCache(instalacao.executar(entrada));
     }
 
+    @PostMapping(value = "/api/instalacao/n8n", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Void> testarN8n(
+            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
+            @RequestBody N8nInstalacao.Escolha escolha) {
+        autorizar(origemPedido, pedido);
+        instalacao.testarN8n(escolha);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
     @PostMapping(value = "/api/instalacao/sms", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<TesteSms> testarSms(
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
