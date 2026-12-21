@@ -106,7 +106,7 @@
 }
 
 .navegacao-instalacao .modulos-wizard {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .navegacao-instalacao .modulo-texto {
@@ -150,3 +150,10 @@
   #servicos-guia .origem-servico > *, #servicos-guia .origem-servico input { min-width: 0; max-width: 100%; }
 }
 @media (max-width: 760px) { #servicos-guia td[data-rotulo]::before { content: attr(data-rotulo) " · "; font-weight: 700; } }
+
+#senhas { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+#senhas [hidden] { display: none; }
+#contas-locais { margin: 0; }
+@media (max-width: 640px) {
+  #senhas { grid-template-columns: minmax(0, 1fr); }
+}

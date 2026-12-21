@@ -36,7 +36,7 @@ public class VerificarPrimeiroAdministrador {
         var contas = new Contas();
         var guia = new ServicoInstalacao(banco, transacao, contas, null, null, acesso,
                 new WhatsappInstalacao(null, ""), new N8nInstalacao(false, null), null);
-        var pedido = new ServicoInstalacao.Pedido("Ana", "Teste", "ana@example.invalid", "ana293",
+        var pedido = new ServicoInstalacao.Pedido("Ana", "Teste", "ana@example.invalid", "anateste",
                 UUID.randomUUID().toString(), true, false, null, null, null, null);
         conferir(guia.situacao().cadastro() == null, "Use uma base descartável vazia");
         var parcial = guia.executar(pedido);

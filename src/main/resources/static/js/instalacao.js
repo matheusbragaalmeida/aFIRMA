@@ -8,6 +8,17 @@
   const cadastro = document.getElementById('cadastro');
   const android = document.getElementById('android');
   const whatsapp = document.getElementById('whatsapp');
+  const servicos = document.getElementById('escolha-servicos');
+  const usuario = document.getElementById('usuarioLogin');
+  usuario.addEventListener('input', () => {
+    const limpar = texto => texto.toLowerCase().replace(/[^a-z]/g, '');
+    const cursor = limpar(usuario.value.slice(0, usuario.selectionStart)).length;
+    const valor = limpar(usuario.value);
+    if (valor !== usuario.value) {
+      usuario.value = valor;
+      usuario.setSelectionRange(cursor, cursor);
+    }
+  });
   const senhas = document.getElementById('senhas');
   const avancar = document.getElementById('instalacao-avancar');
   const voltar = document.getElementById('instalacao-voltar');
@@ -22,11 +33,7 @@
   let resumoPendencias = '';
 
   let concluida = false;
-  const passoCadastro = 0;
-  const passoSenhas = 1;
-  const passoSms = 2;
-  const passoWhatsapp = 3;
-  const passoPasskey = 4;
+  const [passoCadastro, passoServicos, passoSenhas, passoSms, passoWhatsapp, passoPasskey] = [0, 1, 2, 3, 4, 5];
   let etapaAtual = passoCadastro;
   let pularAndroid = false;
   const pular = document.getElementById('instalacao-pular-android');
@@ -284,7 +291,7 @@
     avancar.focus();
   });
 
-  const paineis = [cadastro.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
+  const paineis = [cadastro.closest('section'), servicos.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
 
   function mostrarPasso(passo, navegar = true) {
     if (etapaAtual === passoSenhas && passo !== passoSenhas) ocultarSenha();
@@ -301,7 +308,19 @@
     }
     android.disabled = passo !== passoSms || android.hidden;
     whatsapp.disabled = passo !== passoWhatsapp || whatsapp.hidden;
+    servicos.disabled = passo !== passoServicos;
     senhas.disabled = passo !== passoSenhas;
+    if (passo === passoSenhas) {
+      const contas = grade.contasLocais();
+      const senha = formulario.elements.senha;
+      senha.required = contas.length > 0;
+      senha.disabled = !senha.required;
+      senha.closest('.campo').hidden = document.getElementById('instalacao-senha-ajuda').hidden = !senha.required;
+      if (!senha.required) senha.value = '';
+      document.getElementById('contas-locais').textContent = contas.length
+        ? 'A senha será usada para configurar ' + new Intl.ListFormat('pt-BR').format(contas) + '.'
+        : 'Nenhum serviço selecionado precisa da senha padrão.';
+    }
     const painel = paineis[passo];
     for (const seguinte of paineis.slice(passo + 1)) seguinte.hidden = true;
     painel.hidden = false;
@@ -392,6 +411,11 @@
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
         const campo = formulario.elements[nome];
         campo.value = valor;
+        if (campo === usuario && !/^[a-z]+$/.test(valor)) {
+          campo.readOnly = true;
+          document.getElementById('usuario-ajuda').textContent = 'Usuário preservado do cadastro anterior.';
+          continue;
+        }
         campo.readOnly = nome !== 'usuarioLogin' || dados.etapas.some(etapa => etapa.estado === 'PRONTO'
           && etapa.servico === 'mathesar');
       }
@@ -543,19 +567,19 @@
       formulario.elements.senha.focus();
       return;
     }
-    if (etapaAtual === passoSenhas && !grade.validar()) return;
+    if (etapaAtual === passoServicos && !grade.validar()) return;
     if (etapaAtual < passoWhatsapp && !(etapaAtual === passoSenhas && retomarContas)) {
       mostrarPasso(etapaAtual + 1);
       return;
     }
-    if (!formulario.elements.senha.value) {
+    if (formulario.elements.senha.required && !formulario.elements.senha.value) {
       mostrarPasso(passoSenhas);
       formulario.elements.senha.focus();
       return;
     }
     const dados = {
       usuarioLogin: formulario.elements.usuarioLogin.value,
-      senha: formulario.elements.senha.value
+      senha: formulario.elements.senha.required ? formulario.elements.senha.value : null
     };
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
     dados.destinos = grade.escolhas();

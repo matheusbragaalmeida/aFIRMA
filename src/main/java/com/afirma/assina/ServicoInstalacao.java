@@ -100,14 +100,17 @@ class ServicoInstalacao {
             bloquear();
             var atual = situacao();
             if (atual.concluida() || atual.servicosProntos()) return atual;
-            if (atual.cadastro() != null && pedido.senha() == null && automacao == null
+            if (atual.cadastro() != null && pedido.senha() == null && automacao == null && escolhas.isEmpty()
                     && atual.etapas().stream().allMatch(e -> e.resolvida()
                         || "firma".equals(e.servico()) || "maily".equals(e.servico()))) {
                 gravar(carregar().administrador(), "maily", contas.criar("maily", atual.cadastro(), null));
                 return situacao();
             }
 
-            validarSenha(pedido.senha());
+            boolean precisaSenha = atual.etapas().stream().anyMatch(e -> !e.resolvida()
+                    && List.of("docuseal", "chatwoot", "mathesar").contains(e.servico())
+                    && (!escolhas.containsKey(e.servico()) || "DOCKER".equals(escolhas.get(e.servico()).modo())));
+            if (precisaSenha) validarSenha(pedido.senha());
             var smsAtual = atual.etapas().stream().filter(etapa -> "sms".equals(etapa.servico()))
                     .findFirst().orElseThrow();
             boolean configurarSms = !pedido.pularAndroid()
@@ -232,12 +235,12 @@ class ServicoInstalacao {
     private Instalacao inicializar(Pedido pedido, Situacao situacao) {
         var atual = carregar();
         String usuarioLogin = campo(pedido.usuarioLogin(), 63);
-        if (!usuarioLogin.matches("[a-zA-Z0-9@.+_-]+")) {
+        if (atual != null && atual.cadastro().usuarioLogin().equals(pedido.usuarioLogin())) return atual;
+        if (!pedido.usuarioLogin().matches("[a-z]+")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira o usuário.");
         }
         if (atual != null) {
             var anterior = atual.cadastro();
-            if (usuarioLogin.equals(anterior.usuarioLogin())) return atual;
             if (situacao.etapas().stream().anyMatch(etapa -> "PRONTO".equals(etapa.estado())
                     && "mathesar".equals(etapa.servico()))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "O usuário já está associado a um serviço pronto.");

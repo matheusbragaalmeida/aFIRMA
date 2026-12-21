@@ -112,7 +112,7 @@ O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organi
 
 ## Instalação inicial
 
-O guia segue **Pessoal → Senha → SMS → WhatsApp → Passkey**. Em Senha, a tabela da #413 permite escolher Docker, um serviço local autorizado, um domínio HTTPS público confirmado ou configurar depois. Um servidor acessível ainda pode exigir credenciais. Pular WhatsApp não envia o cadastro. A confirmação ocorre em **Configurar contas**.
+O guia segue **Pessoal → Serviços → Senha → SMS → WhatsApp → Passkey**. Em Serviços, a tabela da #413 permite escolher Docker, um serviço local autorizado, um domínio HTTPS público confirmado ou configurar depois. Em Senha, o guia pede um usuário de a a z e mostra a senha padrão apenas para contas locais pendentes de DocuSeal, Chatwoot ou Mathesar. Um servidor acessível ainda pode exigir credenciais. Pular WhatsApp não envia o cadastro. A confirmação ocorre em **Configurar contas**.
 
 Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais. Depois de confirmar as opções de comunicação e automação, **Retomar** leva às pendências. Se faltar apenas a verificação do editor Maily, retomar sem pedir senha.
 
