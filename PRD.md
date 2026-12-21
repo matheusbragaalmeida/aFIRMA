@@ -106,13 +106,15 @@ O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organi
 
 **Escolha dos serviços.** O plano mínimo exige a aplicação e acesso a PostgreSQL, Redis e MinIO. Os três recursos podem ser locais ou externos em todos os planos. O completo oferece também DocuSeal, Chatwoot, Mathesar, Maily, n8n, SMS Gateway, ponte WhatsApp, modelador BPMN e Mailpit. O personalizado inicia apenas o necessário para as escolhas feitas. Mostrar as dependências compartilhadas antes de confirmar. Um servidor já instalado exige confirmação antes da reutilização.
 
+**Novos serviços.** Todo serviço que exige cadastro antes do primeiro acesso deve entrar no guia na mesma entrega. A tabela de Serviços e a etapa Senha devem refletir a escolha, o estado da conta e o método de acesso. Exibir a senha padrão somente quando houver uma conta Docker pendente que a aceite.
+
 **Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos usam suas próprias credenciais. O administrador entra na FIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
 
 **Boas-vindas e recuperação.** Indicar Pronto, Atenção, Bloqueado ou Opcional conforme o plano. Apresentar estimativas de espaço e consumo, portas alternativas e correções propostas. Permitir exportar relatório sem segredos. Oferecer retomada, reparo, importação, atualização ou nova instalação. Preservar dados e solicitar autorização explícita antes de operações destrutivas.
 
 ## Instalação inicial
 
-O guia segue **Pessoal → Serviços → Senha → SMS → WhatsApp → Passkey**. Em Serviços, os nove serviços começam em Docker na primeira instalação. A tabela da #413 permite escolher Docker, um serviço local autorizado, um domínio HTTPS público confirmado ou configurar depois. Em Senha, o guia pede um usuário de a a z e mostra a senha padrão apenas para contas locais pendentes de DocuSeal, Chatwoot ou Mathesar. Um servidor acessível ainda pode exigir credenciais. Pular WhatsApp não envia o cadastro. A confirmação ocorre em **Configurar contas**.
+O guia segue **Pessoal → Serviços → Senha → SMS → WhatsApp → Passkey**. Em Serviços, os nove serviços começam em Docker na primeira instalação. A tabela da #413 permite escolher Docker, um serviço local autorizado, um domínio HTTPS público confirmado ou configurar depois. Em Senha, o guia pede um usuário de a a z e mostra a senha padrão apenas para contas locais pendentes de DocuSeal, Chatwoot, Mathesar ou n8n. Um servidor acessível ainda pode exigir credenciais. Pular WhatsApp não envia o cadastro. A confirmação ocorre em **Configurar contas**.
 
 Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro administrador, inclusive ao retomar. O operador informa um único usuário, define a senha comum dos serviços e cadastra a primeira passkey no Bitwarden. Ao concluir os serviços obrigatórios, a FIRMA abre a sessão administrativa e encaminha ao Trator GLOBAL. Uma falha identifica o serviço e preserva o progresso dos demais. Depois de confirmar as opções de comunicação e automação, **Retomar** leva às pendências. Se faltar apenas a verificação do editor Maily, retomar sem pedir senha.
 
@@ -120,7 +122,7 @@ Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro 
 | --- | --- |
 | DocuSeal, Chatwoot e Mathesar | Criar ou confirmar as contas. Mathesar usa o usuário informado. DocuSeal e Chatwoot usam e-mail onde exigido. O Maily local oferece o editor de demonstração. |
 | SMS opcional | Mostrar endereço HTTPS e token do gateway privado. Receber usuário e senha gerados no Android. **Testar conexão** verifica credenciais e reconhecimento do aparelho sem enviar SMS nem gravar dados. Cifrar a senha ao salvar. |
-| Automação opcional | Em **Senha**, permitir configurar o n8n depois, testar o complemento local já ativo ou informar um domínio HTTPS público. Testar sem gravar e verificar novamente ao configurar as contas. Permitir corrigir falhas sem repetir dados pessoais. |
+| Automação opcional | Escolher a origem do n8n em Serviços. Em Docker, criar o proprietário com nome, sobrenome, e-mail e senha padrão ao confirmar as contas. Se já houver proprietário, validar o acesso sem trocar a senha. Permitir corrigir falhas ou adiar a integração. |
 | WhatsApp opcional | Parear por QR code e confirmar a conexão. É possível pular WhatsApp e SMS independentemente. |
 | Mathesar | Marcar como pronto após confirmar login e abrir a GLOBAL pela conexão **FIRMA**. |
 

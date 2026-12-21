@@ -4,7 +4,9 @@ function montarServicos(nomes) {
   const estados = { PRONTO: 'Pronto', DISPENSADO: 'Adiado', ACESSIVEL: 'Servidor acessível', BLOQUEADO: 'A confirmar' };
   const escolhidos = new Map();
   const salvos = new Map();
-  const ids = Object.keys(nomes).filter(id => id !== 'firma');
+  const bloqueados = new Set();
+  let ids = [];
+  let comSenha = [];
   const modo = id => escolhidos.get(id)?.modo || salvos.get(id)?.origem
     || (salvos.get(id)?.estado === 'DISPENSADO' ? 'DEPOIS' : 'DOCKER');
   const tabela = FirmaTrator.montar({
@@ -34,7 +36,7 @@ function montarServicos(nomes) {
   function atualizar() {
     tabela.definirDados(ids.map(id => ({
       id, nome: nomes[id], origem: origens[modo(id)],
-      estado: estados[salvos.get(id)?.estado] || (modo(id) === 'DEPOIS' ? 'Adiado'
+      estado: bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (modo(id) === 'DEPOIS' ? 'Adiado'
         : escolhidos.has(id) ? 'Servidor acessível' : 'Pendente')
     })));
   }
@@ -92,16 +94,21 @@ function montarServicos(nomes) {
         if (atual === versao) testar.disabled = false;
       }
     };
-    salvar.onclick = () => { escolhidos.set(id, escolha()); atualizar(); };
+    salvar.onclick = () => { escolhidos.set(id, escolha()); bloqueados.delete(id); atualizar(); };
     cancelar.onclick = () => { expansao.fechar(); botao.focus(); };
     atualizarTeste();
     seletor.focus();
   }
 
   return {
-    apresentar(etapas) {
+    apresentar(etapas, catalogo) {
+      ids = catalogo.map(servico => servico.id);
+      comSenha = catalogo.filter(servico => servico.senhaPadrao).map(servico => servico.id);
+      for (const servico of catalogo) nomes[servico.id] = servico.nome;
       salvos.clear();
+      bloqueados.clear();
       for (const e of etapas) {
+        if (e.estado === 'BLOQUEADO') bloqueados.add(e.servico);
         if (['PRONTO', 'DISPENSADO', 'ACESSIVEL'].includes(e.estado)) {
           if (e.servico === 'n8n' && !e.origem && e.estado === 'PRONTO') {
             e.origem = e.identificador === 'LOCAL' ? 'DOCKER' : 'EXTERNO';
@@ -119,7 +126,7 @@ function montarServicos(nomes) {
       aviso.scrollIntoView({ block: 'center' });
       return false;
     },
-    contasLocais: () => ['docuseal', 'chatwoot', 'mathesar']
+    contasLocais: () => comSenha
       .filter(id => !salvos.has(id) && modo(id) === 'DOCKER').map(id => nomes[id]),
     docker: id => modo(id) === 'DOCKER',
     escolhas: () => ids.filter(id => !salvos.has(id)).map(id => escolhidos.get(id) || { servico: id, modo: modo(id) })
