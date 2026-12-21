@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preenche e reconcilia propriedades de issues e PRs do aFIRMA."""
+"""Preenche e reconcilia propriedades de issues e PRs da FIRMA."""
 import argparse
 import json
 import re

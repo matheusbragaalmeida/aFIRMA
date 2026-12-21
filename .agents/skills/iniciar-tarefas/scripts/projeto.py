@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operações verificadas no Project #6 da aFIRMA. Requer gh autenticado."""
+"""Operações verificadas no Project #6 da FIRMA. Requer gh autenticado."""
 import argparse
 import json
 import re
@@ -25,7 +25,7 @@ def gh(*args, json_out=False):
 def project():
     data = gh('project', 'view', NUMBER, '--owner', OWNER, '--format', 'json', json_out=True)
     if data.get('title') != PROJECT_TITLE:
-        raise SystemExit('Project #6 não é o aFIRMA esperado')
+        raise SystemExit('O Project #6 não corresponde ao projeto da FIRMA')
     return data
 
 
@@ -148,14 +148,51 @@ def do_move(args):
     print(f'#{args.number}: {actual}')
 
 
+def validar_texto(title, body):
+    guard = Path(__file__).with_name('voz-guard.sh')
+    for campo, valor in [('Título', title), ('Descrição', body)]:
+        resultado = subprocess.run(['bash', str(guard), '-'], input=valor, text=True,
+                                   stdout=subprocess.DEVNULL)
+        if resultado.returncode:
+            raise SystemExit(f'{campo} recusado pelo voz-guard.sh')
+
+
+def do_edit(args):
+    if args.title is None and args.body_file is None:
+        raise SystemExit('Informe --title ou --body-file')
+    if args.title is not None and not args.title.strip():
+        raise SystemExit('Título vazio')
+    novo_corpo = Path(args.body_file).read_text() if args.body_file else None
+    if novo_corpo is not None and not novo_corpo.strip():
+        raise SystemExit('Corpo vazio')
+    atual = issue(args.number)
+    title = args.title.strip() if args.title is not None else atual['title']
+    body = novo_corpo if novo_corpo is not None else atual['body']
+    validar_texto(title, body)
+    if args.dry_run:
+        print(f'DRY RUN: editar #{args.number} {title}\n{body}')
+        return
+    campos = []
+    for nome, valor in [('title', title), ('body', body)]:
+        if valor != atual[nome]:
+            campos.extend(['-f', f'{nome}={valor}'])
+    if campos:
+        gh('api', f'repos/{REPO}/issues/{args.number}', '-X', 'PATCH', *campos)
+        depois = issue(args.number)
+        if depois['title'] != title or depois['body'] != body:
+            raise SystemExit('Edição inconclusiva. Confira a issue antes de repetir.')
+    print(atual['url'])
+
+
 def do_create(args):
-    project()
     body = Path(args.body_file).read_text()
     if not body.strip():
         raise SystemExit('Corpo vazio')
     title = args.title.strip()
     if len(title) < 8:
         raise SystemExit('Título curto demais')
+    validar_texto(title, body)
+    project()
     labels = {x['name'] for x in gh('label', 'list', '--repo', REPO, '--limit', '1000', '--json', 'name', json_out=True)}
     milestones = {x['title'] for x in gh('api', f'repos/{REPO}/milestones?state=all&per_page=100', json_out=True)}
     if args.label not in labels or args.milestone not in milestones:
@@ -167,7 +204,7 @@ def do_create(args):
     if args.dry_run:
         print(f'DRY RUN: criar issue "{title}"; assignee {args.assignee}; label {args.label}; milestone {args.milestone}; Project #6\n{body}')
         return
-    url = gh('issue', 'create', '--repo', REPO, '--title', title, '--body-file', args.body_file,
+    url = gh('issue', 'create', '--repo', REPO, '--title', title, '--body', body,
              '--assignee', args.assignee, '--label', args.label, '--milestone', args.milestone, '--project', PROJECT_TITLE)
     if not re.fullmatch(r'https://github\.com/matheusbragaalmeida/aFIRMA/issues/\d+', url):
         raise SystemExit(f'Criação inconclusiva: {url}; consulte issues antes de repetir')
@@ -206,9 +243,14 @@ def main():
     g = sub.add_parser('get'); g.add_argument('number', type=int)
     m = sub.add_parser('move'); m.add_argument('number', type=int); m.add_argument('--to', required=True); m.add_argument('--dry-run', action='store_true')
     c = sub.add_parser('create'); c.add_argument('--title', required=True); c.add_argument('--body-file', required=True); c.add_argument('--assignee', default='@me'); c.add_argument('--label', required=True); c.add_argument('--milestone', required=True); c.add_argument('--dry-run', action='store_true')
+    ed = sub.add_parser('edit')
+    ed.add_argument('number', type=int)
+    ed.add_argument('--title')
+    ed.add_argument('--body-file')
+    ed.add_argument('--dry-run', action='store_true')
     e = sub.add_parser('ensure-project'); e.add_argument('number', type=int); e.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
-    {'scan': do_scan, 'get': do_get, 'move': do_move, 'create': do_create, 'ensure-project': do_ensure}[args.command](args)
+    {'scan': do_scan, 'get': do_get, 'move': do_move, 'create': do_create, 'edit': do_edit, 'ensure-project': do_ensure}[args.command](args)
 
 
 if __name__ == '__main__':
