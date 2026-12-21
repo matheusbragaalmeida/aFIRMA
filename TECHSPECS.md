@@ -167,7 +167,7 @@ docker compose -f compose.local.yaml down
 
 O comando `down` interrompe os serviços e preserva os volumes. Mantenha o ambiente compartilhado de 8081 disponível.
 
-**Reiniciar configuração apaga os dados do projeto Docker.** A função é exclusiva de instalação local dedicada. Para disponibilizá-la, inclua [compose.reinicio-instalacao.yaml](compose.reinicio-instalacao.yaml) e defina `AFIRMA_INSTALACAO_CANAL` como diretório local privado. No host, [reiniciar-instalacao-local.py](scripts/reiniciar-instalacao-local.py) recebe o projeto dedicado em `--projeto`, os mesmos arquivos Compose em `-f`, arquivos de ambiente em `--env-file` e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. O Java acessa apenas esse canal. Veja [efeitos e confirmação](PRD.md#instalação-inicial).
+**Excluir todos os dados da instalação local apaga os volumes do projeto Docker.** O servidor exige a frase de confirmação própria da instalação. O reinício isolado do Chatwoot usa outra confirmação e outra rota. A função é exclusiva de instalação local dedicada. Para disponibilizá-la, inclua [compose.reinicio-instalacao.yaml](compose.reinicio-instalacao.yaml) e defina `AFIRMA_INSTALACAO_CANAL` como diretório local privado. No host, [reiniciar-instalacao-local.py](scripts/reiniciar-instalacao-local.py) recebe o projeto dedicado em `--projeto`, os mesmos arquivos Compose em `-f`, arquivos de ambiente em `--env-file` e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. O Java acessa apenas esse canal. Veja [efeitos e confirmação](PRD.md#instalação-inicial).
 
 ## Dados da instalação
 

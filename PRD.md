@@ -130,9 +130,11 @@ Pelo botão **Entrar**, o guia sempre abre com a revisão dos dados do primeiro 
 
 Com WhatsApp conectado, criar ou reutilizar a caixa **WhatsApp da FIRMA**, adicionar o administrador e associar a sessão antes de marcar o Chatwoot como pronto. A caixa recebe mensagens de texto e envia as respostas. Sem WhatsApp, a instalação pode prosseguir sem a caixa.
 
-**Reiniciar Chatwoot local** exige digitar **APAGAR CHATWOOT**. Apaga contas, conversas, anexos, configurações e sessões dessa instância. Mesmo após recarregar, o guia mostra que aguarda cadastro. Preserva o cadastro da FIRMA e os demais serviços.
+**Recuperar acesso.** A coluna Estado de Serviços apresenta o motivo da falha na própria linha. Vincular conta confirma uma conta existente de DocuSeal, Chatwoot, Mathesar ou n8n sem criar uma conta ou redefinir a senha. A última pendência resolvida devolve o operador a Senha. Contas já confirmadas ficam fora da senha padrão. Se nenhuma precisar dela, basta avançar.
 
-**Reiniciar configuração** só se aplica ao ambiente local dedicado. Após confirmação no navegador, apaga os volumes do projeto Docker e recria os serviços. Cadastros, contas, passkeys, mensagens, anexos e sessões são perdidos. Os aplicativos no celular permanecem instalados e exigem novo vínculo. [Configuração técnica](TECHSPECS.md#operação-local).
+**Excluir dados locais** na linha do Chatwoot exige digitar **APAGAR CHATWOOT**. Apaga contas, conversas, anexos, configurações e sessões dessa instância. Mesmo após recarregar, o guia mostra que aguarda cadastro. Preserva o cadastro da FIRMA e os demais serviços.
+
+**Excluir todos os dados da instalação local** fica no rodapé da tabela e só se aplica ao ambiente local dedicado. Exige digitar **APAGAR INSTALAÇÃO** e volta a Pessoal. A limpeza apaga os volumes do projeto Docker e recria os serviços. Cadastros, contas, passkeys, mensagens, anexos e sessões são perdidos. Os aplicativos no celular permanecem instalados e exigem novo vínculo. [Configuração técnica](TECHSPECS.md#operação-local).
 
 ### Reinício do esquema
 
