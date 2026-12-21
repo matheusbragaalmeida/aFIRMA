@@ -106,7 +106,7 @@ O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organi
 
 **Escolha dos serviços.** O plano mínimo exige a aplicação e acesso a PostgreSQL, Redis e MinIO. Os três recursos podem ser locais ou externos em todos os planos. O completo oferece também DocuSeal, Chatwoot, Mathesar, Maily, n8n, SMS Gateway, ponte WhatsApp, modelador BPMN e Mailpit. O personalizado inicia apenas o necessário para as escolhas feitas. Mostrar as dependências compartilhadas antes de confirmar. Um servidor já instalado exige confirmação antes da reutilização.
 
-**Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos usam suas próprias credenciais. O administrador entra na aFIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
+**Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos usam suas próprias credenciais. O administrador entra na FIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
 
 **Boas-vindas e recuperação.** Indicar Pronto, Atenção, Bloqueado ou Opcional conforme o plano. Apresentar estimativas de espaço e consumo, portas alternativas e correções propostas. Permitir exportar relatório sem segredos. Oferecer retomada, reparo, importação, atualização ou nova instalação. Preservar dados e solicitar autorização explícita antes de operações destrutivas.
 

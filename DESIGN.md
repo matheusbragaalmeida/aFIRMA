@@ -1,6 +1,6 @@
-# Design da aFIRMA
+# Design da FIRMA
 
-O Trator GLOBAL, em `/afirma/trator`, usa a estrutura visual do Trator de assinaturas, referência para as tabelas da aFIRMA. As demais telas usam a mesma linguagem visual e organizam o conteúdo de acordo com a tarefa.
+O Trator GLOBAL, em `/afirma/trator`, usa a estrutura visual do Trator de assinaturas, referência para as tabelas da FIRMA. As demais telas usam a mesma linguagem visual e organizam o conteúdo de acordo com a tarefa.
 
 O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/guia-de-estilo.html`, reúne exemplos interativos.
 
