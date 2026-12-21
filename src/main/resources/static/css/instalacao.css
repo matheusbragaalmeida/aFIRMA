@@ -106,7 +106,7 @@
 }
 
 .navegacao-instalacao .modulos-wizard {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .navegacao-instalacao .modulo-texto {
@@ -116,9 +116,15 @@
 #n8n-origem[hidden], #n8n-testar[hidden] { display: none; }
 #n8n-modo { width: 100%; }
 
-.navegacao-instalacao { background: var(--background); }
+.navegacao-instalacao,
+.navegacao-instalacao .modulos-wizard,
+.navegacao-instalacao .modulo-wizard:is(:hover, :focus-within, .ativo) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
 .instalacao { padding-bottom: 170px; }
-.instalacao #automacao { scroll-margin-bottom: 160px; }
+.instalacao #n8n-estado { scroll-margin-bottom: 160px; }
 
 @media (max-width: 1050px) {
   .navegacao-instalacao .modulo-texto {
