@@ -38,7 +38,7 @@ def executar(*args, entrada=None):
     return subprocess.run(args, input=entrada, text=True, capture_output=True, check=True, timeout=100).stdout.strip()
 
 
-def limpar(projeto, compose, chave):
+def limpar(projeto, compose, chave, avisar):
     servicos, volumes = PLANOS[chave]
     config = json.loads(executar(*compose, "config", "--format", "json"))
     if config["name"] != projeto:
@@ -62,13 +62,18 @@ def limpar(projeto, compose, chave):
                 raise ValueError()
     if not executar(*compose, "ps", "-q", servicos[0]):
         raise ValueError()
+    avisar("PARANDO")
     executar(*compose, "rm", "--stop", "--force", *servicos)
     try:
+        avisar("EXCLUINDO")
         for nome in alvos:
             executar("docker", "volume", "rm", nome)
+        avisar("EXCLUIDO")
     finally:
+        avisar("INICIANDO")
         # O integrador do Mathesar precisa da aplicação já ativa.
         executar(*compose, "up", "-d", "--no-build", "--no-recreate", servicos[0])
+        avisar("INICIADO")
 
 
 def main():
@@ -122,7 +127,12 @@ def main():
                             op.recuperar_mathesar = ""
                             resposta = "OK"
                     elif acao == "limpar" and pedido["servico"] in PLANOS:
-                        limpar(op.p, compose, pedido["servico"])
+                        def avisar(etapa):
+                            try:
+                                conexao.sendall((etapa + "\n").encode())
+                            except OSError:
+                                pass
+                        limpar(op.p, compose, pedido["servico"], avisar)
                         resposta = "OK"
                 except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
                     pass

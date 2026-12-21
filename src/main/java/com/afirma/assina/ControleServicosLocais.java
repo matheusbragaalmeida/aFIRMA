@@ -49,7 +49,18 @@ final class ControleServicosLocais {
                 while (mensagem.hasRemaining()) socket.write(mensagem);
                 socket.shutdownOutput();
                 var leitor = new BufferedReader(Channels.newReader(socket, StandardCharsets.UTF_8));
-                return leitor.readLine();
+                String id = pedido.get("servico");
+                for (String linha; (linha = leitor.readLine()) != null;) {
+                    if (id == null) return linha;
+                    switch (linha) {
+                        case "PARANDO" -> ProgressoInstalacao.etapa(id, "parada", "Parando o serviço.");
+                        case "EXCLUINDO" -> ProgressoInstalacao.etapa(id, "limpeza", "Removendo os dados locais.");
+                        case "EXCLUIDO" -> ProgressoInstalacao.emitir(id, "limpeza", "concluido", "Dados locais excluídos.");
+                        case "INICIANDO" -> ProgressoInstalacao.etapa(id, "reinicio", "Recriando o contêiner.");
+                        case "INICIADO" -> ProgressoInstalacao.emitir(id, "reinicio", "concluido", "Contêiner iniciado.");
+                        default -> { return linha; }
+                    }
+                }
             } catch (IOException erro) {
                 // Não incluir dados do pedido no erro público.
             }
