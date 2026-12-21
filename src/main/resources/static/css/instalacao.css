@@ -52,7 +52,6 @@
 
 #servicos-guia tbody td { white-space: normal; height: auto; overflow-wrap: anywhere; }
 #servicos-guia .motivo-servico, #servicos-guia td a { display: block; margin-top: 6px; line-height: 1.45; }
-#servicos-guia .acoes-padrao .botao-carteira { margin: 3px; }
 #limpeza-ambiente small { margin-inline-start: 8px; }
 #dialogo-vinculo { width: min(640px, 94vw); }
 #dialogo-vinculo .campo { min-width: 0; }
@@ -142,3 +141,7 @@
 @media (max-width: 640px) {
   #senhas { grid-template-columns: minmax(0, 1fr); }
 }
+
+#servicos-guia .acoes-padrao .excluir-local { color: var(--accent); }
+#servicos-guia .acoes-padrao .botao-carteira { margin-block: 6px; padding: 6px; font-size: 13px; }
+#recuperar-mathesar .campo { margin-top: 12px; }
