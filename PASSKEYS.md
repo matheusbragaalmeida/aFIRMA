@@ -14,8 +14,8 @@ O acesso administrativo pelo navegador exige passkey. Configure `APP_PASSKEY_ORI
 Use o [ambiente local de desenvolvimento](CONTRIBUTING.md) no próprio computador, com o perfil `local-test`, o proxy da instalação e os serviços em execução. Abra o Chrome com a extensão Bitwarden desbloqueada. Use sempre a mesma origem, inclusive a porta. Para ensaiar do zero, use uma instalação descartável com volumes próprios. Preserve a instalação existente.
 
 1. Na [página inicial](http://localhost:8081/), escolha **Entrar**. Sem passkey, o guia local abre em **Configurar a FIRMA**. O primeiro cadastro dispensa convite por e-mail.
-2. Informe nome, sobrenome e e-mail do administrador. Avance. Para testar sem telefone, escolha **Pular SMS** e **Pular WhatsApp**.
-3. Informe o usuário e uma senha exclusiva para os serviços, com pelo menos 14 caracteres, maiúscula, minúscula, número e símbolo, até 72 bytes. Escolha **Configurar contas**. Confira DocuSeal, Chatwoot, Mathesar e Maily em **Estado dos serviços**.
+2. Informe nome, sobrenome e e-mail do administrador. Avance para **Senha**.
+3. Informe o usuário e uma senha exclusiva para os serviços, com pelo menos 14 caracteres, maiúscula, minúscula, número e símbolo, até 72 bytes. Escolha como conectar o n8n ou mantenha **Configurar depois**. Avance. Para testar sem telefone, escolha **Pular SMS** e **Pular WhatsApp**. Escolha **Configurar contas**. Confira DocuSeal, Chatwoot, Mathesar e Maily em **Estado dos serviços**.
 4. Escolha **Cadastrar passkey**. Salve a credencial no Bitwarden. O [Trator GLOBAL](http://localhost:8081/afirma/trator) deve abrir com o cadastro informado. A senha dos serviços não substitui a passkey.
 5. Na barra do Trator GLOBAL, escolha **Sair**. Em tela estreita, deslize a barra até o final. Reabra o Trator e confira se volta à entrada. Entre com a mesma passkey e confirme que há apenas um cadastro com os mesmos dados.
 

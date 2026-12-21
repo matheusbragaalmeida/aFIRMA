@@ -4,9 +4,9 @@ O Trator GLOBAL, em `/afirma/trator`, usa a estrutura visual do Trator de assina
 
 O [Guia de estilo HTML](src/main/resources/static/guia-de-estilo.html), em `/guia-de-estilo.html`, reúne exemplos interativos.
 
-## Automação no guia de instalação
+## Serviços no guia de instalação
 
-Em `/instalacao`, a #384 acrescenta a etapa Automação entre WhatsApp e Senha dos serviços, conforme fluxo aprovado pelo mantenedor. O [guia](src/main/resources/templates/paginas/acesso/instalacao.html) reutiliza o seletor do catálogo, o botão e o estado de conexão do SMS. Apenas o modo Externo mostra o endereço. Em telas estreitas, a barra mostra números e mantém os nomes acessíveis. No Edge a 390 e 1280 px, o erro e a confirmação ficaram acima da barra após o ajuste de rolagem.
+Em `/instalacao`, a #412 substitui a etapa Automação da #384 pelo seletor de n8n em Senha, conforme a prévia de cinco passos. A barra, a caixa e os passos permanecem transparentes inclusive ao passar o mouse. O número e a cor indicam o passo atual. O [guia](src/main/resources/templates/paginas/acesso/instalacao.html) reutiliza o seletor do catálogo, o botão e o estado de conexão do SMS. Apenas o modo Externo mostra o endereço. Em telas estreitas, a barra mostra números e mantém os nomes acessíveis. No Edge a 390 e 1280 px, o erro e a confirmação ficaram acima da barra após o ajuste de rolagem.
 
 Na retomada da #384, o botão do guia mostra **Retomar** após recuperar as opções gravadas. O estado resume o que falta e a lista prioriza pendências. No Edge a 390 e 1280 px, o cadastro parcial chegou diretamente à senha sem repetir etapas opcionais.
 
