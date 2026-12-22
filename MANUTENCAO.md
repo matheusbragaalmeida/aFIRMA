@@ -130,6 +130,7 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-global.sql` | Reunir na definição inicial os campos existentes de SMS e certificado | Inicialização SQL | Sem conversão de credenciais. Se o esquema for incompatível, preservar a base e voltar à versão compatível. | Consolidado |
 | 17/12/2026 · pedido do mantenedor | Esquema · `src/main/resources/db/estrutura-assineai.sql` | Retirar a renomeação de tabela e colunas legadas | Inicialização SQL | O nome legado bloqueia a inicialização antes de criar uma tabela paralela. Preservar a base e voltar à versão compatível. | Consolidado |
 | 17/12/2026 · #338 | Formulário de `src/main/resources/static/guia-de-estilo.html` | Conferir reuso, foco e ícone criado por JavaScript | Chrome via DevTools em 8081, guia estático, 390 e 1280 px | Abrir com Enter, escolher Rubrica, revelar a senha e mostrar o recado. Restaurar repõe Assinatura e oculta a senha. Sem persistência. | Conferido nas duas larguras com o menu aberto antes da seleção. Alternativa sem `base-select` pendente. |
+| 21/12/2026 · #430 | CI · `scripts/verificar-pr.py` | Conferir propriedades e vínculo antes da integração | Python com dados do PR #429 e cópias em memória | Aceitar somente a revisão correspondente com campos preenchidos | Dados reais aceitos e 13 variações inválidas recusadas. YAML e sintaxe do job de merge conferidos |
 
 ## Preparação do AssineAi · #345
 
