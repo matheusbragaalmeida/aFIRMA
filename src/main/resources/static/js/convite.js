@@ -602,7 +602,11 @@ document
       enderecoFinal = URL.createObjectURL(await resposta.blob());
       const link = document.createElement("a");
       link.href = enderecoFinal;
-      link.download = dadosConvite.finalizado ? "documento-assinado.pdf" : "documento-parcial.pdf";
+      // Outro signatário pode ter concluído a coleta desde a última consulta.
+      const nome = resposta.headers.get("Content-Disposition")?.split("filename=")[1];
+      const permitidos = ["documento-parcial.pdf", "documento-assinado.pdf", "documentos-assinados.zip"];
+      link.download = conviteAssineAi && permitidos.includes(nome) ? nome
+        : dadosConvite.finalizado ? "documento-assinado.pdf" : "documento-parcial.pdf";
       link.click();
     } catch (falha) {
       erro(falha.message);
@@ -856,10 +860,13 @@ function atualizarPaginaDocumentoAssinado(documentoJaAssinado) {
   document.getElementById("recusa-convite").hidden = true;
   document.getElementById("verificacao-assinatura").hidden = true;
   document.getElementById("documento-assinado-nome").textContent = dadosConvite.nomeDocumento;
-  document.getElementById("estado-final").textContent = dadosConvite.finalizado
+  const varios = conviteAssineAi && dadosConvite.finalizado && dadosConvite.documentos?.length > 1;
+  document.getElementById("estado-final").textContent = varios
+    ? "Todas as assinaturas foram concluídas. O arquivo ZIP contém cada PDF final separado."
+    : dadosConvite.finalizado
     ? "Sua assinatura foi concluída e o documento está finalizado. Baixe seu PDF assinado abaixo."
     : "Sua assinatura foi concluída. O documento ainda aguarda a conclusão das demais assinaturas. Você já pode baixar o PDF com as assinaturas recebidas e acompanhar a finalização por este link.";
   const botaoBaixarDocumento = document.getElementById("baixar-final");
   botaoBaixarDocumento.hidden = false;
-  botaoBaixarDocumento.textContent = dadosConvite.finalizado ? "BAIXAR DOCUMENTO ASSINADO ↗" : "BAIXAR PDF ASSINADO (PARCIAL) ↗";
+  botaoBaixarDocumento.textContent = varios ? "BAIXAR PDFs EM ZIP ↗" : dadosConvite.finalizado ? "BAIXAR DOCUMENTO ASSINADO ↗" : "BAIXAR PDF ASSINADO (PARCIAL) ↗";
 }
