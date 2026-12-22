@@ -110,6 +110,11 @@ async function verificarCanais() {
   document.getElementById("disponibilidade-canais").textContent = canais.length
     ? `Canais disponíveis: ${canais.join(", ")}.`
     : "Entrega não configurada. Compartilhe os links manualmente; assinatura na tela e selfie estão disponíveis.";
+  if (preparacaoAssineAi) {
+    document.getElementById("disponibilidade-canais").textContent = recursos.entregaDisponivel
+      ? "Marque E-mail em Forma de notificação para enviar o convite. Você também pode copiar o link."
+      : (recursos.motivoEmail || "Envio de convites por e-mail indisponível.") + " Copie e compartilhe os links manualmente.";
+  }
   const nomeCadastrado = empresa.value.trim();
   const dadosEmpresaCompletos = !!nomeCadastrado
     && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('empresa-email').value.trim());
@@ -696,7 +701,7 @@ function atualizarSignatarios() {
         if (["email", "whatsapp", "sms"].includes(valor)) {
           entrada.dataset.canalEntrega = "";
           const disponivel = {
-            email: recursos.entregaDisponivel,
+            email: recursos.entregaDisponivel && (!preparacaoAssineAi || propriedade === "formaDeNotificacao"),
             whatsapp: recursos.whatsappDisponivel,
             sms: recursos.smsDisponivel
           }[valor];
@@ -1236,6 +1241,13 @@ function mostrarConvites(convites) {
       document.createElement("br"),
       copiar,
     );
+    if (preparacaoAssineAi) {
+      const situacao = document.createElement("p");
+      situacao.textContent = convite.envioSolicitado
+        ? "Envio por e-mail solicitado. A entrega ainda não foi confirmada."
+        : "Link gerado para compartilhamento manual.";
+      cartao.append(situacao);
+    }
     lista.append(cartao);
   }
   resultadoConvites.scrollIntoView({ block: "nearest" });
