@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentes | aFIRMA</title>
+  <link rel="icon" href="/css/favicon-afirma.png">
+  <link rel="preload" href="/fonts/inter-variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/archivo-black.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/css/assinatura.css">
+  <link rel="stylesheet" href="/css/mensagens-firma.css">
+  <link rel="stylesheet" href="/css/tabela-core.css">
+  <link rel="stylesheet" href="/css/documentos-assinatura.css">
+  <link rel="stylesheet" href="/css/trator-firma.css">
+  <script src="/js/tabela-core.js" defer></script>
+  <script src="/js/mensagens-firma.js" defer></script>
+  <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/agentes.js" defer></script>
+</head>
+<body class="sistema-trator">
+  <main th:replace="~{fragmentos/modelos/trator :: estrutura('pagina-agentes', '', ~{::conteudoTrator})}">
+    <th:block th:fragment="conteudoTrator">
+      <div id="tabela-agentes" data-trator-carregamento></div>
+      <template id="cadastros">
+        <span th:each="a : ${agentes}"
+              th:attr="data-id=${a.id},data-nome=${a.nome},data-instrucoes=${a.instrucoes},data-provedor=${a.provedor},
+                       data-modelo=${a.modelo},data-temperatura=${a.temperatura},data-chat=${a.chat},data-whatsapp=${a.whatsapp},
+                       data-estado=${a.estado},data-versao=${a.versao}"></span>
+      </template>
+      <template id="comandos-agentes">
+        <nav class="trator-firma" aria-label="Módulos do Trator">
+          <a class="trator-aba trator-marca" href="/" aria-label="aFIRMA, página inicial">aFIRMA<span>.</span></a>
+          <a class="trator-aba" href="/afirma/trator">GLOBAL</a>
+          <a class="trator-aba" href="/afirma/regras-de-negocio"><span class="trator-aba-duas-linhas">REGRA DE<br>NEGÓCIO</span></a>
+          <a class="trator-aba" href="/assineai/trator">AssineAi</a>
+          <a class="trator-aba" aria-current="page" href="/afirma/agentes">Agentes</a>
+          <a th:if="${@acessoEngenharia.permitido()}" class="trator-aba" href="/afirma/engenharia">Engenharia</a>
+        </nav>
+        <button type="button" class="acao" id="novo-agente">Novo agente</button>
+      </template>
+      <dialog class="af-detalhes" id="editor" aria-labelledby="titulo">
+        <form id="cadastro">
+          <div class="af-detalhes-topo">
+            <h2 id="titulo">Novo agente</h2>
+            <button class="af-detalhes-fechar" type="button" aria-label="Fechar">×</button>
+          </div>
+          <p>Para salvar um rascunho, basta o nome. Ativar valida o n8n e habilita o cadastro sem iniciar conversas.</p>
+          <div class="campo"><label for="nome">Nome</label><input id="nome" name="nome" maxlength="100" required autofocus></div>
+          <div class="campo"><label for="instrucoes">Instruções</label><textarea id="instrucoes" name="instrucoes" rows="4" maxlength="20000"></textarea></div>
+          <div class="campos">
+            <div class="campo"><label for="provedor">Provedor</label><input id="provedor" name="provedor" maxlength="80"></div>
+            <div class="campo"><label for="modelo">Modelo</label><input id="modelo" name="modelo" maxlength="120"></div>
+            <div class="campo"><label for="temperatura">Temperatura (0 a 2)</label><input id="temperatura" type="number" name="temperatura" min="0" max="2" step="0.01"></div>
+          </div>
+          <fieldset><legend>Canais</legend>
+            <label><input type="checkbox" name="chat"> Chat interno</label>
+            <label><input type="checkbox" name="whatsapp"> WhatsApp</label>
+          </fieldset>
+          <p role="alert"></p>
+          <div class="af-detalhes-acoes">
+            <button class="botao-carteira" value="RASCUNHO">Salvar rascunho</button>
+            <button class="botao-carteira" value="PAUSADO">Pausar</button>
+            <button class="botao-navegacao-wizard" value="ATIVO">Ativar</button>
+          </div>
+        </form>
+      </dialog>
+      <template id="rodape-agentes">
+        <h1 class="titulo-trator">TRATOR <em>AGENTES.</em></h1>
+        <button id="alternar-largura" type="button" class="acao">▤ TELA INTEIRA</button>
+      </template>
+    </th:block>
+  </main>
+</body>
+</html>
