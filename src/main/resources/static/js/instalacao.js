@@ -72,7 +72,7 @@
       testarSms.disabled = true;
       estadoTesteSms.textContent = 'Testando a conexão com o SMS Gateway...';
       try {
-        const resposta = await fetch('/api/instalacao/sms', {
+        const resposta = await progresso.enviar('Testar SMS', ['sms'], '/api/instalacao/sms', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ usuarioSms: usuario, senhaSms: senha })
@@ -152,7 +152,7 @@
     campos.disabled = cancelarVinculo.disabled = botaoVincular.disabled = true;
     estadoVinculo.textContent = 'Confirmando acesso a ' + nomes[servicoVinculo] + '…';
     try {
-      const resposta = await fetch(chatwoot ? '/api/instalacao/chatwoot' : '/api/instalacao/vincular', {
+      const resposta = await progresso.enviar('Vincular conta', [servicoVinculo], chatwoot ? '/api/instalacao/chatwoot' : '/api/instalacao/vincular', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pedido)
@@ -212,7 +212,7 @@
     for (const campo of troca.elements) campo.disabled = true;
     avisoTroca.textContent = 'Confirmando acesso ao Mathesar…';
     try {
-      const resposta = await fetch('/api/instalacao/local', {
+      const resposta = await progresso.enviar('Redefinir senha', ['mathesar'], '/api/instalacao/local', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ servico: 'mathesar', texto: 'REDEFINIR MATHESAR', senha })
       });
@@ -273,7 +273,7 @@
     apagarChatwoot.disabled = cancelarReinicioChatwoot.disabled = confirmacaoChatwoot.disabled = true;
     estadoReinicioChatwoot.textContent = 'Apagando os dados locais de ' + nomes[alvo] + '…';
     try {
-      const resposta = await fetch(alvo === 'chatwoot' ? '/api/instalacao/chatwoot/reiniciar' : '/api/instalacao/local', {
+      const resposta = await progresso.enviar('Excluir dados locais', [alvo], alvo === 'chatwoot' ? '/api/instalacao/chatwoot/reiniciar' : '/api/instalacao/local', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(alvo === 'chatwoot' ? { texto: frase } : { servico: alvo, texto: frase })
@@ -284,9 +284,11 @@
       confirmacaoChatwoot.closest('.campo').hidden = apagarChatwoot.hidden = true;
       janelaReinicioChatwoot.querySelector('h2').textContent = 'Dados de ' + nomes[alvo] + ' excluídos';
       janelaReinicioChatwoot.querySelector('p').textContent = 'Os demais serviços foram preservados.';
-      estadoReinicioChatwoot.textContent = 'Dados excluídos. Confira o serviço antes de continuar.';
+      estadoReinicioChatwoot.textContent = 'Dados excluídos. A verificação continua em Serviços.';
+      progresso.limpar(alvo);
       cancelarReinicioChatwoot.textContent = 'Continuar em Serviços';
       apresentar(retorno, false, false, true);
+      progresso.noDialogo(alvo, janelaReinicioChatwoot);
     } catch (erro) {
       estadoReinicioChatwoot.textContent = erro instanceof TypeError || erro instanceof SyntaxError
         ? 'Não foi possível confirmar a exclusão. Recarregue o guia para conferir o estado antes de tentar novamente.'
@@ -306,7 +308,8 @@
   let geracaoWhatsapp = 0;
 
   async function solicitarWhatsapp(acao) {
-    const resposta = await fetch('/api/instalacao/whatsapp', {
+    const requisitar = acao === 'CONECTAR' ? progresso.enviar.bind(null, 'Conectar WhatsApp', ['whatsapp']) : fetch;
+    const resposta = await requisitar('/api/instalacao/whatsapp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ acao })
@@ -381,7 +384,10 @@
     }
     android.disabled = passo !== passoSms || android.hidden;
     whatsapp.disabled = passo !== passoWhatsapp || whatsapp.hidden;
-    paineis[passoServicos].hidden = servicos.disabled = passo !== passoServicos;
+    paineis[passoServicos].hidden = passo < passoServicos;
+    servicos.disabled = false;
+    grade.permitirEdicao(passo === passoServicos);
+    reiniciar.disabled = !permiteLimpeza || passo !== passoServicos;
     senhas.disabled = passo !== passoSenhas;
     if (passo === passoSenhas) {
       const contas = grade.contasLocais();
@@ -398,6 +404,7 @@
     for (const seguinte of paineis.slice(passo + 1)) seguinte.hidden = true;
     painel.hidden = false;
     painel.querySelector('.etapa').append(status, entrar);
+    progresso.mover();
     status.textContent = passo === passoServicos ? resumoPendencias : '';
     avancar.hidden = passo === passoPasskey;
     botaoPasskey.hidden = passo !== passoPasskey;
@@ -441,12 +448,15 @@
     mostrarPasso(anterior);
   });
   const nomes = { firma: 'aFIRMA' };
-  const grade = montarServicos(nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarN8n);
+  const progresso = montarProgresso(nomes, status, () => {
+    if (etapaAtual === passoServicos) avancar.click();
+  }, () => executar('/estado', {}));
+  const grade = montarServicos(progresso, nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarN8n);
 
   async function salvarN8n(destino) {
     servicos.disabled = avancar.disabled = voltar.disabled = true;
     try {
-      const resposta = await fetch('/api/instalacao/destino?salvar=n8n', {
+      const resposta = await progresso.enviar('Salvar origem', ['n8n'], '/api/instalacao/destino?salvar=n8n', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(destino)
       });
       const dados = await resposta.json();
@@ -513,7 +523,9 @@
     avancar.disabled = voltar.disabled = reiniciar.disabled = true;
     status.textContent = caminho ? 'Consultando a instalação...' : 'Confirmando os serviços pendentes…';
     try {
-      const resposta = await fetch('/api/instalacao' + caminho, {
+      const requisitar = caminho ? fetch : progresso.enviar.bind(null, 'Configurar contas',
+        dados.destinos?.map(item => item.servico) || ['maily']);
+      const resposta = await requisitar('/api/instalacao' + caminho, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(dados)
@@ -536,7 +548,7 @@
       status.textContent = erro.message;
     } finally {
       avancar.disabled = false;
-      reiniciar.disabled = !permiteLimpeza;
+      reiniciar.disabled = !permiteLimpeza || etapaAtual !== passoServicos;
       ocultarSenha();
       formulario.elements.senha.value = '';
     }
@@ -590,22 +602,10 @@
     if (!permiteLimpeza || campoLimpeza.value !== 'APAGAR INSTALAÇÃO' || reiniciar.disabled) return;
     janelaLimpeza.close();
     servicos.disabled = reiniciar.disabled = avancar.disabled = voltar.disabled = true;
-    status.textContent = 'Limpando o ambiente local. A página vai reabrir quando os serviços voltarem.';
+    status.textContent = 'Limpando o ambiente local. O guia será atualizado quando os serviços voltarem.';
     try {
-      const resposta = await fetch('/api/instalacao/reiniciar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: campoLimpeza.value }) });
+      const resposta = await progresso.enviar('Recriar instalação', [], '/api/instalacao/reiniciar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: campoLimpeza.value }) });
       if (!resposta.ok) throw new Error('Não foi possível iniciar a limpeza do ambiente.');
-      for (let tentativa = 0; tentativa < 100; tentativa++) {
-        await new Promise(resolver => setTimeout(resolver, 3000));
-        const consulta = await fetch('/api/instalacao/reiniciar?acao=estado', { method: 'POST' }).catch(() => null);
-        if (!consulta?.ok) continue;
-        const retorno = await consulta.json();
-        if (retorno.estado === 'FALHOU') throw new Error('A limpeza falhou. Você pode tentar novamente.');
-        if (retorno.estado === 'CONCLUIDO') {
-          location.reload();
-          return;
-        }
-      }
-      throw new Error('O ambiente ainda não voltou. Aguarde e recarregue a página.');
     } catch (erro) {
       status.textContent = erro.message;
       servicos.disabled = reiniciar.disabled = avancar.disabled = false;
@@ -613,7 +613,7 @@
     }
   });
 
-  executar('/estado', {}, true);
+  executar('/estado', {}, true).then(progresso.retomar);
   formulario.addEventListener('submit', async evento => {
     evento.preventDefault();
     if (etapaAtual === passoCadastro && concluida) {

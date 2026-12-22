@@ -49,9 +49,14 @@ class ControleInstalacao {
     @Value("${APP_INSTALACAO_SMS_TOKEN:}")
     private String smsToken;
 
-    ControleInstalacao(ControleServicosLocais controle, ServicoInstalacao instalacao, ConfiguracaoPasskey.OrigemPasskey origem,
+    private final ProgressoInstalacao progresso;
+    private final DestinosInstalacao destinos;
+
+    ControleInstalacao(ProgressoInstalacao progresso, DestinosInstalacao destinos, ControleServicosLocais controle, ServicoInstalacao instalacao, ConfiguracaoPasskey.OrigemPasskey origem,
             AcessoInstalacaoLocal acessoLocal, SessaoPasskey sessoes, ObjectMapper json,
             CadastroPasskey cadastroPasskey, WhatsappInstalacao whatsapp, ReinicioAmbienteInstalacao reinicioAmbiente) {
+        this.progresso = progresso;
+        this.destinos = destinos;
         this.controle = controle;
         this.instalacao = instalacao;
         this.whatsapp = whatsapp;
@@ -83,6 +88,24 @@ class ControleInstalacao {
         return "paginas/acesso/instalacao";
     }
 
+    @PostMapping(value = "/api/instalacao/estado", params = "progresso")
+    ResponseEntity<String> progresso(HttpServletRequest pedido) {
+        autorizar(pedido.getHeader("Origin"), pedido);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON)
+                .body(progresso.consultar(pedido));
+    }
+
+    @PostMapping(value = "/api/instalacao/estado", params = "prontidao")
+    ResponseEntity<java.util.Map<String,Object>> prontidao(HttpServletRequest pedido) {
+        autorizar(pedido.getHeader("Origin"), pedido);
+        String id = pedido.getParameter("prontidao");
+        if (instalacao.situacao().etapas().stream().noneMatch(e -> e.servico().equals(id)
+                && "PENDENTE".equals(e.estado()) && e.motivo() != null && e.motivo().startsWith("Dados locais excluídos")))
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(java.util.Map.of(
+                "estado", destinos.prontidao(id), "horario", System.currentTimeMillis()));
+    }
+
     @PostMapping("/api/instalacao/estado")
     ResponseEntity<ServicoInstalacao.Situacao> estado(
             @RequestHeader(name = "Origin", required = false) String origemPedido,
@@ -92,15 +115,21 @@ class ControleInstalacao {
     }
 
     @PostMapping("/api/instalacao/reiniciar")
-    ResponseEntity<java.util.Map<String, String>> reiniciar(
+    ResponseEntity<?> reiniciar(
             @RequestHeader(name = "Origin", required = false) String origemPedido,
             HttpServletRequest pedido, @RequestBody(required = false) ConfirmacaoLimpeza confirmacao) {
         autorizar(origemPedido, pedido);
         String comando = "estado".equals(pedido.getParameter("acao")) ? "ESTADO" : "REINICIAR";
         if ("REINICIAR".equals(comando) && (confirmacao == null || !"APAGAR INSTALAÇÃO".equals(confirmacao.texto())))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme a exclusão dos dados da instalação.");
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(java.util.Map.of("estado", reinicioAmbiente.consultar(comando)));
+        String segredo = pedido.getHeader("X-Guia");
+        if (segredo != null && !segredo.matches("[a-f0-9]{64}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String retorno = reinicioAmbiente.consultar(comando + (segredo == null ? "" : " " + segredo));
+        if ("INVALIDO".equals(retorno)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if (segredo != null && comando.equals("ESTADO"))
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(json.readTree(retorno));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(java.util.Map.of("estado", retorno));
     }
 
     @PostMapping(value = "/api/instalacao", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -129,6 +158,7 @@ class ControleInstalacao {
         if ("n8n".equals(pedido.getParameter("salvar")))
             return semCache(instalacao.alterarN8n(escolha));
         instalacao.testarDestino(escolha);
+        ProgressoInstalacao.emitir(escolha.servico(), "teste", "concluido", "Servidor acessível.");
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
@@ -146,8 +176,11 @@ class ControleInstalacao {
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
             @RequestBody CredenciaisSms credenciais) {
         autorizar(origemPedido, pedido);
+        ProgressoInstalacao.etapa("sms", "teste", "Verificando o acesso ao Android.");
         var resultado = instalacao.testarSms(credenciais.usuarioSms(), credenciais.senhaSms());
         boolean conectado = "PRONTO".equals(resultado.estado());
+        ProgressoInstalacao.emitir("sms", "teste", conectado ? "concluido" : "acao",
+                conectado ? "Conexão confirmada." : "Confira o acesso ao Android.");
         String mensagem = conectado ? "Conexão confirmada. O servidor SMS reconheceu seu Android." : resultado.motivo();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new TesteSms(conectado, mensagem));
     }
@@ -160,7 +193,10 @@ class ControleInstalacao {
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
             @RequestBody PedidoWhatsapp operacao) {
         autorizar(origemPedido, pedido);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(whatsapp.operar(operacao.acao()));
+        ProgressoInstalacao.etapa("whatsapp", "conexao", "Consultando a conexão.");
+        var situacao = whatsapp.operar(operacao.acao());
+        ProgressoInstalacao.emitir("whatsapp", "conexao", "concluido", "Consulta concluída. Confira a conexão no guia.");
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(situacao);
     }
 
     private record PedidoWhatsapp(String acao) {}
@@ -240,6 +276,8 @@ class ControleInstalacao {
             if (acesso == null)
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Entre como administrador para continuar.");
         }
+        if (!pedido.getServletPath().endsWith("/estado") && !pedido.getServletPath().equals("/api/instalacao/reiniciar"))
+            progresso.iniciar(pedido);
     }
 
     private static ResponseEntity<ServicoInstalacao.Situacao> semCache(ServicoInstalacao.Situacao dados) {
