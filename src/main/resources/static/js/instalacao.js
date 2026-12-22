@@ -323,8 +323,10 @@
   let geracaoWhatsapp = 0;
 
   async function solicitarWhatsapp(acao) {
-    const requisitar = acao === 'CONECTAR' ? progresso.enviar.bind(null, 'Conectar WhatsApp', ['whatsapp']) : fetch;
-    const resposta = await requisitar('/api/instalacao/whatsapp', {
+    const consulta = acao === 'ESTADO';
+    const requisitar = consulta ? fetch : progresso.enviar.bind(null,
+      acao === 'CONECTAR' ? 'Conectar WhatsApp' : 'Pular WhatsApp', ['whatsapp']);
+    const resposta = await requisitar('/api/instalacao/whatsapp' + (consulta ? '?consulta' : ''), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ acao })
@@ -593,7 +595,7 @@
       if (!entrar.hidden) {
         mostrarPasso(passoCadastro, false);
         navegacao.hidden = true;
-        status.textContent = 'Entre como administrador para continuar a instalação.';
+        status.textContent = 'Reabra o guia. Se já houver uma passkey, entre como administrador.';
         return;
       }
       const retorno = await resposta.json();
@@ -618,7 +620,7 @@
   }
 
   async function enviarPasskey(caminho, dados) {
-    const resposta = await fetch('/api/instalacao/passkey' + caminho, {
+    const resposta = await progresso.enviar('Cadastrar passkey', ['firma'], '/api/instalacao/passkey' + caminho, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dados)

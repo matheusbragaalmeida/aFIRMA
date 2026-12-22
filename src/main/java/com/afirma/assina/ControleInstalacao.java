@@ -14,7 +14,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
 import tools.jackson.databind.JsonNode;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,8 +28,6 @@ class ControleInstalacao {
     private final WhatsappInstalacao whatsapp;
     private final ReinicioAmbienteInstalacao reinicioAmbiente;
     private final CadastroPasskey cadastroPasskey;
-    private final ConfiguracaoPasskey.OrigemPasskey origem;
-    private final AcessoInstalacaoLocal acessoLocal;
     private final SessaoPasskey sessoes;
     private final ObjectMapper json;
 
@@ -52,8 +49,8 @@ class ControleInstalacao {
     private final ProgressoInstalacao progresso;
     private final DestinosInstalacao destinos;
 
-    ControleInstalacao(ProgressoInstalacao progresso, DestinosInstalacao destinos, ControleServicosLocais controle, ServicoInstalacao instalacao, ConfiguracaoPasskey.OrigemPasskey origem,
-            AcessoInstalacaoLocal acessoLocal, SessaoPasskey sessoes, ObjectMapper json,
+    ControleInstalacao(ProgressoInstalacao progresso, DestinosInstalacao destinos, ControleServicosLocais controle, ServicoInstalacao instalacao,
+            SessaoPasskey sessoes, ObjectMapper json,
             CadastroPasskey cadastroPasskey, WhatsappInstalacao whatsapp, ReinicioAmbienteInstalacao reinicioAmbiente) {
         this.progresso = progresso;
         this.destinos = destinos;
@@ -61,25 +58,19 @@ class ControleInstalacao {
         this.instalacao = instalacao;
         this.whatsapp = whatsapp;
         this.reinicioAmbiente = reinicioAmbiente;
-        this.origem = origem;
-        this.acessoLocal = acessoLocal;
         this.sessoes = sessoes;
         this.json = json;
         this.cadastroPasskey = cadastroPasskey;
     }
 
     @GetMapping("/instalacao")
-    String pagina(Model modelo, HttpServletRequest pedido, HttpServletResponse resposta) {
-        exigirAcessoLocal(pedido);
+    String pagina(Model modelo, HttpServletResponse resposta) {
         resposta.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().getHeaderValue());
-        var sessao = sessoes.buscar(pedido);
-        if (!instalacao.exigeAcessoAdministrativo() || sessao != null) {
-            var estado = controle.estado();
-            modelo.addAttribute("controleLocal", estado.startsWith("ATIVO"));
-            modelo.addAttribute("recuperarMathesar", estado.startsWith("ATIVO ") ? estado.substring(6) : "");
-            modelo.addAttribute("smsAndroid", smsAndroid);
-            modelo.addAttribute("smsToken", smsToken);
-        }
+        var estado = controle.estado();
+        modelo.addAttribute("controleLocal", estado.startsWith("ATIVO"));
+        modelo.addAttribute("recuperarMathesar", estado.startsWith("ATIVO ") ? estado.substring(6) : "");
+        modelo.addAttribute("smsAndroid", smsAndroid);
+        modelo.addAttribute("smsToken", smsToken);
         modelo.addAttribute("reinicioAmbienteDisponivel", reinicioAmbiente.disponivel());
         modelo.addAttribute("docusealPublico", docusealPublico);
         modelo.addAttribute("chatwootPublico", chatwootPublico);
@@ -90,14 +81,12 @@ class ControleInstalacao {
 
     @PostMapping(value = "/api/instalacao/estado", params = "progresso")
     ResponseEntity<String> progresso(HttpServletRequest pedido) {
-        autorizar(pedido.getHeader("Origin"), pedido);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON)
                 .body(progresso.consultar(pedido));
     }
 
     @PostMapping(value = "/api/instalacao/estado", params = "prontidao")
     ResponseEntity<java.util.Map<String,Object>> prontidao(HttpServletRequest pedido) {
-        autorizar(pedido.getHeader("Origin"), pedido);
         String id = pedido.getParameter("prontidao");
         if (instalacao.situacao().etapas().stream().noneMatch(e -> e.servico().equals(id)
                 && "PENDENTE".equals(e.estado()) && e.motivo() != null && e.motivo().startsWith("Dados locais excluídos")))
@@ -107,18 +96,13 @@ class ControleInstalacao {
     }
 
     @PostMapping("/api/instalacao/estado")
-    ResponseEntity<ServicoInstalacao.Situacao> estado(
-            @RequestHeader(name = "Origin", required = false) String origemPedido,
-            HttpServletRequest pedido) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<ServicoInstalacao.Situacao> estado() {
         return semCache(instalacao.situacao());
     }
 
     @PostMapping("/api/instalacao/reiniciar")
     ResponseEntity<?> reiniciar(
-            @RequestHeader(name = "Origin", required = false) String origemPedido,
             HttpServletRequest pedido, @RequestBody(required = false) ConfirmacaoLimpeza confirmacao) {
-        autorizar(origemPedido, pedido);
         String comando = "estado".equals(pedido.getParameter("acao")) ? "ESTADO" : "REINICIAR";
         if ("REINICIAR".equals(comando) && (confirmacao == null || !"APAGAR INSTALAÇÃO".equals(confirmacao.texto())))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme a exclusão dos dados da instalação.");
@@ -134,9 +118,7 @@ class ControleInstalacao {
 
     @PostMapping(value = "/api/instalacao", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ServicoInstalacao.Situacao> executar(
-            @RequestHeader(name = "Origin", required = false) String origemPedido,
             HttpServletRequest pedido) throws IOException {
-        autorizar(origemPedido, pedido);
         byte[] dados = pedido.getInputStream().readNBytes(8193);
         if (dados.length > 8192)
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "O cadastro excede o tamanho permitido.");
@@ -159,9 +141,7 @@ class ControleInstalacao {
     }
 
     @PostMapping(value = "/api/instalacao/vincular", params = "destino", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<?> confirmarDestino(@RequestHeader(name = "Origin", required = false) String origemPedido,
-            HttpServletRequest pedido, @RequestBody AutenticacaoDestino.Entrada entrada) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<?> confirmarDestino(HttpServletRequest pedido, @RequestBody AutenticacaoDestino.Entrada entrada) {
         var destino = destinos.resolver(entrada.destino());
         if ("LOCAL".equals(destino.modo()) && !destino.base().equals(entrada.destino().endereco()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira novamente o endereço local.");
@@ -177,9 +157,8 @@ class ControleInstalacao {
 
     @PostMapping(value = "/api/instalacao/destino", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<?> testarDestino(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
+            HttpServletRequest pedido,
             @RequestBody DestinosInstalacao.Escolha escolha) {
-        autorizar(origemPedido, pedido);
         if ("n8n".equals(pedido.getParameter("salvar"))) {
             var destino = destinos.resolver(escolha);
             if (destino.exigeVinculo() && !confirmado(pedido, "n8n", destino))
@@ -195,19 +174,13 @@ class ControleInstalacao {
     }
 
     @PostMapping(value = "/api/instalacao/n8n", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Void> testarN8n(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody N8nInstalacao.Escolha escolha) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<Void> testarN8n(@RequestBody N8nInstalacao.Escolha escolha) {
         instalacao.testarN8n(escolha);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @PostMapping(value = "/api/instalacao/sms", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<TesteSms> testarSms(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody CredenciaisSms credenciais) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<TesteSms> testarSms(@RequestBody CredenciaisSms credenciais) {
         ProgressoInstalacao.etapa("sms", "teste", "Verificando o acesso ao Android.");
         var resultado = instalacao.testarSms(credenciais.usuarioSms(), credenciais.senhaSms());
         boolean conectado = "PRONTO".equals(resultado.estado());
@@ -222,9 +195,10 @@ class ControleInstalacao {
 
     @PostMapping(value = "/api/instalacao/whatsapp", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<WhatsappInstalacao.Situacao> whatsapp(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
+            HttpServletRequest pedido,
             @RequestBody PedidoWhatsapp operacao) {
-        autorizar(origemPedido, pedido);
+        if (pedido.getParameter("consulta") != null && !"ESTADO".equals(operacao.acao()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         ProgressoInstalacao.etapa("whatsapp", "conexao", "Consultando a conexão.");
         var situacao = whatsapp.operar(operacao.acao());
         ProgressoInstalacao.emitir("whatsapp", "conexao", "concluido", "Consulta concluída. Confira a conexão no guia.");
@@ -234,44 +208,29 @@ class ControleInstalacao {
     private record PedidoWhatsapp(String acao) {}
 
     @PostMapping(value = "/api/instalacao/local", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<ServicoInstalacao.Situacao> operarLocal(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody ServicoInstalacao.OperacaoLocal dados) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<ServicoInstalacao.Situacao> operarLocal(@RequestBody ServicoInstalacao.OperacaoLocal dados) {
         return semCache(instalacao.operarLocal(dados, controle));
     }
 
     @PostMapping(value = "/api/instalacao/vincular", params = "!destino", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<ServicoInstalacao.Situacao> vincular(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody ServicoInstalacao.PedidoVinculo credenciais) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<ServicoInstalacao.Situacao> vincular(@RequestBody ServicoInstalacao.PedidoVinculo credenciais) {
         return semCache(instalacao.vincular(credenciais));
     }
 
     @PostMapping(value = "/api/instalacao/chatwoot", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<ServicoInstalacao.VinculoChatwoot> vincularChatwoot(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody ServicoInstalacao.PedidoChatwoot credenciais) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<ServicoInstalacao.VinculoChatwoot> vincularChatwoot(@RequestBody ServicoInstalacao.PedidoChatwoot credenciais) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(instalacao.vincularChatwoot(credenciais));
     }
 
     @PostMapping(value = "/api/instalacao/chatwoot/reiniciar", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<ServicoInstalacao.Situacao> reiniciarChatwoot(
-            @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
-            @RequestBody ConfirmacaoLimpeza confirmacao) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<ServicoInstalacao.Situacao> reiniciarChatwoot(@RequestBody ConfirmacaoLimpeza confirmacao) {
         return semCache(instalacao.reiniciarChatwoot(confirmacao == null ? null : confirmacao.texto()));
     }
 
     private record ConfirmacaoLimpeza(String texto) {}
 
     @PostMapping("/api/instalacao/passkey/opcoes")
-    ResponseEntity<String> opcoesPasskey(
-            @RequestHeader(name = "Origin", required = false) String origemPedido,
-            HttpServletRequest pedido) {
-        autorizar(origemPedido, pedido);
+    ResponseEntity<String> opcoesPasskey() {
         String convite = instalacao.prepararPasskey();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.SET_COOKIE, sessoes.cookie(COOKIE_CADASTRO, convite, Duration.ofMinutes(5)).toString())
@@ -280,9 +239,7 @@ class ControleInstalacao {
 
     @PostMapping(value = "/api/instalacao/passkey", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> cadastrarPasskey(
-            @RequestHeader(name = "Origin", required = false) String origemPedido,
             @RequestBody JsonNode credencial, HttpServletRequest pedido) {
-        autorizar(origemPedido, pedido);
         if (!instalacao.situacao().servicosProntos())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Conclua a configuração dos serviços.");
         if (!credencial.isObject())
@@ -292,24 +249,6 @@ class ControleInstalacao {
                 .header(HttpHeaders.SET_COOKIE, sessoes.abrir(pedido, registro.usuario(), registro.credencial()),
                         sessoes.cookie(COOKIE_CADASTRO, "", Duration.ZERO).toString())
                 .build();
-    }
-
-    private void exigirAcessoLocal(HttpServletRequest pedido) {
-        if (!acessoLocal.permitido(pedido))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Abra a instalação no próprio computador.");
-    }
-
-    private void autorizar(String origemPedido, HttpServletRequest pedido) {
-        exigirAcessoLocal(pedido);
-        if (!origem.aceita(origemPedido))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Origem da instalação inválida.");
-        if (instalacao.exigeAcessoAdministrativo()) {
-            var acesso = sessoes.buscar(pedido);
-            if (acesso == null)
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Entre como administrador para continuar.");
-        }
-        if (!pedido.getServletPath().endsWith("/estado") && !pedido.getServletPath().equals("/api/instalacao/reiniciar"))
-            progresso.iniciar(pedido);
     }
 
     private static ResponseEntity<ServicoInstalacao.Situacao> semCache(ServicoInstalacao.Situacao dados) {
