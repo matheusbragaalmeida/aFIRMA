@@ -68,13 +68,17 @@ public class EnviadorCodigoConvite {
 
 	public void enviarMensagem(String destinatario, String assunto, String texto) {
 		if (!configurado()) throw indisponivel();
+		try { transmitir(destinatario, assunto, texto); }
+		catch (org.springframework.mail.MailException erro) { throw indisponivel(); }
+	}
+
+	void transmitir(String destinatario, String assunto, String texto) {
 		SimpleMailMessage mensagem = new SimpleMailMessage();
 		mensagem.setFrom(enderecoRemetente);
 		mensagem.setTo(destinatario);
 		mensagem.setSubject(assunto);
 		mensagem.setText(texto);
-		try { remetentes.getObject().send(mensagem); }
-		catch (org.springframework.mail.MailException erro) { throw indisponivel(); }
+		remetentes.getObject().send(mensagem);
 	}
 
 	private ResponseStatusException indisponivel() {
