@@ -117,6 +117,12 @@ jobs:
               fechar_vinculos()
               raise SystemExit(0)
 
+          # Usar apenas o verificador da revisão confiável do workflow em main.
+          verificador = subprocess.check_output([
+              "gh", "api", f"repos/{repo}/contents/scripts/verificar-pr.py?ref={os.environ['GITHUB_SHA']}",
+              "-H", "Accept: application/vnd.github.raw+json"], text=True)
+          subprocess.run(["python3", "-I", "-", str(pr), sha], input=verificador, text=True, check=True)
+
           resultado = api(f"pulls/{pr}/merge", "PUT", sha=sha, merge_method="squash",
                           commit_title=f"{dados['title']} (#{pr})")
           exigir(resultado["merged"], "Merge recusado pelo GitHub")
