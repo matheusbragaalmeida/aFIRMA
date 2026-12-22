@@ -43,6 +43,8 @@ Registre cada alvo aprovado no quadro, com a referência anterior, o acordo de i
 
 | Alvo | Referência anterior | Desenho aprovado | Aceite do mantenedor |
 | --- | --- | --- | --- |
+| `template:src/main/resources/templates/paginas/agentes.html` | Grade de Engenharia e diálogo da tabela | Aba após AssineAi, filtros, colunas, novo agente, edição, rascunho, ativação e pausa. | Mantenedor aprovou o fluxo e a tela da #385 em 22/12/2026. |
+| `rota:/afirma/agentes` | Trator | Cadastro exclusivo do administrador da instalação. | Mesmo aceite da #385. |
 | `template:scripts/diagnostico.html` | Guia de estilo, marca no topo, painéis de trabalho e botões do wizard | Página local comum a PowerShell e Bash. Modalidade, estimativas, detalhes por verificação, prévia de correções e exportação. Abrir o guia quando disponível. | matheusbragaalmeida aprovou fluxo e layout da #416 em 22/12/2026. |
 | `rota:/afirma/engenharia` | Barra de módulos do Trator em GLOBAL, Regra de Negócio e AssineAi | Aba Engenharia após AssineAi em todas as três, somente para administrador habilitado. | matheusbragaalmeida aprovou o desenho da aba única em 19/12/2026 na #346. |
 | `template:src/main/resources/templates/paginas/engenharia.html` | Grade e expansão da GLOBAL, FirmaTrator e FirmaTabela | Grade única com filtros e seletor, Visualizar nas evidências e Excluir nos arquivos locais. Expandir justificativa, dependências e validação antes da confirmação. | Em 20/12/2026, matheusbragaalmeida pediu manter o catálogo da #366 junto ao P0 da #369. Conferido no Edge em 390 e 1280 px. |
