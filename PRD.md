@@ -59,6 +59,8 @@ O acompanhamento por versão vale para assinaturas criadas a partir desta entreg
 
 No compartilhamento manual, reutilizar o convite existente. O signatário confirma o e-mail por código antes de abrir o PDF, percorre as páginas, desenha a assinatura ou rubrica e aceita o documento. O histórico registra o aceite e os resumos dos documentos. Se o criador tiver certificado cadastrado, o AssineAi o aplica a cada PDF final após os aceites.
 
+Quem já assinou pode baixar uma cópia parcial identificada enquanto aguarda os demais aceites. Após a conclusão, o convite entrega o mesmo PDF final disponível no Trator. Para vários documentos, entrega um ZIP com os PDFs finais individuais na ordem do envelope, sem alterar seus bytes. Se faltar um arquivo final, informar indisponibilidade e preservar o histórico.
+
 ### Consulta no Trator
 
 **Colunas** permite escolher os campos consultáveis e preservar a seleção. Arquivos são acessíveis por link conforme as permissões. A grade exclui senhas, tokens e códigos de verificação. Nos Tratores GLOBAL e de Assinatura, a pessoa pode arrastar colunas dentro da faixa livre ou fixada. A ordem e os filtros ativos são restaurados ao recarregar no mesmo navegador.

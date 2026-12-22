@@ -26,4 +26,4 @@ Leitura de `6e7b43a`. As duas primeiras entradas têm issue própria. As demais 
 
 **Testes condicionais.** Nenhuma suíte ativa identificada no [POM](pom.xml), na CI ou na árvore de testes desta revisão. A CI compila e usa `-DskipTests` no empacotamento da imagem. Os verificadores de telas e tabelas rodam em PR. Essas condições não demonstram que uma regressão passou. Ao restaurar testes, registre cada caso pulado, condição e ambiente necessário no painel.
 
-**AssineAi · hipótese prioritária antes de liberar a assinatura.** O [mapa da coleta](ARCHITECTURE.md#do-convite-ao-histórico-e-ao-pdf) mostra que o convite e o histórico consultam chaves distintas. Falta demonstrar se a entrega preserva o selo da [#316](https://github.com/matheusbragaalmeida/aFIRMA/issues/316). Atribuição pendente. Comparar os PDFs e o selo em homologação após o último aceite. Se houver divergência, tratar como defeito com a reprodução.
+**AssineAi · homologação da #442.** A entrega final pelo convite e pelo Trator usa a chave assinada. Comparar os arquivos com certificado de teste em leitor de PDF, inclusive após extrair o ZIP. Registrar a verificação do selo da #316 antes da liberação.
