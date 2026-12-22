@@ -108,7 +108,18 @@ public class VerificarRepeticaoAssineAi {
         byte[] pdf = Files.readAllBytes(DIR.resolve("a.pdf"));
         var resumo = pedidos.resumir(dados,pdf,null,null);
         var antigo = Map.of("dados",dados,"pdf",SegredosAssinatura.resumo(pdf),"certificado","","imagem","");
-        assert pedidos.corresponde(resumo,SegredosAssinatura.resumo(JSON.writeValueAsBytes(antigo)));
-        System.out.println("OK "+args[0]+" "+resumo.valor().substring(0,8));
+        String anterior = SegredosAssinatura.resumo(JSON.writeValueAsBytes(antigo));
+        assert pedidos.corresponde(resumo,anterior);
+        Path referencia = DIR.resolve("legado.txt");
+        if (args[0].equals("legado")) {
+            Files.write(referencia,List.of(anterior,resumo.valor()));
+        } else if (args[0].equals("conferir")) {
+            var original = Files.readAllLines(referencia);
+            assert pedidos.corresponde(resumo,original.getFirst());
+            assert resumo.valor().equals(original.getLast());
+            var alterado = pedidos.resumir(dados,Files.readAllBytes(DIR.resolve("b.pdf")),null,null);
+            assert !pedidos.corresponde(alterado,original.getFirst());
+        }
+        System.out.println("OK "+args[0]);
     }
 }
