@@ -91,6 +91,56 @@ bash .agents/skills/iniciar-tarefas/scripts/preflight.sh "$PWD"
 
 Faça o login pessoalmente. Se o WSL não abrir o navegador, abra no Windows o endereço mostrado pelo gh e informe o código somente na página de autorização do GitHub. Mesmo com login válido e acesso às issues, o quadro pode falhar. Se aparecer `missing required scopes [read:project]` ou `INSUFFICIENT_SCOPES` para projectV2, execute `gh auth refresh -h github.com -s read:project` no mesmo Ubuntu. Conclua a nova autorização e repita os dois últimos comandos. Confirme o título **aFIRMA | Engenharia de Software** e a base **main** antes de iniciar a tarefa. Para operações autorizadas de escrita no quadro, confira o escopo `project` e a permissão da conta com o mantenedor. Escopo não concede acesso à equipe. Se o quadro estiver indisponível, continue a preparação local e peça acesso. O preflight espera origin oficial, origin/main e o quadro aFIRMA | Engenharia de Software. Um fork em origin não passa nessa verificação. Preserve os remotos existentes. Leia também os avisos de Compose mesmo se o comando terminar com sucesso.
 
+## Explore o código com o Understand Anything (opcional)
+
+O [Understand Anything](https://github.com/KnowifyLab/Understand-Anything) permite explorar visualmente a arquitetura da FIRMA, entender dependências e identificar o impacto de alterações no código pelo Codex.
+
+### Instalação
+
+No Linux ou WSL, com Git, Node.js 22 ou superior e npm instalados, execute na raiz do projeto:
+
+```bash
+bash scripts/instalar-understand-anything.sh
+```
+
+Reabra o Codex na pasta do projeto para carregar as novas habilidades.
+
+### Como usar
+
+| Comando | Finalidade |
+|---|---|
+| `$understand` | Gerar ou atualizar o mapa do projeto. |
+| `$understand-dashboard` | Explorar o mapa visualmente no navegador. |
+| `$understand-explain` | Entender uma funcionalidade ou componente. |
+| `$understand-diff` | Analisar o impacto das alterações no código. |
+| `$understand-onboard` | Conhecer a arquitetura do projeto. |
+| `$understand-chat` | Fazer perguntas sobre o código. |
+
+### Exemplos de uso
+
+```text
+$understand
+```
+
+```text
+$understand-explain Como funciona a autenticação do Trator?
+```
+
+```text
+$understand-diff Quais funcionalidades podem ser afetadas pelas minhas alterações?
+```
+
+### Quando utilizar
+
+- Ao conhecer uma funcionalidade existente.
+- Antes de uma refatoração.
+- Ao investigar dependências entre componentes.
+- Durante a revisão de alterações.
+
+O uso é opcional e sob demanda. O fluxo `$iniciar-tarefas` permanece independente.
+
+O mapa é armazenado localmente em `.ua/` e fica fora do Git. Cada desenvolvedor gera e atualiza seu próprio mapa. A análise pode consumir créditos ou limites de uso do Codex.
+
 ## Verifique o produto
 
 Antes de executar, considere o espaço em disco e as portas dos [serviços locais](TECHSPECS.md#serviços-locais). O wrapper baixa Maven e dependências, a compilação escreve em target/ e o Compose cria imagens, redes, bancos e volumes persistentes. Leia [MANUTENCAO.md](MANUTENCAO.md) antes de testar. Pare na primeira falha.

@@ -64,3 +64,17 @@ __pycache__/
 
 # Registros e rascunhos de trabalho local
 /work/
+
+# Understand Anything no Codex (links e mapa locais)
+/.understand-anything/
+/.agents/skills/understand
+/.agents/skills/understand-chat
+/.agents/skills/understand-dashboard
+/.agents/skills/understand-diff
+/.agents/skills/understand-domain
+/.agents/skills/understand-explain
+/.agents/skills/understand-figma
+/.agents/skills/understand-knowledge
+/.agents/skills/understand-onboard
+/.agents/skills/understand-publish
+/.ua/
