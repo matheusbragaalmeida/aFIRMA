@@ -110,6 +110,8 @@ O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organi
 
 **Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos e locais autorizados usam credenciais próprias. Para serviços com conta, mostrar Aguardando vínculo até confirmar o acesso no destino escolhido ou adiar. Trocar de destino exige nova confirmação. Em Personalizar por serviço, deixar um campo vazio usa a senha padrão. Preencher todas as senhas individuais torna a padrão opcional. O administrador entra na FIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
 
+**Autorização da instalação (#415).** Antes da primeira passkey, abrir o guia no próprio computador concede 30 minutos de acesso à instalação. Reabrir o guia renova o prazo inicial. Depois da primeira passkey, somente a sessão do administrador da instalação permite acessar o guia. Credenciais de integrações não autorizam a instalação. Recusar operações desconhecidas e repetidas. Limitar por instalação a dez tentativas de vínculo ou configuração e três operações críticas por minuto. Manter o monitoramento separado. Registrar horário, operação, perfil e resultado sem dados pessoais nem segredos.
+
 **Boas-vindas e recuperação.** Indicar Pronto, Atenção, Bloqueado ou Opcional conforme o plano. Apresentar estimativas de espaço e consumo, portas alternativas e correções propostas. Permitir exportar relatório sem segredos. Oferecer retomada, reparo, importação, atualização ou nova instalação. Preservar dados e solicitar autorização explícita antes de operações destrutivas.
 
 ## Instalação inicial
