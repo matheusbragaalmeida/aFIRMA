@@ -5,6 +5,8 @@ import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -124,7 +126,52 @@ class ApiConviteAssineAi {
     ResponseEntity<byte[]> finalizado(@PathVariable String token, HttpServletRequest pedido) throws Exception {
         var convite = autorizarPdf(token, pedido);
         if (!convite.assinado()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "PDF assinado indisponível.");
-        return arquivo(MediaType.APPLICATION_PDF, juntar(documentos(convite.assinatura())));
+        try {
+            if (!convite.finalizado()) {
+                return download("documento-parcial.pdf", MediaType.APPLICATION_PDF, juntar(documentos(convite.assinatura())));
+            }
+            var finais = banco.query("""
+                SELECT d."DocumentoAssinadoChaveMinio", a."AssineAiQuantidadeDocumentoAssinado"
+                FROM "AssineAiDocumentos" d JOIN "AssineAi" a USING ("AssineAiId")
+                WHERE d."AssineAiId" = ? AND a."AssineAiFinalizadaEm" IS NOT NULL
+                ORDER BY d."DocumentoOrdem"
+                """, (linha, indice) -> new DocumentoFinal(linha.getString(1), linha.getObject(2, Integer.class)), convite.assinatura());
+            if (finais.isEmpty() || finais.stream().anyMatch(f -> f.chave() == null || f.chave().isBlank()
+                    || (f.quantidade() != null && f.quantidade() != finais.size()))) throw entregaIndisponivel();
+            if (finais.size() == 1) {
+                return download("documento-assinado.pdf", MediaType.APPLICATION_PDF, lerFinal(finais.getFirst()));
+            }
+            // Cada PDF deve conservar os bytes do arquivo final, inclusive o selo quando houver.
+            var saida = new ByteArrayOutputStream();
+            try (var zip = new ZipOutputStream(saida)) {
+                for (int i = 0; i < finais.size(); i++) {
+                    zip.putNextEntry(new ZipEntry("documento-%02d.pdf".formatted(i + 1)));
+                    zip.write(lerFinal(finais.get(i)));
+                    zip.closeEntry();
+                }
+            }
+            return download("documentos-assinados.zip", MediaType.parseMediaType("application/zip"), saida.toByteArray());
+        } catch (IllegalStateException erro) {
+            throw entregaIndisponivel();
+        }
+    }
+
+    private record DocumentoFinal(String chave, Integer quantidade) {}
+
+    private byte[] lerFinal(DocumentoFinal documento) {
+        byte[] pdf = arquivos.ler(documento.chave());
+        if (pdf.length == 0) throw entregaIndisponivel();
+        return pdf;
+    }
+
+    private static ResponseStatusException entregaIndisponivel() {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível baixar todos os documentos. Tente novamente.");
+    }
+
+    private static ResponseEntity<byte[]> download(String nome, MediaType tipo, byte[] dados) {
+        return ResponseEntity.ok().contentType(tipo).cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + nome)
+                .header("Referrer-Policy", "no-referrer").body(dados);
     }
 
     @GetMapping("/coleta")
