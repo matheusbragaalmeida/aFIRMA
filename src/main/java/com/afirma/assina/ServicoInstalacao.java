@@ -150,6 +150,7 @@ class ServicoInstalacao {
             if (atual.cadastro() != null && pedido.senha() == null && automacao == null && escolhas.isEmpty()
                     && atual.etapas().stream().allMatch(e -> e.resolvida()
                         || "firma".equals(e.servico()) || "maily".equals(e.servico()))) {
+                ProgressoInstalacao.etapa("maily", "teste", "Verificando o editor.");
                 gravar(carregar().administrador(), "maily", contas.criar("maily", atual.cadastro(), null));
                 return situacao();
             }
@@ -175,6 +176,7 @@ class ServicoInstalacao {
                 separados.add(id);
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
                 if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
+                    ProgressoInstalacao.etapa(id, "conta", "Consultando o proprietário.");
                     gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senha(), false));
                     gravarOrigem(dados.administrador(), id, destino.modo());
                 } else {
@@ -184,6 +186,7 @@ class ServicoInstalacao {
             if (!separados.contains("sms") && pedido.pularAndroid() && !smsAtual.resolvida()) {
                 gravar(dados.administrador(), "sms", new ContasServicosInstalacao.Resultado("DISPENSADO", null, null));
             } else if (configurarSms && !separados.contains("sms") && !smsAtual.resolvida()) {
+                ProgressoInstalacao.etapa("sms", "teste", "Conferindo acesso.");
                 var sms = testarSms(usuarioSms, pedido.senhaSms());
                 if (!"PRONTO".equals(sms.estado()) && "PRONTO".equals(smsAtual.estado())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, sms.motivo());
@@ -193,11 +196,13 @@ class ServicoInstalacao {
                 cofre.guardarCredencialSms(dados.administrador(), usuarioSms, pedido.senhaSms());
             }
             if (!separados.contains("whatsapp") && atual.etapas().stream().noneMatch(etapa -> "whatsapp".equals(etapa.servico()) && etapa.resolvida())) {
+                ProgressoInstalacao.etapa("whatsapp", "teste", "Confirmando conexão.");
                 gravar(dados.administrador(), "whatsapp", whatsapp.confirmar(pedido.whatsappConectado()));
             }
             for (String servico : SERVICOS) {
                 if (separados.contains(servico) || List.of("n8n", "sms", "whatsapp", "bpmn", "mailpit").contains(servico)) continue;
                 if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
+                    ProgressoInstalacao.etapa(servico, "conta", "Configurando o serviço.");
                     var resultado = servico.equals("chatwoot") && whatsappPronto()
                             ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senha(), whatsapp)
                             : contas.criar(servico, dados.cadastro(), pedido.senha());
@@ -231,9 +236,11 @@ class ServicoInstalacao {
                 if (!autorizacao.startsWith("ATIVO "))
                     throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A autorização local expirou ou já foi usada.");
                 String usuario = autorizacao.substring(6);
+                ProgressoInstalacao.etapa(id, "recuperacao", "Redefinindo a senha local.");
                 controle.executar(java.util.Map.of("acao", "senha", "senha", pedido.senha()));
                 var cadastro = dados.cadastro();
                 var conta = new Cadastro(cadastro.nome(), cadastro.sobrenome(), cadastro.email(), usuario);
+                ProgressoInstalacao.etapa(id, "vinculo", "Verificando a nova senha.");
                 var acesso = contas.vincular(id, conta, pedido.senha());
                 if (!"PRONTO".equals(acesso.estado()))
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -242,6 +249,7 @@ class ServicoInstalacao {
             } else {
                 if (!("APAGAR " + id.toUpperCase(Locale.ROOT)).equals(pedido.texto()))
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Digite a confirmação do serviço escolhido.");
+                ProgressoInstalacao.etapa(id, "limpeza", "Validando o ambiente local.");
                 controle.executar(java.util.Map.of("acao", "limpar", "servico", id));
                 if ("sms".equals(id))
                     banco.update("UPDATE \"GLOBAL\" SET \"GlobalUsuarioSms\"=NULL, \"GlobalSenhaSms\"=NULL WHERE \"GlobalId\"=?", dados.administrador());
@@ -274,6 +282,7 @@ class ServicoInstalacao {
             var cadastro = new Cadastro(anterior.nome(), anterior.sobrenome(),
                     usuario ? anterior.email() : login.toLowerCase(Locale.ROOT),
                     usuario ? login : anterior.usuarioLogin());
+            ProgressoInstalacao.etapa(id, "vinculo", "Verificando o acesso à conta.");
             var resultado = "n8n".equals(id) ? n8n.configurarProprietario(cadastro, pedido.senha(), true)
                     : contas.vincular(id, cadastro, pedido.senha());
             if (!"PRONTO".equals(resultado.estado()))
@@ -295,9 +304,11 @@ class ServicoInstalacao {
         return transacao.execute(estado -> {
             bloquear();
             var dados = carregarBloqueado("chatwoot");
+            ProgressoInstalacao.etapa("chatwoot", "vinculo", "Verificando o acesso à conta.");
             var acesso = contas.autenticarChatwoot(email, pedido.senha());
             var organizacoes = acesso.organizacoes();
             if (pedido.organizacao() == null && organizacoes.size() > 1) {
+                ProgressoInstalacao.emitir("chatwoot", "vinculo", "acao", "Escolha a organização.");
                 return new VinculoChatwoot(organizacoes, null);
             }
             var organizacao = pedido.organizacao() == null ? organizacoes.getFirst() : organizacoes.stream()
@@ -329,6 +340,7 @@ class ServicoInstalacao {
             if (dados == null || exigeAcessoAdministrativo() || situacao().etapas().stream().noneMatch(e ->
                     "chatwoot".equals(e.servico()) && e.origem() == null && !"DISPENSADO".equals(e.estado())))
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Selecione o Chatwoot Docker durante a instalação.");
+            ProgressoInstalacao.etapa("chatwoot", "limpeza", "Excluindo dados e reiniciando o serviço.");
             reinicioChatwoot.executar();
             registrarLimpeza(dados.administrador(), "chatwoot");
             return situacao();
@@ -396,6 +408,15 @@ class ServicoInstalacao {
     }
 
     private void gravar(int administrador, String servico, ContasServicosInstalacao.Resultado resultado) {
+        ProgressoInstalacao.emitir(servico, "resultado", "BLOQUEADO".equals(resultado.estado()) ? "acao" : "concluido",
+                switch (resultado.estado()) {
+                    case "PRONTO" -> "Acesso confirmado.";
+                    case "ACESSIVEL" -> "Servidor acessível.";
+                    case "DISPENSADO" -> "Configuração adiada.";
+                    case "PENDENTE" -> resultado.motivo() == null ? "Origem selecionada. Configure a conta."
+                            : "Dados excluídos. Reinício solicitado.";
+                    default -> "Confira o acesso em Serviços.";
+                });
         banco.update("""
             UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao", ARRAY[CAST(? AS text)],
                 jsonb_build_object('estado', CAST(? AS text), 'identificador', CAST(? AS text), 'motivo', CAST(? AS text),

@@ -7,6 +7,8 @@ import re
 import socket
 import subprocess
 import threading
+import time
+import uuid
 from pathlib import Path
 
 argumentos = argparse.ArgumentParser(description=__doc__)
@@ -24,12 +26,29 @@ for arquivo in opcoes.env_file:
 for arquivo in opcoes.arquivo:
     compose.extend(["-f", arquivo])
 
+segredo = None
+operacao = None
+historico = []
 estado = "PRONTO"
+mensagens = {
+    "REINICIANDO": "Validando a instalação local.",
+    "REMOVENDO": "Removendo os dados locais.",
+    "RECRIANDO": "Dados excluídos. Recriando os serviços.",
+    "CONCLUIDO": "Contêineres iniciados. Confira os serviços no guia.",
+    "FALHOU": "Falha ao recriar o ambiente. Confira o Docker.",
+}
 bloqueio = threading.Lock()
 
 
-def reiniciar():
+def registrar(etapa):
     global estado
+    estado = etapa
+    resultado = {"FALHOU": "falha", "CONCLUIDO": "concluido"}.get(etapa, "executando")
+    historico.append(dict(operacao=operacao, sequencia=len(historico) + 1, horario=time.time_ns() // 1000000,
+                          servico="firma", etapa=etapa, resultado=resultado, mensagem=mensagens[etapa]))
+
+
+def reiniciar():
     resultado = "FALHOU"
     try:
         configuracao = json.loads(subprocess.check_output(
@@ -38,14 +57,18 @@ def reiniciar():
         for volume in configuracao.get("volumes", {}).values():
             if not volume.get("external") and not volume["name"].startswith(opcoes.projeto + "_"):
                 raise ValueError("O Compose contém um volume fora do projeto de teste.")
+        with bloqueio:
+            registrar("REMOVENDO")
         subprocess.run([*compose, "down", "--volumes", "--remove-orphans"], check=True)
+        with bloqueio:
+            registrar("RECRIANDO")
         subprocess.run([*compose, "up", "-d", "--no-build"], check=True)
         resultado = "CONCLUIDO"
     except (OSError, ValueError, subprocess.CalledProcessError) as erro:
         print(f"Falha ao recriar instalação: {erro}", flush=True)
     finally:
         with bloqueio:
-            estado = resultado
+            registrar(resultado)
 
 
 opcoes.canal.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -59,17 +82,24 @@ with socket.socket(socket.AF_UNIX) as servidor:
             with conexao:
                 conexao.settimeout(2)
                 try:
-                    pedido = conexao.makefile("rb").readline(32)
+                    pedido = conexao.makefile("rb").readline(96)
+                    comando = re.fullmatch(rb"(REINICIAR|ESTADO)(?: ([a-f0-9]{64}))?\n", pedido)
+                    resposta = "INVALIDO"
                     with bloqueio:
-                        if pedido == b"REINICIAR\n":
-                            if estado != "REINICIANDO":
-                                estado = "REINICIANDO"
+                        if pedido == b"ESTADO\n":
+                            resposta = "PRONTO" if segredo else estado
+                        elif comando and comando[1] == b"REINICIAR":
+                            if comando[2] and comando[2] == segredo:
+                                resposta = estado
+                            elif estado in ("PRONTO", "CONCLUIDO", "FALHOU"):
+                                segredo = comando[2]
+                                operacao = str(uuid.uuid4())
+                                historico.clear()
+                                registrar("REINICIANDO")
                                 threading.Thread(target=reiniciar).start()
-                            resposta = "REINICIANDO"
-                        elif pedido == b"ESTADO\n":
-                            resposta = estado
-                        else:
-                            resposta = "INVALIDO"
+                                resposta = estado
+                        elif comando and segredo and comando[2] == segredo:
+                            resposta = json.dumps(dict(estado=estado, eventos=historico))
                     conexao.sendall((resposta + "\n").encode("ascii"))
                 except OSError:
                     continue

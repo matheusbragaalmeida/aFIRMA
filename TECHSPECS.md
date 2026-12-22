@@ -183,6 +183,16 @@ python3 scripts/limpar-servico-local.py -p afirma-instalacao-8086 \
 
 O parâmetro opcional autoriza uma troca de senha por até uma hora para um administrador ativo. Para renovar, encerre o processo, inicie novamente com a conta desejada e recarregue o guia. A senha é enviada pelo canal Unix e pela entrada do processo Django. Ao encerrar o controle, o guia deixa de oferecer as ações após recarregar. A limpeza individual remove os volumes locais associados ao projeto e ao serviço escolhido. No Mailpit a recriação descarta mensagens em memória. O controle de limpeza completa usa outro canal e outra confirmação.
 
+### Acompanhamento do guia
+
+[ProgressoInstalacao](src/main/java/com/afirma/assina/ProgressoInstalacao.java) publica no Redis um diário por pedido por uma hora após o último evento. A aba guarda em `sessionStorage` apenas o contexto de acompanhamento com uma chave aleatória de 32 bytes. A consulta local autorizada usa POST em `/api/instalacao/estado?progresso` com o cabeçalho `X-Guia`. Cada evento traz `operacao`, `sequencia`, `horario` em milissegundos Unix, `servico`, `etapa`, `resultado` e `mensagem`. Use mensagens fixas. Preserve a chave fora das URLs, dos eventos e dos logs.
+
+O navegador consulta o diário a cada segundo por até 180 segundos. A prontidão após limpeza usa `estado?prontidao=SERVICO` com endereços Docker fixos a cada três segundos por até 120 segundos. Para o n8n, confira a prontidão e o indicador de cadastro inicial. Consultar o diário após reiniciar o Java recupera as etapas disponíveis. Se a execução foi interrompida, confira a tabela antes de qualquer nova ação.
+
+Reinicie os controladores locais com a versão atual dos scripts ao atualizar o guia. Na recriação completa, o controlador no host guarda os eventos da última operação em memória. A aba consulta `reiniciar?acao=estado` com a mesma chave por até 300 segundos e recupera os eventos quando a API volta. Durante a queda da API, o painel indica perda de comunicação. A retomada depende de manter o controlador em execução.
+
+Para ensaiar exclusões, use uma origem fictícia como `https://guia.invalid` com respostas simuladas e bloqueio de toda saída por padrão. Confira a origem antes de confirmar. Nunca aponte o formulário de ensaio para uma instalação com dados. Uma falha na interceptação pode excluir volumes reais.
+
 ## Dados da instalação
 
 A [estrutura da GLOBAL](src/main/resources/db/estrutura-global.sql) guarda a identidade e o progresso do primeiro administrador. `GlobalServicosInstalacao` registra o estado de cada serviço, seu identificador e eventual bloqueio. O Mathesar usa `GlobalUsuarioLogin`. O SMS Gateway usa `GlobalUsuarioSms` e `GlobalSenhaSms`, com senha cifrada. Os campos de certificado e as permissões estão em [DATABASE.md](DATABASE.md).

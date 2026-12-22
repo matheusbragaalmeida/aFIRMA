@@ -66,6 +66,8 @@ final class N8nInstalacao {
                 if (criar && apenasLogin)
                     return ContasServicosInstalacao.bloqueado("O n8n ainda não tem proprietário. Volte a Senha para criar a conta.");
             }
+            ProgressoInstalacao.etapa("n8n", criar ? "criacao" : "login",
+                    criar ? "Criando o proprietário." : "Conferindo o acesso do proprietário.");
             var campos = criar
                     ? Map.of("email", cadastro.email(), "firstName", cadastro.nome(),
                             "lastName", cadastro.sobrenome(), "password", senha)

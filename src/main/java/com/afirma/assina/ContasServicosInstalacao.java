@@ -99,6 +99,7 @@ class ContasServicosInstalacao {
         var sessao = new Sessao(docuseal);
         var formulario = apenasLogin ? null : sessao.formulario("/setup", "authenticity_token");
         if (formulario == null) {
+            ProgressoInstalacao.etapa("docuseal", "login", "Conferindo o login.");
             var login = sessao.formulario("/sign_in", "authenticity_token");
             if (login == null) return jaConfigurado();
             // O próprio DocuSeal confirma a autenticação antes de vincular uma conta existente.
@@ -107,6 +108,7 @@ class ContasServicosInstalacao {
                     || sessao.autenticado(resposta, "/sign_in", "/setup")
                     ? pronto(cadastro.email()) : jaConfigurado();
         }
+        ProgressoInstalacao.etapa("docuseal", "criacao", "Criando a conta.");
         var resposta = sessao.enviar(formulario, Map.of("user[first_name]", cadastro.nome(),
                 "user[last_name]", cadastro.sobrenome(), "user[email]", cadastro.email(),
                 "user[password]", senha, "account[name]", "aFIRMA", "account[locale]", "pt-PT",
@@ -135,10 +137,12 @@ class ContasServicosInstalacao {
             if (!senhaCompativelChatwoot(senha)) {
                 return bloqueado("Para criar a conta do Chatwoot, inclua maiúscula, minúscula, número e símbolo na senha.");
             }
+            ProgressoInstalacao.etapa("chatwoot", "criacao", "Criando a conta.");
             sessao.enviar(formulario, Map.of("user[name]", cadastro.nome() + " " + cadastro.sobrenome(),
                     "user[company]", "aFIRMA", "user[email]", cadastro.email(), "user[password]", senha));
             motivoCadastro = sessao.motivoCadastroChatwoot();
         }
+        ProgressoInstalacao.etapa("chatwoot", "login", "Conferindo o login.");
         var resposta = sessao.enviarJson("/auth/sign_in", json.writeValueAsString(
                 Map.of("email", cadastro.email(), "password", senha)));
         if (resposta.statusCode() == 200 && resposta.headers().firstValue("access-token").isPresent()) {
@@ -285,6 +289,7 @@ class ContasServicosInstalacao {
         var sessao = new Sessao(mathesar);
         var formulario = apenasLogin ? null : sessao.formulario("/complete_installation/", "csrfmiddlewaretoken");
         if (formulario == null) {
+            ProgressoInstalacao.etapa("mathesar", "login", "Conferindo o login.");
             var login = sessao.formulario("/auth/login/", "csrfmiddlewaretoken");
             if (login == null) return jaConfigurado();
             sessao.enviar(login, Map.of("username", cadastro.usuarioLogin(), "password", senha));
@@ -292,12 +297,14 @@ class ContasServicosInstalacao {
                 return bloqueado("O Mathesar recusou o usuário ou a senha informados.");
             }
         } else {
+            ProgressoInstalacao.etapa("mathesar", "criacao", "Criando a conta.");
             sessao.enviar(formulario, Map.of("username", cadastro.usuarioLogin(),
                     "password1", senha, "password2", senha));
             if (!sessao.temCookieComPrefixo("sessionid")) {
                 return bloqueado("O Mathesar recusou a criação da conta. Abra o Mathesar para conferir os campos.");
             }
         }
+        ProgressoInstalacao.etapa("mathesar", "banco", "Verificando o acesso ao PostgreSQL.");
         return globalDisponivelNoMathesar(sessao) ? pronto(cadastro.usuarioLogin())
                 : bloqueado("O login do Mathesar foi confirmado, mas a GLOBAL ainda não abre pela conexão FIRMA.");
     }
