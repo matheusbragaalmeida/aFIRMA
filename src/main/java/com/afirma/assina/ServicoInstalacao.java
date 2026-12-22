@@ -113,7 +113,7 @@ class ServicoInstalacao {
         String estado = switch (destino.modo()) {
             case "DEPOIS" -> "DISPENSADO";
             case "DOCKER" -> "n8n".equals(id) ? "PENDENTE" : "ACESSIVEL";
-            default -> "ACESSIVEL";
+            default -> exigeConta(id) ? "PRONTO" : "ACESSIVEL";
         };
         gravar(administrador, id, new ContasServicosInstalacao.Resultado(estado,
                 "EXTERNO".equals(destino.modo()) ? destino.base() : null, null));
@@ -137,11 +137,25 @@ class ServicoInstalacao {
         destinos.testar(escolha);
     }
 
+    static boolean exigeConta(String id) {
+        return CATALOGO.stream().anyMatch(s -> s.id().equals(id) && s.senhaPadrao());
+    }
+
     Situacao executar(Pedido pedido) {
+        return executar(pedido, (id, destino) -> false);
+    }
+
+    Situacao executar(Pedido pedido, java.util.function.BiPredicate<String, DestinosInstalacao.Destino> confirmado) {
         if (pedido.destinos() != null && pedido.n8n() != null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha apenas uma origem para o n8n.");
         var escolhas = pedido.destinos() == null ? java.util.Map.<String, DestinosInstalacao.Destino>of()
                 : destinos.validar(pedido.destinos());
+        if (pedido.n8n() != null && !"DEPOIS".equals(pedido.n8n().modo()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha a origem do n8n em Serviços.");
+        escolhas.forEach((id, destino) -> {
+            if (exigeConta(id) && destino.exigeVinculo() && !confirmado.test(id, destino))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vincule a conta de " + id + " ou configure depois.");
+        });
         var automacao = pedido.n8n() == null ? null : n8n.verificar(pedido.n8n());
         return transacao.execute(estado -> {
             bloquear();
@@ -155,12 +169,16 @@ class ServicoInstalacao {
                 return situacao();
             }
 
-            boolean precisaSenha = CATALOGO.stream().filter(Servico::senhaPadrao).anyMatch(servico -> {
-                var escolha = escolhas.get(servico.id());
-                boolean docker = escolha != null ? "DOCKER".equals(escolha.modo()) : !"n8n".equals(servico.id());
-                return docker && atual.etapas().stream().noneMatch(e -> servico.id().equals(e.servico()) && e.resolvida());
-            });
-            if (precisaSenha) validarSenha(pedido.senha());
+            var pendentes = new java.util.HashSet<String>();
+            for (var servico : CATALOGO) {
+                String id = servico.id();
+                if (!servico.senhaPadrao() || atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
+                var escolha = escolhas.get(id);
+                if (escolha != null ? "DOCKER".equals(escolha.modo()) : !"n8n".equals(id)) pendentes.add(id);
+            }
+            if (pedido.senhas() != null && !pendentes.containsAll(pedido.senhas().keySet()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Personalize somente contas Docker pendentes.");
+            for (String id : pendentes) validarSenha(pedido.senhaDe(id));
             var smsAtual = atual.etapas().stream().filter(etapa -> "sms".equals(etapa.servico()))
                     .findFirst().orElseThrow();
             boolean configurarSms = !pedido.pularAndroid()
@@ -177,7 +195,7 @@ class ServicoInstalacao {
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
                 if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
                     ProgressoInstalacao.etapa(id, "conta", "Consultando o proprietário.");
-                    gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senha(), false));
+                    gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senhaDe(id), false));
                     gravarOrigem(dados.administrador(), id, destino.modo());
                 } else {
                     gravarDestino(dados.administrador(), id, destino);
@@ -204,8 +222,8 @@ class ServicoInstalacao {
                 if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
                     ProgressoInstalacao.etapa(servico, "conta", "Configurando o serviço.");
                     var resultado = servico.equals("chatwoot") && whatsappPronto()
-                            ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senha(), whatsapp)
-                            : contas.criar(servico, dados.cadastro(), pedido.senha());
+                            ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senhaDe(servico), whatsapp)
+                            : contas.criar(servico, dados.cadastro(), exigeConta(servico) ? pedido.senhaDe(servico) : null);
                     gravar(dados.administrador(), servico, resultado);
                 }
             }
@@ -466,7 +484,18 @@ class ServicoInstalacao {
 
     record Pedido(String nome, String sobrenome, String email, String usuarioLogin,
                   String senha, boolean pularAndroid, boolean whatsappConectado, String usuarioSms, String senhaSms,
-                  N8nInstalacao.Escolha n8n, List<DestinosInstalacao.Escolha> destinos) {}
+                  N8nInstalacao.Escolha n8n, List<DestinosInstalacao.Escolha> destinos,
+                  java.util.Map<String, String> senhas) {
+        Pedido(String nome, String sobrenome, String email, String usuarioLogin, String senha,
+               boolean pularAndroid, boolean whatsappConectado, String usuarioSms, String senhaSms,
+               N8nInstalacao.Escolha n8n, List<DestinosInstalacao.Escolha> destinos) {
+            this(nome, sobrenome, email, usuarioLogin, senha, pularAndroid, whatsappConectado, usuarioSms,
+                    senhaSms, n8n, destinos, null);
+        }
+        String senhaDe(String id) {
+            return senhas == null ? senha : senhas.getOrDefault(id, senha);
+        }
+    }
     record PedidoChatwoot(String email, String senha, Long organizacao) {}
     record VinculoChatwoot(List<ContasServicosInstalacao.OrganizacaoChatwoot> organizacoes, Situacao situacao) {}
     record Cadastro(String nome, String sobrenome, String email, String usuarioLogin) {}

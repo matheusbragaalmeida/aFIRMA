@@ -34,7 +34,11 @@ final class DestinosInstalacao {
     }
 
     record Escolha(String servico, String modo, String endereco, Boolean confirmado) {}
-    record Destino(String modo, String base) {}
+    record Destino(String modo, String base) {
+        boolean exigeVinculo() {
+            return "LOCAL".equals(modo) || "EXTERNO".equals(modo);
+        }
+    }
 
     Map<String,Destino> validar(List<Escolha> lista) {
         var destinos = new LinkedHashMap<String,Destino>();
@@ -58,7 +62,7 @@ final class DestinosInstalacao {
         testar(item.servico(), destino);
     }
 
-    private Destino resolver(Escolha item) {
+    Destino resolver(Escolha item) {
         if (item == null || item.servico() == null || !ROTAS.containsKey(item.servico()) || item.modo() == null)
             throw erro("Serviço inválido.");
         String chave = item.servico();
