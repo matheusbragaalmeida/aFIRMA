@@ -23,6 +23,10 @@ As camadas classificam responsabilidades. Um átomo pode ser um elemento HTML co
 3. Mudou só o rótulo, dado, opção ou ação? Mantenha a peça e passe os valores. Mudou a composição? Combine átomos e moléculas existentes. Se faltar um estado, proponha a menor variante no componente compartilhado. Registre no catálogo e demonstre no guia quando implementada.
 4. Compare o resultado ao original, inclusive controles criados após carregar dados. Confira altura, tipografia, cor, borda, sombra, espaçamento, foco e comportamento desabilitado. Uma nova classe local para reproduzir um controle compartilhado é sinal de duplicação.
 
+### Rodapé das abas do Trator
+
+Use o [rodapé do AssineAi](TRATOR.md#rodapé-de-uma-nova-aba) no slot `rodape`. Combine o botão `.titulo-trator-largura` dentro de `.titulo-trator` com a ação `.acao.acao-criacao-rodape` à direita quando houver criação. Reutilize `documentos-assinatura.css`, `tabela-core.css` e `FirmaTrator.configurarLargura` com o título fixo. Confira foco, alternância e persistência da largura e a posição da ação em tela estreita.
+
 ### Mapa de reuso do formulário do guia
 
 No [formulário de controles](src/main/resources/static/guia-de-estilo.html#controles), confira as peças em `#exemplo-controles`. Os caminhos abaixo partem de [static](src/main/resources/static). O [catálogo](DESIGN.md#catálogo-de-componentes) reúne os demais exemplos.

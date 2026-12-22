@@ -64,5 +64,5 @@
   });
   document.addEventListener('click', e => { if (e.target.closest('#novo-agente')) abrir(); });
   FirmaTrator.configurarLargura(document.getElementById('pagina-agentes'),
-    document.getElementById('alternar-largura'), 'firma-agentes-largura');
+    document.getElementById('alternar-largura-agentes'), 'firma-agentes-largura', 'TRATOR AGENTES');
 })();

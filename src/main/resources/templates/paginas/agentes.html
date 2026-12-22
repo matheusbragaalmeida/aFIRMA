@@ -36,7 +36,6 @@
           <a class="trator-aba" aria-current="page" href="/afirma/agentes">Agentes</a>
           <a th:if="${@acessoEngenharia.permitido()}" class="trator-aba" href="/afirma/engenharia">Engenharia</a>
         </nav>
-        <button type="button" class="acao" id="novo-agente">Novo agente</button>
       </template>
       <dialog class="af-detalhes" id="editor" aria-labelledby="titulo">
         <form id="cadastro">
@@ -65,8 +64,10 @@
         </form>
       </dialog>
       <template id="rodape-agentes">
-        <h1 class="titulo-trator">TRATOR <em>AGENTES.</em></h1>
-        <button id="alternar-largura" type="button" class="acao">▤ TELA INTEIRA</button>
+        <h1 class="titulo-trator">
+          <button id="alternar-largura-agentes" type="button" class="titulo-trator-largura">TRATOR <em>AGENTES</em></button>
+        </h1>
+        <button id="novo-agente" type="button" class="acao acao-criacao-rodape">Novo agente</button>
       </template>
     </th:block>
   </main>
