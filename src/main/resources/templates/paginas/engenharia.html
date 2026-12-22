@@ -38,6 +38,7 @@
           <a class="trator-aba" href="/afirma/trator">GLOBAL</a>
           <a class="trator-aba" href="/afirma/regras-de-negocio" aria-label="Regra de Negócio"><span class="trator-aba-duas-linhas">REGRA DE<br>NEGÓCIO</span></a>
           <a class="trator-aba" href="/assineai/trator">AssineAi</a>
+          <a th:if="${@controleAgentes.permitido()}" class="trator-aba" href="/afirma/agentes">Agentes</a>
           <a aria-current="page" class="trator-aba" href="/afirma/engenharia">Engenharia</a>
         </nav>
       </template>

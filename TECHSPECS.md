@@ -235,3 +235,7 @@ docker compose -f compose.local.yaml config --quiet
 ```
 
 A [CI](.github/workflows/ci-cd.yml) compila Java, confere JavaScript e Compose, registros de manutenção, telas e tabelas. Usa Trivy para segredos e dependências e CodeQL para análise de código. A publicação no GHCR usa a [imagem de produção](docker/Dockerfile.producao) com Temurin 25 JRE, perfil `prod`, SBOM e tag pelo SHA do commit. Consulte a [cobertura disponível](MANUTENCAO.md) antes de afirmar que um fluxo foi validado.
+
+### Cadastro de agentes (#385)
+
+Uma instalação mantém sua lista em Agente. O formulário envia JSON para a própria rota. Versão divergente retorna 409. O estado ATIVO indica configuração validada, sem disparar conversas. Somente o teste de prontidão acessa o n8n, sem transmitir instruções ou conversas. O esquema atual não inicializa chat_bot_definicao. A integração com a execução dos bots continua pendente.

@@ -187,3 +187,7 @@ Na mesma grade, preservar Visualizar para as evidências do catálogo. O primeir
 Antes da exclusão, mostrar o caminho e as dependências, propor correções quando necessárias e exigir justificativa, validação isolada e confirmação. Bloquear migrações aplicadas ou de estado desconhecido, falhas de validação e alterações concorrentes. Preservar o trabalho local e limitar a aplicação à branch da issue, sem commit ou envio ao GitHub.
 
 A edição e a restauração ficam para #370. A execução manual e o acompanhamento ficam para #371. Não incluir edição simultânea dedicada.
+
+### Agentes do Trator (#385)
+
+Na instalação, o administrador cadastra por formulário, filtra e escolhe colunas. Pode guardar só o nome em rascunho. Ativar exige instruções, provedor, modelo, temperatura, algum canal e n8n configurado e acessível. Pode editar e pausar mesmo se a integração cair. O estado habilita apenas o cadastro. Atendimento e envio de conversas ficam para outra entrega. Preservar bots existentes.
