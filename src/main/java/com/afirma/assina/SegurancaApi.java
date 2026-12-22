@@ -65,7 +65,7 @@ public class SegurancaApi {
             HttpMethod.GET,
             "/",
             "/assinatura",
-            "/afirma/trator", "/afirma/engenharia",
+            "/afirma/trator", "/afirma/engenharia", "/afirma/agentes",
             "/afirma/regras-de-negocio",
             "/assineai/trator",
             "/assineai/modelos-email",
@@ -100,6 +100,7 @@ public class SegurancaApi {
           )
           .permitAll()
           .requestMatchers(HttpMethod.POST, "/afirma/engenharia/exclusao").permitAll()
+          .requestMatchers(HttpMethod.POST, "/afirma/agentes").permitAll()
           .requestMatchers(HttpMethod.POST, "/api/passkey/cadastro/opcoes", "/api/passkey/cadastro",
               "/api/passkey/login/opcoes", "/api/passkey/login", "/api/passkey/sair",
               "/api/passkey/cadastro/convite").permitAll()
