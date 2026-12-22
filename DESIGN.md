@@ -43,6 +43,7 @@ Registre cada alvo aprovado no quadro, com a referência anterior, o acordo de i
 
 | Alvo | Referência anterior | Desenho aprovado | Aceite do mantenedor |
 | --- | --- | --- | --- |
+| `template:scripts/diagnostico.html` | Guia de estilo, marca no topo, painéis de trabalho e botões do wizard | Página local comum a PowerShell e Bash. Modalidade, estimativas, detalhes por verificação, prévia de correções e exportação. Abrir o guia quando disponível. | matheusbragaalmeida aprovou fluxo e layout da #416 em 22/12/2026. |
 | `rota:/afirma/engenharia` | Barra de módulos do Trator em GLOBAL, Regra de Negócio e AssineAi | Aba Engenharia após AssineAi em todas as três, somente para administrador habilitado. | matheusbragaalmeida aprovou o desenho da aba única em 19/12/2026 na #346. |
 | `template:src/main/resources/templates/paginas/engenharia.html` | Grade e expansão da GLOBAL, FirmaTrator e FirmaTabela | Grade única com filtro Categoria (Testes, Banco e Ambiente), paginação e Visualizar na linha, sem edição. | Mesmo aceite da #346 em 19/12/2026. Implementação #366. |
 | `rota:/assineai/convite/{token}` | Convite anterior em `paginas/assinaturas/convite.html` | Reaproveitar o template, estilos, etapas, leitura, marcas, aceite, recusa e confirmação. Restaurar o código por e-mail antes do PDF. | matheusbragaalmeida autorizou prosseguir nesta conversa após a proposta de reaproveitamento e restauração do código. |
