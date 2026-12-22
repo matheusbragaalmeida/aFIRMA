@@ -129,7 +129,7 @@ public class ServicoEnvelopes {
     // O identificador interno do PDF reunido pode variar entre tentativas; os originais não.
     String resumoFontes = fontes == null ? null : fontes.stream()
         .map(DocumentoAssinatura::getHashDoPdfOriginal).collect(java.util.stream.Collectors.joining(":"));
-    String resumoPedido = pedidos.resumir(java.util.Arrays.asList(pedido, coletaEmpresa == null ? null : coletaEmpresa.pedido()), fontes == null ? pdf : resumoFontes.getBytes(StandardCharsets.US_ASCII), null, null);
+    var resumoPedido = pedidos.resumir(java.util.Arrays.asList(pedido, coletaEmpresa == null ? null : coletaEmpresa.pedido()), fontes == null ? pdf : resumoFontes.getBytes(StandardCharsets.US_ASCII), null, null);
     var anterior = pedidos.iniciar(
       pedido.idRequisicao(),
       criador,
@@ -398,7 +398,7 @@ public class ServicoEnvelopes {
       pedido.idRequisicao(),
       criador,
       "CONVITES",
-      resumoPedido,
+      resumoPedido.valor(),
       identificador,
       criado
     );

@@ -51,7 +51,7 @@ public class ServicoAssinaturaDireta {
 			dadosPedido.put("nomeEmpresa", nomeEmpresa);
 			dadosPedido.put("nomeDocumento", nomeArquivo);
 		}
-		String resumoPedido = pedidos.resumir(dadosPedido, arquivos.pdf(), arquivos.certificado(), imagem);
+		var resumoPedido = pedidos.resumir(dadosPedido, arquivos.pdf(), arquivos.certificado(), imagem);
 		var anterior = pedidos.iniciar(pedido.getIdRequisicao(), criador, "DIRETA", resumoPedido);
 		if (anterior != null) {
 			var existente = envelopes.findById(anterior.envelope()).filter(item -> item.getCriador().equals(criador)
@@ -95,7 +95,7 @@ public class ServicoAssinaturaDireta {
 		evidencias.guardarArquivo(identificador, null, "PDF_FINAL", "documento-final.pdf", "application/pdf", pdf, envelope.getPdfFinalChaveMinio());
 		evidencias.registrar(identificador, null, "ENVELOPE_FINALIZADO", Map.of("resumoPdfFinal", SegredosAssinatura.resumo(pdf),
 				"resumoManifesto", SegredosAssinatura.resumo(manifesto), "resumoSeloManifesto", SegredosAssinatura.resumo(selo)));
-		pedidos.concluir(pedido.getIdRequisicao(), criador, "DIRETA", resumoPedido, identificador, null);
+		pedidos.concluir(pedido.getIdRequisicao(), criador, "DIRETA", resumoPedido.valor(), identificador, null);
 		return new Assinado(identificador, pdf);
 	}
 	public record Assinado(UUID identificador, byte[] pdf) { }
