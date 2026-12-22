@@ -1,6 +1,6 @@
 # Trator daFIRMA
 
-O Trator é a interface compartilhada para trabalhar com registros da aFIRMA. Ele reúne navegação, comandos, tabela e rodapé. A rota `/afirma/trator` abre o Trator GLOBAL. A tela usa a estrutura visual do Trator de assinaturas. A identidade visual está em [DESIGN.md](DESIGN.md).
+O Trator é a interface compartilhada para trabalhar com registros da FIRMA. Ele reúne navegação, comandos, tabela e rodapé. A rota `/afirma/trator` abre o Trator GLOBAL. A tela usa a estrutura visual do Trator de assinaturas. A identidade visual está em [DESIGN.md](DESIGN.md).
 
 ## Como usar
 
