@@ -97,7 +97,7 @@ O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organi
 
 | Fase | Resultado esperado |
 | --- | --- |
-| P0 · #412 a #415 | Guia com cinco passos. Centralizar destinos e credenciais em Senha. Permitir Docker, serviço local existente, servidor remoto e adiamento de opcionais. Informar o que falta, testar antes de salvar e retomar sem duplicar contas. Aplicar controle de acesso desde a primeira entrega. |
+| P0 · #412 a #415 | Guia com seis passos. Escolher destinos e vincular contas em Serviços. Personalizar senhas de criação em Senha. Permitir Docker, serviço local existente, servidor remoto e adiamento de opcionais. Informar o que falta, testar antes de salvar e retomar sem duplicar contas. Aplicar controle de acesso desde a primeira entrega. |
 | P1 · #416 a #418 | Antes do guia, apresentar diagnóstico, recomendação e planos mínimo, completo e personalizado. Reconhecer instalações anteriores e oferecer recuperação. |
 | P2 · #419 e #420 | Um mecanismo para instalador gráfico, navegador, terminal e agentes de IA. Assistir iniciantes no Windows, Linux e macOS e permitir instalação sem tela em servidor. |
 | P3 · #421 e #422 | Aba Serviços do Trator com assistente individual, filtros, seletor de colunas e operações por registro. Consultar dependências, versões, disponibilidade, CPU, memória, armazenamento, logs e histórico. Testar acessos, atualizar, instalar, remover, iniciar, parar, reiniciar, trocar destino, fazer backup e restaurar. |
@@ -108,7 +108,7 @@ O [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411) organi
 
 **Novos serviços.** Todo serviço que exige cadastro antes do primeiro acesso deve entrar no guia na mesma entrega. A tabela de Serviços e a etapa Senha devem refletir a escolha, o estado da conta e o método de acesso. Exibir a senha padrão somente quando houver uma conta Docker pendente que a aceite.
 
-**Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos usam suas próprias credenciais. O administrador entra na FIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
+**Credenciais.** Oferecer senha padrão para contas locais novas compatíveis e permitir substituição por serviço. Confirmar contas existentes sem sobrescrever a senha. Servidores externos e locais autorizados usam credenciais próprias. Para serviços com conta, mostrar Aguardando vínculo até confirmar o acesso no destino escolhido ou adiar. Trocar de destino exige nova confirmação. Em Personalizar por serviço, deixar um campo vazio usa a senha padrão. Preencher todas as senhas individuais torna a padrão opcional. O administrador entra na FIRMA por passkey. A verificação humana das issues #409 e #410 continua fora desta entrega.
 
 **Boas-vindas e recuperação.** Indicar Pronto, Atenção, Bloqueado ou Opcional conforme o plano. Apresentar estimativas de espaço e consumo, portas alternativas e correções propostas. Permitir exportar relatório sem segredos. Oferecer retomada, reparo, importação, atualização ou nova instalação. Preservar dados e solicitar autorização explícita antes de operações destrutivas.
 

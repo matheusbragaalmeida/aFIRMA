@@ -124,9 +124,11 @@
 
   function abrirVinculo(id) {
     servicoVinculo = id;
+    const destino = grade.destinoVinculo(id);
     const login = vinculo.elements.email;
     const mathesar = id === 'mathesar';
-    document.getElementById('titulo-vinculo-chatwoot').textContent = 'Vincular conta · ' + nomes[id];
+    document.getElementById('titulo-vinculo-chatwoot').textContent = 'Vincular conta · ' + nomes[id]
+      + (destino ? ' · ' + (destino.endereco || 'Local autorizado') : '');
     login.type = mathesar ? 'text' : 'email';
     login.labels[0].textContent = mathesar ? 'Usuário do Mathesar' : 'E-mail';
     login.value = mathesar ? usuario.value : formulario.elements.email.value;
@@ -147,12 +149,18 @@
     const dados = Object.fromEntries(new FormData(vinculo));
     if (dados.organizacao) dados.organizacao = Number(dados.organizacao);
     const campos = vinculo.querySelector('fieldset');
-    const chatwoot = servicoVinculo === 'chatwoot';
-    const pedido = chatwoot ? dados : { servico: servicoVinculo, login: dados.email, senha: dados.senha };
+    const destino = grade.destinoVinculo(servicoVinculo);
+    const chatwoot = !destino && servicoVinculo === 'chatwoot';
+    const pedido = chatwoot ? dados : { login: dados.email, senha: dados.senha };
+    if (!chatwoot && !destino) pedido.servico = servicoVinculo;
+    if (destino) {
+      pedido.destino = destino;
+      grade.invalidar(servicoVinculo);
+    }
     campos.disabled = cancelarVinculo.disabled = botaoVincular.disabled = true;
     estadoVinculo.textContent = 'Confirmando acesso a ' + nomes[servicoVinculo] + '…';
     try {
-      const resposta = await progresso.enviar('Vincular conta', [servicoVinculo], chatwoot ? '/api/instalacao/chatwoot' : '/api/instalacao/vincular', {
+      const resposta = await progresso.enviar('Vincular conta', [servicoVinculo], chatwoot ? '/api/instalacao/chatwoot' : '/api/instalacao/vincular' + (destino ? '?destino' : ''), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pedido)
@@ -160,6 +168,13 @@
       const retorno = await resposta.json();
       if (!resposta.ok) throw new Error(retorno.mensagem || retorno.detail || retorno.message || 'Não foi possível vincular a conta.');
       if (!dialogo.open) return;
+      if (destino) {
+        if (!retorno.confirmado) throw new Error('Confirme a conta novamente.');
+        await grade.confirmar(servicoVinculo);
+        fecharVinculo();
+        grade.destacar(servicoVinculo, 'Conta confirmada.');
+        return;
+      }
       if (!chatwoot || retorno.situacao) {
         fecharVinculo();
         apresentar(chatwoot ? retorno.situacao : retorno, false, true);
@@ -372,8 +387,62 @@
 
   const paineis = [cadastro.closest('section'), servicos.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
 
+  const personalizar = document.getElementById('personalizar-senhas');
+  const individuais = personalizar.querySelector('.campos');
+  const camposIndividuais = () => [...individuais.querySelectorAll('input')];
+
+  function ajustarPadrao() {
+    const padrao = formulario.elements.senha;
+    const restantes = camposIndividuais().filter(campo => !campo.value).map(campo => nomes[campo.dataset.servico]);
+    padrao.required = restantes.length > 0;
+    document.getElementById('contas-locais').textContent = restantes.length
+      ? 'A senha padrão será usada para configurar ' + new Intl.ListFormat('pt-BR').format(restantes) + '.'
+      : 'Nenhum serviço selecionado precisa da senha padrão.';
+  }
+
+  function montarSenhas() {
+    const contas = grade.contasLocais();
+    const padrao = formulario.elements.senha;
+    const modelo = padrao.closest('.campo');
+    personalizar.hidden = modelo.hidden = padrao.disabled = !contas.length;
+    if (!contas.length) padrao.value = '';
+    for (const campo of camposIndividuais()) {
+      if (!contas.includes(campo.dataset.servico)) campo.closest('.campo').remove();
+    }
+    for (const id of contas) {
+      if (camposIndividuais().some(campo => campo.dataset.servico === id)) continue;
+      const bloco = modelo.cloneNode(true);
+      const campo = bloco.querySelector('input');
+      campo.removeAttribute('name');
+      campo.id = 'senha-' + id;
+      campo.value = '';
+      campo.type = 'password';
+      campo.required = false;
+      campo.dataset.servico = id;
+      campo.setAttribute('aria-describedby', campo.id + '-ajuda');
+      bloco.querySelector('small').id = campo.id + '-ajuda';
+      bloco.querySelector('label').htmlFor = campo.id;
+      bloco.querySelector('label').textContent = 'Senha de ' + nomes[id];
+      bloco.querySelector('button').setAttribute('aria-controls', campo.id);
+      campo.oninvalid = () => { personalizar.open = true; };
+      individuais.append(bloco);
+    }
+    FirmaVisibilidadeSenha.inicializar(individuais);
+    ajustarPadrao();
+  }
+
+  individuais.addEventListener('input', ajustarPadrao);
+
   function mostrarPasso(passo, navegar = true) {
-    if (etapaAtual === passoSenhas && passo !== passoSenhas) ocultarSenha();
+    if (etapaAtual === passoSenhas && passo !== passoSenhas) {
+      ocultarSenha();
+      individuais.querySelectorAll('button').forEach(ocultarSenha);
+    }
+    if (passo <= passoServicos) {
+      formulario.elements.senha.value = '';
+      individuais.replaceChildren();
+      personalizar.open = false;
+    }
     if (etapaAtual === passoWhatsapp && passo !== passoWhatsapp) pararConsultaWhatsapp();
     if (etapaAtual === passoSms && passo !== passoSms) ocultarSenha(olhoSms);
     etapaAtual = passo;
@@ -389,17 +458,7 @@
     grade.permitirEdicao(passo === passoServicos);
     reiniciar.disabled = !permiteLimpeza || passo !== passoServicos;
     senhas.disabled = passo !== passoSenhas;
-    if (passo === passoSenhas) {
-      const contas = grade.contasLocais();
-      const senha = formulario.elements.senha;
-      senha.required = contas.length > 0;
-      senha.disabled = !senha.required;
-      senha.closest('.campo').hidden = !senha.required;
-      if (!senha.required) senha.value = '';
-      document.getElementById('contas-locais').textContent = contas.length
-        ? 'A senha será usada para configurar ' + new Intl.ListFormat('pt-BR').format(contas) + '.'
-        : 'Nenhum serviço selecionado precisa da senha padrão.';
-    }
+    if (passo === passoSenhas) montarSenhas();
     const painel = paineis[passo];
     for (const seguinte of paineis.slice(passo + 1)) seguinte.hidden = true;
     painel.hidden = false;
@@ -538,7 +597,10 @@
         return;
       }
       const retorno = await resposta.json();
-      if (!resposta.ok) throw new Error(retorno.mensagem || retorno.detail || retorno.message || 'A FIRMA recusou a operação.');
+      if (!resposta.ok) {
+        if (!caminho) grade.expirarVinculos();
+        throw new Error(retorno.mensagem || retorno.detail || retorno.message || 'A FIRMA recusou a operação.');
+      }
       voltar.disabled = voltarDesativado;
       apresentar(retorno, abertura);
     } catch (erro) {
@@ -551,6 +613,7 @@
       reiniciar.disabled = !permiteLimpeza || etapaAtual !== passoServicos;
       ocultarSenha();
       formulario.elements.senha.value = '';
+      individuais.replaceChildren();
     }
   }
 
@@ -648,6 +711,8 @@
     }
     const dados = {
       usuarioLogin: formulario.elements.usuarioLogin.value,
+      senhas: Object.fromEntries(camposIndividuais().filter(campo => campo.value)
+        .map(campo => [campo.dataset.servico, campo.value])),
       senha: formulario.elements.senha.required ? formulario.elements.senha.value : null
     };
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
