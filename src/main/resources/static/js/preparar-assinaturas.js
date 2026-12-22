@@ -1114,7 +1114,7 @@ document
       )
         throw new Error("Informe nome e e-mail de todos os participantes.");
       FirmaMensagens.mostrar('Preparando os documentos e os convites.', { id: 'assinatura-andamento', tipo: 'processando' });
-      if (!formularioCriacaoPendente) {
+      if (!formularioCriacaoPendente || preparacaoAssineAi) {
         const dados = new FormData();
         if (empresaParticipante && recursos.empresa?.EmpresaAssinaturaAutomatica) {
           const campos = ['EmpresaCNPJ', 'EmpresaResponsavelNome', 'EmpresaResponsavelCPF', 'EmpresaResponsavelEmail', 'EmpresaResponsavelCelular'];
@@ -1165,12 +1165,14 @@ document
             { type: "application/json" },
           ),
         );
-        if (preparacaoAssineAi) {
+        if (preparacaoAssineAi && formularioCriacaoPendente) {
+          await conferirRepeticao(formularioCriacaoPendente, dados);
+        } else if (preparacaoAssineAi) {
           const chaves = signatarios.map(() => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
             .replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", ""));
           dados.append("chaves", new Blob([JSON.stringify(chaves)], { type: "application/json" }));
         }
-        formularioCriacaoPendente = dados;
+        formularioCriacaoPendente ??= dados;
       }
       const resposta = await fetch(preparacaoAssineAi ? `${apiPreparacao}/convites` : "/api/envelopes/lote", {
         method: "POST",
@@ -1178,7 +1180,8 @@ document
         body: formularioCriacaoPendente,
         cache: "no-store",
       });
-      if (!resposta.ok && resposta.status >= 400 && resposta.status < 500) {
+      // Em timeout ou limitação temporária o servidor pode já ter criado a assinatura.
+      if ([400, 413, 415, 422].includes(resposta.status)) {
         formularioCriacaoPendente = null;
         identificadorPedidoCriacao = crypto.randomUUID();
       }
@@ -1205,6 +1208,15 @@ document
       botao.disabled = criacaoConcluida;
     }
   });
+async function conferirRepeticao(anterior, atual) {
+  const arquivos = anterior.getAll("pdfs");
+  const novos = atual.getAll("pdfs");
+  if (arquivos.length !== novos.length || arquivos.some((arquivo, i) => arquivo !== novos[i])
+      || await anterior.get("dados").text() !== await atual.get("dados").text()) {
+    throw new Error("Os dados mudaram após uma tentativa sem confirmação. Consulte o Trator antes de criar outra assinatura.");
+  }
+}
+
 function mostrarConvites(convites) {
   resultadoConvites.hidden = false;
   resultadoConvites.querySelector('h2').textContent = convites.length ? 'Convites gerados.' : 'Documento criado.';
@@ -1460,10 +1472,10 @@ document
       botao.disabled = false;
     } finally { FirmaMensagens.fechar('assinatura-andamento'); }
   });
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", (evento) => {
   if (enderecoImagem) URL.revokeObjectURL(enderecoImagem);
   if (enderecoFinal) URL.revokeObjectURL(enderecoFinal);
-  formularioCriacaoPendente = null;
+  if (!evento.persisted) formularioCriacaoPendente = null;
 });
 document.getElementById("adicionar-eu").addEventListener("click", async () => {
   try {
