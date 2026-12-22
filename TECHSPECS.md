@@ -64,6 +64,11 @@ A tabela usa o template compartilhado `#configurar-servico` e as ações `config
 
 ### Inicialização e diagnóstico
 
+A [entrada de diagnóstico](CONTRIBUTING.md#antes-de-instalar) consulta o computador que executa o comando. O HTML temporário incorpora os estilos e as fontes do projeto. A página não exige servidor. A exportação usa campos predefinidos e não inclui a saída bruta dos comandos. O teste de rede indica interface ativa. O teste do guia consulta apenas localhost em 8081, sem seguir redirecionamentos. Porta ocupada pede conferência, pois pode pertencer à própria instalação.
+
+O [cálculo por serviço](scripts/diagnostico.js) é uma estimativa de planejamento, sem medição de carga. O mínimo local soma 2 GiB de RAM e 6 GiB de disco para aplicação, PostgreSQL, Redis e MinIO. O completo soma 8 GiB de RAM e 19 GiB de disco incluindo as integrações e bancos auxiliares. Compare com memória livre e espaço no disco do sistema no Windows ou do clone no Linux. A área de dados do Docker pode ficar em outra unidade. Refaça a leitura antes de decidir. Selecionar e aplicar o plano cabe à #417 e recuperar uma instalação à #418.
+
+
 O mecanismo de instalação deve funcionar antes de o Java ou o banco iniciar. Resolver as conexões de PostgreSQL, Redis e MinIO no plano inicial e verificar permissões e compatibilidade antes de aplicar o esquema. A etapa Senha exibe os destinos, mas não pode depender da própria aplicação para iniciar o banco que ela usa. Distinguir o endereço de acesso do navegador do destino alcançável pelo contêiner.
 
 - Inventariar SO, processador, memória, armazenamento e crescimento esperado, virtualização, WSL quando aplicável, Docker, versões, permissões, portas, conectividade, instalações, bancos, volumes e configurações. Classificar os resultados pelo plano escolhido. Estimar custos de recursos por serviço sem contar dependências compartilhadas duas vezes.
