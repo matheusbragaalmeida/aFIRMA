@@ -147,7 +147,32 @@ class ControleInstalacao {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastro inválido.");
         }
         if (entrada == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastro inválido.");
-        return semCache(instalacao.executar(entrada));
+        return semCache(instalacao.executar(entrada, (id, destino) -> confirmado(pedido, id, destino)));
+    }
+
+    private record Confirmacao(DestinosInstalacao.Destino destino, long limite) {}
+
+    private boolean confirmado(HttpServletRequest pedido, String id, DestinosInstalacao.Destino destino) {
+        var sessao = pedido.getSession(false);
+        return sessao != null && sessao.getAttribute("vinculo." + id) instanceof Confirmacao prova
+                && prova.limite() > System.currentTimeMillis() && prova.destino().equals(destino);
+    }
+
+    @PostMapping(value = "/api/instalacao/vincular", params = "destino", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<?> confirmarDestino(@RequestHeader(name = "Origin", required = false) String origemPedido,
+            HttpServletRequest pedido, @RequestBody AutenticacaoDestino.Entrada entrada) {
+        autorizar(origemPedido, pedido);
+        var destino = destinos.resolver(entrada.destino());
+        if ("LOCAL".equals(destino.modo()) && !destino.base().equals(entrada.destino().endereco()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira novamente o endereço local.");
+        String id = entrada.destino().servico();
+        String chave = "vinculo." + id;
+        var sessao = pedido.getSession();
+        sessao.removeAttribute(chave);
+        AutenticacaoDestino.conferir(entrada, destino, json);
+        sessao.setAttribute(chave, new Confirmacao(destino, System.currentTimeMillis() + Duration.ofMinutes(15).toMillis()));
+        ProgressoInstalacao.emitir(id, "vinculo", "concluido", "Acesso confirmado.");
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(java.util.Map.of("confirmado", true));
     }
 
     @PostMapping(value = "/api/instalacao/destino", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -155,11 +180,18 @@ class ControleInstalacao {
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
             @RequestBody DestinosInstalacao.Escolha escolha) {
         autorizar(origemPedido, pedido);
-        if ("n8n".equals(pedido.getParameter("salvar")))
+        if ("n8n".equals(pedido.getParameter("salvar"))) {
+            var destino = destinos.resolver(escolha);
+            if (destino.exigeVinculo() && !confirmado(pedido, "n8n", destino))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme o acesso ao n8n.");
             return semCache(instalacao.alterarN8n(escolha));
+        }
         instalacao.testarDestino(escolha);
         ProgressoInstalacao.emitir(escolha.servico(), "teste", "concluido", "Servidor acessível.");
-        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+        var resposta = ResponseEntity.noContent().cacheControl(CacheControl.noStore());
+        if ("LOCAL".equals(escolha.modo()) && ServicoInstalacao.exigeConta(escolha.servico()))
+            resposta.header("X-Destino-Local", destinos.resolver(escolha).base());
+        return resposta.build();
     }
 
     @PostMapping(value = "/api/instalacao/n8n", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -209,7 +241,7 @@ class ControleInstalacao {
         return semCache(instalacao.operarLocal(dados, controle));
     }
 
-    @PostMapping(value = "/api/instalacao/vincular", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/api/instalacao/vincular", params = "!destino", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ServicoInstalacao.Situacao> vincular(
             @RequestHeader(name = "Origin", required = false) String origemPedido, HttpServletRequest pedido,
             @RequestBody ServicoInstalacao.PedidoVinculo credenciais) {
