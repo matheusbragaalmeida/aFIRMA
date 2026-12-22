@@ -1383,6 +1383,8 @@
     const tipos = {
       visualizar: ['👁', 'Visualizar detalhes', 'btn-ver-linha'],
       editar: ['✎', 'Editar registro', 'btn-editar-linha'],
+      configurar: ['⚙', 'Configurar', ''],
+      vincular: ['🔗︎', 'Vincular conta', ''],
       historico: ['◷', 'Histórico', ''],
       remover: ['✖', 'Excluir registro', 'destrutivo'],
       finalizar: ['✓', 'Finalizar atendimento', ''],

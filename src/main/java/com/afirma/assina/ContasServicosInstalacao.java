@@ -30,6 +30,8 @@ class ContasServicosInstalacao {
     private final String docusealPublico;
     private final String chatwoot;
     private final String mathesar;
+    @Value("${AFIRMA_POSTGRES_BANCO:afirma_dev}")
+    private String bancoMathesar = "afirma_dev";
     private final String maily;
     private final String sms;
     private final ObjectMapper json;
@@ -62,9 +64,9 @@ class ContasServicosInstalacao {
     Resultado criar(String servico, ServicoInstalacao.Cadastro cadastro, String senha) {
         try {
             return switch (servico) {
-                case "docuseal" -> criarDocuseal(cadastro, senha);
+                case "docuseal" -> criarDocuseal(cadastro, senha, false);
                 case "chatwoot" -> criarChatwoot(cadastro, senha, null);
-                case "mathesar" -> criarMathesar(cadastro, senha);
+                case "mathesar" -> criarMathesar(cadastro, senha, false);
                 case "maily" -> verificarMaily();
                 default -> throw new IllegalArgumentException("Serviço desconhecido");
             };
@@ -76,11 +78,26 @@ class ContasServicosInstalacao {
         }
     }
 
-    private Resultado criarDocuseal(ServicoInstalacao.Cadastro cadastro, String senha)
+    Resultado vincular(String servico, ServicoInstalacao.Cadastro cadastro, String senha) {
+        try {
+            return switch (servico) {
+                case "docuseal" -> criarDocuseal(cadastro, senha, true);
+                case "mathesar" -> criarMathesar(cadastro, senha, true);
+                default -> throw new IllegalArgumentException();
+            };
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt();
+            return bloqueado("A tentativa foi interrompida.");
+        } catch (IOException | IllegalArgumentException erro) {
+            return bloqueado("Não foi possível consultar a conta existente.");
+        }
+    }
+
+    private Resultado criarDocuseal(ServicoInstalacao.Cadastro cadastro, String senha, boolean apenasLogin)
             throws IOException, InterruptedException {
         if (docuseal.isBlank() || docusealPublico.isBlank()) return semEndereco();
         var sessao = new Sessao(docuseal);
-        var formulario = sessao.formulario("/setup", "authenticity_token");
+        var formulario = apenasLogin ? null : sessao.formulario("/setup", "authenticity_token");
         if (formulario == null) {
             var login = sessao.formulario("/sign_in", "authenticity_token");
             if (login == null) return jaConfigurado();
@@ -262,11 +279,11 @@ class ContasServicosInstalacao {
     record OrganizacaoChatwoot(long id, String nome) {}
     record AcessoChatwoot(long usuario, List<OrganizacaoChatwoot> organizacoes) {}
 
-    private Resultado criarMathesar(ServicoInstalacao.Cadastro cadastro, String senha)
+    private Resultado criarMathesar(ServicoInstalacao.Cadastro cadastro, String senha, boolean apenasLogin)
             throws IOException, InterruptedException {
         if (mathesar.isBlank()) return semEndereco();
         var sessao = new Sessao(mathesar);
-        var formulario = sessao.formulario("/complete_installation/", "csrfmiddlewaretoken");
+        var formulario = apenasLogin ? null : sessao.formulario("/complete_installation/", "csrfmiddlewaretoken");
         if (formulario == null) {
             var login = sessao.formulario("/auth/login/", "csrfmiddlewaretoken");
             if (login == null) return jaConfigurado();
@@ -287,7 +304,7 @@ class ContasServicosInstalacao {
 
     private boolean globalDisponivelNoMathesar(Sessao sessao) throws IOException, InterruptedException {
         long banco = localizarMathesar(
-                chamarMathesar(sessao, "databases.configured.list", Map.of()), "name", "afirma_dev", "id");
+                chamarMathesar(sessao, "databases.configured.list", Map.of()), "name", bancoMathesar, "id");
         if (banco == 0) return false;
         long esquema = localizarMathesar(
                 chamarMathesar(sessao, "schemas.list", Map.of("database_id", banco)), "name", "public", "oid");

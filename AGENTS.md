@@ -32,6 +32,12 @@ Ative [iniciar-tarefas](.agents/skills/iniciar-tarefas/SKILL.md) só pelo comand
 - **Tabelas** · Antes de implementar cada nova tabela, inclusive técnica ou gerada por ferramenta ou migração, apresente o nome físico e um quadro com **Grupo** e **Colunas propostas**. Inclua todas as colunas, chaves, tipos e restrições relevantes. Exija aceite explícito do mantenedor e registre-o no [DATABASE.md](DATABASE.md) com o SHA-256 do DDL. Se a proposta mudar, renove o aceite.
 - **PR** · Identifique a issue vinculada, quando houver. Confira e liste responsáveis, labels, Project e milestone no rascunho, destacando decisões pendentes do mantenedor. Após autorização, aplique os valores aprovados e confirme no GitHub.
 
+## Serviços que exigem cadastro
+
+Na tabela de Serviços, reutilize as ações do Trator. **Configurar → Origem** escolhe o servidor. **Vincular conta** autentica uma conta existente. Não crie um botão de conexão exclusivo por integração nem renomeie as opções de origem por serviço. Antes de entregar, compare a linha alterada com outra integração no mesmo estado e confira os ícones, os rótulos, a ordem das opções e o diálogo de vínculo em tela larga e estreita.
+
+Ao integrar um serviço que exige cadastro prévio, inclua a configuração no guia de instalação na mesma entrega. Cadastre o serviço em `ServicoInstalacao.CATALOGO`, que alimenta a tabela de Serviços e o resumo de Senha. Implemente a criação ou confirmação da conta local. Se o serviço exigir outro método de acesso, indique a etapa própria e documente o motivo. Nunca envie a senha padrão a destinos externos ou locais informados pelo operador. Teste instalação nova, conta existente, credencial recusada, adiamento e retomada sem redefinir senhas. Atualize PRD, TECHSPECS e o registro de manutenção.
+
 ## Interface
 
 - Leia [Atomic Design](ATOMIC_DESIGN.md), o [catálogo de componentes](DESIGN.md#catálogo-de-componentes) e o [guia HTML](src/main/resources/static/guia-de-estilo.html). Antes do código, informe cada controle, classe ou fragmento a reutilizar, dependências e referência real. Use o mesmo componente no HTML e no JavaScript. Se faltar um exemplo, componha as peças existentes. Explique lacunas antes de criar uma variante compartilhada. Não copie CSS nem improvise estilo local.

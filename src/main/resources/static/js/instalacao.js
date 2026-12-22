@@ -2,12 +2,24 @@
   const formulario = document.getElementById('instalacao-form');
   const status = document.getElementById('instalacao-estado');
   const reiniciar = document.getElementById('instalacao-reiniciar');
-  const resultado = document.getElementById('instalacao-resultado');
-  const lista = document.getElementById('instalacao-servicos');
+  const limpeza = document.getElementById('limpeza-ambiente');
+  const permiteLimpeza = reiniciar.dataset.disponivel === 'true';
+  document.getElementById('limpeza-indisponivel').hidden = permiteLimpeza;
   const entrar = document.getElementById('instalacao-entrar');
   const cadastro = document.getElementById('cadastro');
   const android = document.getElementById('android');
   const whatsapp = document.getElementById('whatsapp');
+  const servicos = document.getElementById('escolha-servicos');
+  const usuario = document.getElementById('usuarioLogin');
+  usuario.addEventListener('input', () => {
+    const limpar = texto => texto.toLowerCase().replace(/[^a-z]/g, '');
+    const cursor = limpar(usuario.value.slice(0, usuario.selectionStart)).length;
+    const valor = limpar(usuario.value);
+    if (valor !== usuario.value) {
+      usuario.value = valor;
+      usuario.setSelectionRange(cursor, cursor);
+    }
+  });
   const senhas = document.getElementById('senhas');
   const avancar = document.getElementById('instalacao-avancar');
   const voltar = document.getElementById('instalacao-voltar');
@@ -20,13 +32,9 @@
   let retomarContas = false;
   let apenasMaily = false;
   let resumoPendencias = '';
-  let n8nSalvo = null;
+
   let concluida = false;
-  const passoCadastro = 0;
-  const passoSenhas = 1;
-  const passoSms = 2;
-  const passoWhatsapp = 3;
-  const passoPasskey = 4;
+  const [passoCadastro, passoServicos, passoSenhas, passoSms, passoWhatsapp, passoPasskey] = [0, 1, 2, 3, 4, 5];
   let etapaAtual = passoCadastro;
   let pularAndroid = false;
   const pular = document.getElementById('instalacao-pular-android');
@@ -98,32 +106,40 @@
     });
   });
 
-  const abrirVinculo = document.getElementById('instalacao-abrir-vinculo-chatwoot');
+  const dialogo = document.getElementById('dialogo-vinculo');
   const vinculo = document.getElementById('instalacao-vinculo-chatwoot');
   const escolherOrganizacao = document.getElementById('chatwoot-organizacoes');
   const estadoVinculo = document.getElementById('chatwoot-vinculo-estado');
   const botaoVincular = vinculo.querySelector('button[type=submit]');
-  let chatwootBloqueado = false;
+  let servicoVinculo;
 
   function fecharVinculo() {
-    vinculo.hidden = true;
+    dialogo.close();
     vinculo.reset();
     estadoVinculo.textContent = '';
     escolherOrganizacao.hidden = true;
     vinculo.elements.organizacao.disabled = true;
     vinculo.elements.organizacao.replaceChildren();
-    abrirVinculo.setAttribute('aria-expanded', 'false');
   }
 
-  abrirVinculo.addEventListener('click', () => {
-    vinculo.hidden = false;
-    abrirVinculo.setAttribute('aria-expanded', 'true');
-    vinculo.elements.email.focus();
-  });
+  function abrirVinculo(id) {
+    servicoVinculo = id;
+    const login = vinculo.elements.email;
+    const mathesar = id === 'mathesar';
+    document.getElementById('titulo-vinculo-chatwoot').textContent = 'Vincular conta · ' + nomes[id];
+    login.type = mathesar ? 'text' : 'email';
+    login.labels[0].textContent = mathesar ? 'Usuário do Mathesar' : 'E-mail';
+    login.value = mathesar ? usuario.value : formulario.elements.email.value;
+    vinculo.elements.senha.labels[0].textContent = 'Senha da conta existente';
+    dialogo.showModal();
+    login.focus();
+  }
 
-  document.getElementById('chatwoot-vinculo-cancelar').addEventListener('click', () => {
-    fecharVinculo();
-    abrirVinculo.focus();
+  const cancelarVinculo = document.getElementById('chatwoot-vinculo-cancelar');
+  cancelarVinculo.addEventListener('click', fecharVinculo);
+  dialogo.addEventListener('cancel', evento => {
+    evento.preventDefault();
+    if (!botaoVincular.disabled) fecharVinculo();
   });
 
   vinculo.addEventListener('submit', async evento => {
@@ -131,20 +147,22 @@
     const dados = Object.fromEntries(new FormData(vinculo));
     if (dados.organizacao) dados.organizacao = Number(dados.organizacao);
     const campos = vinculo.querySelector('fieldset');
-    campos.disabled = botaoVincular.disabled = true;
-    estadoVinculo.textContent = 'Confirmando acesso ao Chatwoot...';
+    const chatwoot = servicoVinculo === 'chatwoot';
+    const pedido = chatwoot ? dados : { servico: servicoVinculo, login: dados.email, senha: dados.senha };
+    campos.disabled = cancelarVinculo.disabled = botaoVincular.disabled = true;
+    estadoVinculo.textContent = 'Confirmando acesso a ' + nomes[servicoVinculo] + '…';
     try {
-      const resposta = await fetch('/api/instalacao/chatwoot', {
+      const resposta = await fetch(chatwoot ? '/api/instalacao/chatwoot' : '/api/instalacao/vincular', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dados)
+        body: JSON.stringify(pedido)
       });
       const retorno = await resposta.json();
       if (!resposta.ok) throw new Error(retorno.mensagem || retorno.detail || retorno.message || 'Não foi possível vincular a conta.');
-      if (vinculo.hidden) return;
-      if (retorno.situacao) {
+      if (!dialogo.open) return;
+      if (!chatwoot || retorno.situacao) {
         fecharVinculo();
-        apresentar(retorno.situacao, false);
+        apresentar(chatwoot ? retorno.situacao : retorno, false, true);
         return;
       }
       const seletor = vinculo.elements.organizacao;
@@ -155,18 +173,17 @@
       campos.disabled = false;
       seletor.focus();
     } catch (erro) {
-      if (!vinculo.hidden) {
+      if (dialogo.open) {
         estadoVinculo.textContent = erro.message;
         vinculo.elements.senha.value = '';
         vinculo.elements.organizacao.replaceChildren();
         escolherOrganizacao.hidden = vinculo.elements.organizacao.disabled = true;
       }
     } finally {
-      campos.disabled = botaoVincular.disabled = false;
+      campos.disabled = cancelarVinculo.disabled = botaoVincular.disabled = false;
     }
   });
 
-  const abrirReinicioChatwoot = document.getElementById('instalacao-reiniciar-chatwoot');
   const janelaReinicioChatwoot = document.getElementById('chatwoot-reinicio');
   const formularioReinicioChatwoot = document.getElementById('chatwoot-reinicio-form');
   const confirmacaoChatwoot = formularioReinicioChatwoot.elements.texto;
@@ -174,43 +191,109 @@
   const apagarChatwoot = formularioReinicioChatwoot.querySelector('button[type=submit]');
   const cancelarReinicioChatwoot = document.getElementById('chatwoot-reinicio-cancelar');
 
-  abrirReinicioChatwoot.addEventListener('click', () => {
+  const recuperar = document.getElementById('recuperar-mathesar');
+  const troca = recuperar.querySelector('form');
+  const avisoTroca = recuperar.querySelector('[role=status]');
+  function abrirRecuperacao() {
+    troca.reset();
+    avisoTroca.textContent = '';
+    recuperar.showModal();
+  }
+  recuperar.onclose = () => troca.reset();
+  recuperar.oncancel = evento => { if (troca.elements.nova.disabled) evento.preventDefault(); };
+  troca.querySelector('button[type=button]').onclick = () => recuperar.close();
+  troca.onsubmit = async evento => {
+    evento.preventDefault();
+    const senha = troca.elements.nova.value;
+    if (senha !== troca.elements.repetir.value) {
+      avisoTroca.textContent = 'As senhas precisam ser iguais.';
+      return;
+    }
+    for (const campo of troca.elements) campo.disabled = true;
+    avisoTroca.textContent = 'Confirmando acesso ao Mathesar…';
+    try {
+      const resposta = await fetch('/api/instalacao/local', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ servico: 'mathesar', texto: 'REDEFINIR MATHESAR', senha })
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Confira a autorização local.');
+      recuperar.close();
+      apresentar(dados, false, true);
+    } catch (erro) {
+      avisoTroca.textContent = erro.message;
+    } finally {
+      troca.reset();
+      for (const campo of troca.elements) campo.disabled = false;
+    }
+  };
+
+  let alvo;
+  let limpezaConcluida = false;
+  let frase;
+  function abrirLimpeza(id) {
+    alvo = id;
+    limpezaConcluida = false;
+    confirmacaoChatwoot.closest('.campo').hidden = apagarChatwoot.hidden = false;
+    cancelarReinicioChatwoot.textContent = 'Cancelar';
+    frase = 'APAGAR ' + id.toUpperCase();
+    const impactos = {
+      chatwoot: 'Contas, conversas, anexos e configurações do Chatwoot serão apagados.',
+      docuseal: 'Contas, documentos, modelos e assinaturas do DocuSeal serão apagados.',
+      mathesar: 'Contas, conexões e configurações do Mathesar serão apagadas. O PostgreSQL da FIRMA será preservado.',
+      n8n: 'Contas, fluxos, credenciais e histórico de execuções do n8n serão apagados.',
+      sms: 'Cadastros, mensagens e credenciais do gateway SMS local serão apagados.',
+      whatsapp: 'As sessões locais serão apagadas. Você precisará parear o aparelho novamente.',
+      mailpit: 'Todas as mensagens e anexos do Mailpit local serão apagados.'
+    };
+    janelaReinicioChatwoot.querySelector('h2').textContent = 'Excluir todos os dados locais de ' + nomes[id] + '?';
+    janelaReinicioChatwoot.querySelector('p').textContent = impactos[id] + ' Esta ação é irreversível.';
+    confirmacaoChatwoot.labels[0].textContent = 'Digite ' + frase + ' para confirmar';
     formularioReinicioChatwoot.reset();
     apagarChatwoot.disabled = true;
     estadoReinicioChatwoot.textContent = '';
     janelaReinicioChatwoot.showModal();
-  });
+  }
 
   confirmacaoChatwoot.addEventListener('input', () => {
-    apagarChatwoot.disabled = confirmacaoChatwoot.value !== 'APAGAR CHATWOOT';
+    apagarChatwoot.disabled = confirmacaoChatwoot.value !== frase;
   });
 
   cancelarReinicioChatwoot.addEventListener('click', () => janelaReinicioChatwoot.close());
+  janelaReinicioChatwoot.addEventListener('close', () => {
+    if (limpezaConcluida) grade.destacar(alvo);
+  });
   janelaReinicioChatwoot.addEventListener('cancel', evento => {
     if (confirmacaoChatwoot.disabled) evento.preventDefault();
   });
 
   formularioReinicioChatwoot.addEventListener('submit', async evento => {
     evento.preventDefault();
-    if (confirmacaoChatwoot.value !== 'APAGAR CHATWOOT' || confirmacaoChatwoot.disabled) return;
+    if (limpezaConcluida || confirmacaoChatwoot.value !== frase || confirmacaoChatwoot.disabled) return;
     apagarChatwoot.disabled = cancelarReinicioChatwoot.disabled = confirmacaoChatwoot.disabled = true;
-    estadoReinicioChatwoot.textContent = 'Apagando os dados do Chatwoot local...';
+    estadoReinicioChatwoot.textContent = 'Apagando os dados locais de ' + nomes[alvo] + '…';
     try {
-      const resposta = await fetch('/api/instalacao/chatwoot/reiniciar', {
+      const resposta = await fetch(alvo === 'chatwoot' ? '/api/instalacao/chatwoot/reiniciar' : '/api/instalacao/local', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto: confirmacaoChatwoot.value })
+        body: JSON.stringify(alvo === 'chatwoot' ? { texto: frase } : { servico: alvo, texto: frase })
       });
       const retorno = await resposta.json();
-      if (!resposta.ok) throw new Error(retorno.mensagem || 'Não foi possível reiniciar o Chatwoot.');
-      janelaReinicioChatwoot.close();
-      fecharVinculo();
-      apresentar(retorno, false);
-      status.textContent = 'Chatwoot reiniciado. Informe a senha do guia para criar a nova conta.';
+      if (!resposta.ok) throw new Error(retorno.mensagem || 'Não foi possível limpar o serviço.');
+      limpezaConcluida = true;
+      confirmacaoChatwoot.closest('.campo').hidden = apagarChatwoot.hidden = true;
+      janelaReinicioChatwoot.querySelector('h2').textContent = 'Dados de ' + nomes[alvo] + ' excluídos';
+      janelaReinicioChatwoot.querySelector('p').textContent = 'Os demais serviços foram preservados.';
+      estadoReinicioChatwoot.textContent = 'Dados excluídos. Confira o serviço antes de continuar.';
+      cancelarReinicioChatwoot.textContent = 'Continuar em Serviços';
+      apresentar(retorno, false, false, true);
     } catch (erro) {
-      estadoReinicioChatwoot.textContent = erro.message;
+      estadoReinicioChatwoot.textContent = erro instanceof TypeError || erro instanceof SyntaxError
+        ? 'Não foi possível confirmar a exclusão. Recarregue o guia para conferir o estado antes de tentar novamente.'
+        : erro.message;
     } finally {
       apagarChatwoot.disabled = cancelarReinicioChatwoot.disabled = confirmacaoChatwoot.disabled = false;
+      if (limpezaConcluida) cancelarReinicioChatwoot.focus();
     }
   });
 
@@ -269,7 +352,9 @@
     }
   }
 
+  let tentouConectar = false;
   whatsappConectar.addEventListener('click', () => {
+    tentouConectar = true;
     whatsappEstado.textContent = 'Aguardando o QR code...';
     consultarWhatsapp('CONECTAR', ++geracaoWhatsapp);
   });
@@ -278,90 +363,42 @@
     pararConsultaWhatsapp();
     whatsappConectado = false;
     whatsappEstado.textContent = 'WhatsApp não configurado.';
-    solicitarWhatsapp('PULAR').catch(() => {});
+    if (tentouConectar) solicitarWhatsapp('PULAR').catch(() => {});
     avancar.focus();
   });
 
-  const modo = document.getElementById('n8n-modo');
-  const endereco = document.getElementById('n8n-endereco');
-  const testar = document.getElementById('n8n-testar');
-  const aviso = document.getElementById('n8n-estado');
-  let tentativaN8n = 0;
-  let confirmado = false;
-
-  function escolhaN8n() {
-    return { modo: modo.value, endereco: modo.value === 'EXTERNO' ? endereco.value.trim() : null };
-  }
-
-  function atualizarN8n() {
-    if (modo.value === 'EXTERNO' && /[@?#]/.test(endereco.value)) {
-      endereco.value = '';
-      aviso.textContent = 'Informe somente o domínio do n8n, sem dados de acesso.';
-    } else {
-      aviso.textContent = '';
-    }
-    tentativaN8n++;
-    confirmado = false;
-    testar.disabled = false;
-    testar.hidden = modo.value === 'DEPOIS';
-    endereco.disabled = document.getElementById('n8n-origem').hidden = modo.value !== 'EXTERNO';
-    endereco.required = !endereco.disabled;
-    if (endereco.disabled) endereco.value = '';
-    document.getElementById('n8n-ajuda').textContent = {
-      DEPOIS: 'Você pode continuar a instalação sem o n8n.',
-      LOCAL: 'Use o serviço iniciado com o complemento local do n8n.',
-      EXTERNO: 'Informe apenas o domínio HTTPS público, sem caminho, parâmetros ou credenciais.'
-    }[modo.value];
-  }
-
-  async function verificarN8n() {
-    if (testar.disabled || !endereco.reportValidity()) return;
-    const tentativa = ++tentativaN8n;
-    confirmado = false;
-    testar.disabled = true;
-    aviso.textContent = 'Testando a conexão com o n8n…';
-    try {
-      const resposta = await fetch('/api/instalacao/n8n', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(escolhaN8n())
-      });
-      if (tentativa !== tentativaN8n) return;
-      confirmado = resposta.status === 204;
-      aviso.textContent = confirmado ? 'Conexão com o n8n confirmada.'
-        : resposta.status === 429 ? 'Aguarde um momento antes de testar novamente.'
-        : modo.value === 'LOCAL' ? 'Confira se o complemento local do n8n está ativo e tente novamente.'
-        : 'Confira o domínio HTTPS público e a disponibilidade do n8n. Tente novamente.';
-      if (etapaAtual === passoSenhas) aviso.scrollIntoView({ block: 'nearest' });
-      return confirmado;
-    } catch {
-      if (tentativa === tentativaN8n) aviso.textContent = 'Falha de conexão. Tente novamente.';
-    } finally {
-      if (tentativa === tentativaN8n) testar.disabled = false;
-    }
-  }
-
-  modo.addEventListener('change', atualizarN8n);
-  endereco.addEventListener('input', atualizarN8n);
-  testar.addEventListener('click', verificarN8n);
-
-  const paineis = [cadastro.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
+  const paineis = [cadastro.closest('section'), servicos.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
 
   function mostrarPasso(passo, navegar = true) {
     if (etapaAtual === passoSenhas && passo !== passoSenhas) ocultarSenha();
     if (etapaAtual === passoWhatsapp && passo !== passoWhatsapp) pararConsultaWhatsapp();
     if (etapaAtual === passoSms && passo !== passoSms) ocultarSenha(olhoSms);
     etapaAtual = passo;
-    abrirVinculo.hidden = passo !== passoSenhas || !chatwootBloqueado;
-    abrirReinicioChatwoot.hidden = abrirVinculo.hidden || abrirReinicioChatwoot.dataset.disponivel !== 'true';
-    if (abrirVinculo.hidden) fecharVinculo();
     cadastro.disabled = passo !== passoCadastro;
-    android.disabled = passo !== passoSms;
-    whatsapp.disabled = passo !== passoWhatsapp;
+    for (const [campo, id] of [[android, 'sms'], [whatsapp, 'whatsapp']]) {
+      campo.hidden = !grade.docker(id);
+      campo.nextElementSibling.hidden = !campo.hidden;
+    }
+    android.disabled = passo !== passoSms || android.hidden;
+    whatsapp.disabled = passo !== passoWhatsapp || whatsapp.hidden;
+    paineis[passoServicos].hidden = servicos.disabled = passo !== passoServicos;
     senhas.disabled = passo !== passoSenhas;
+    if (passo === passoSenhas) {
+      const contas = grade.contasLocais();
+      const senha = formulario.elements.senha;
+      senha.required = contas.length > 0;
+      senha.disabled = !senha.required;
+      senha.closest('.campo').hidden = !senha.required;
+      if (!senha.required) senha.value = '';
+      document.getElementById('contas-locais').textContent = contas.length
+        ? 'A senha será usada para configurar ' + new Intl.ListFormat('pt-BR').format(contas) + '.'
+        : 'Nenhum serviço selecionado precisa da senha padrão.';
+    }
     const painel = paineis[passo];
     for (const seguinte of paineis.slice(passo + 1)) seguinte.hidden = true;
     painel.hidden = false;
-    painel.querySelector('.etapa').append(status, entrar, reiniciar);
+    painel.querySelector('.etapa').append(status, entrar);
+    status.textContent = passo === passoServicos ? resumoPendencias : '';
     avancar.hidden = passo === passoPasskey;
     botaoPasskey.hidden = passo !== passoPasskey;
     voltar.disabled = passo === passoCadastro;
@@ -369,7 +406,6 @@
     if (retomarContas || apenasMaily) {
       if (passo === passoCadastro) avancar.textContent = 'RETOMAR →';
       if (passo === passoSenhas) avancar.textContent = 'TENTAR NOVAMENTE →';
-      status.textContent = passo === passoCadastro || passo === passoSenhas ? resumoPendencias : '';
     }
     passos.forEach((modulo, indice) => {
       modulo.classList.toggle('ativo', indice === passo);
@@ -401,30 +437,38 @@
 
   voltar.addEventListener('click', () => {
     ocultarSenha();
-    const anterior = paineis.findLastIndex((painel, indice) => indice < etapaAtual && !painel.hidden);
+    const anterior = etapaAtual === passoSenhas ? passoServicos : paineis.findLastIndex((painel, indice) => indice < etapaAtual && !painel.hidden);
     mostrarPasso(anterior);
   });
-  const nomes = { firma: 'aFIRMA', docuseal: 'DocuSeal', chatwoot: 'Chatwoot', mathesar: 'Mathesar', maily: 'Maily', sms: 'SMS Gateway', whatsapp: 'WhatsApp', n8n: 'n8n' };
+  const nomes = { firma: 'aFIRMA' };
+  const grade = montarServicos(nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarN8n);
 
-  function apresentar(dados, abertura) {
+  async function salvarN8n(destino) {
+    servicos.disabled = avancar.disabled = voltar.disabled = true;
+    try {
+      const resposta = await fetch('/api/instalacao/destino?salvar=n8n', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(destino)
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível salvar a origem do n8n.');
+      apresentar(dados, false, false, true);
+      grade.destacar('n8n', 'Origem salva. A instância anterior foi preservada.');
+    } finally {
+      servicos.disabled = avancar.disabled = voltar.disabled = false;
+    }
+  }
+
+  function apresentar(dados, abertura, recuperacao = false, permanecer = false) {
     if (dados.concluida && !abertura) {
       location.replace('/afirma/trator');
       return;
     }
     const cadastroGravado = !!dados.cadastro;
     servicosProntos = dados.servicosProntos;
-    chatwootBloqueado = dados.etapas.some(etapa => etapa.servico === 'chatwoot' && etapa.estado === 'BLOQUEADO');
     concluida = dados.concluida;
-    reiniciar.hidden = reiniciar.dataset.disponivel !== 'true' || !cadastroGravado;
+    limpeza.hidden = !cadastroGravado || concluida;
     navegacao.hidden = false;
-    resultado.hidden = !cadastroGravado;
-    resultado.open = cadastroGravado && !dados.servicosProntos;
-    const n8n = dados.etapas.find(etapa => etapa.servico === 'n8n');
-    if (n8n) {
-      modo.value = n8n.estado === 'DISPENSADO' ? 'DEPOIS' : n8n.identificador === 'LOCAL' ? 'LOCAL' : 'EXTERNO';
-      atualizarN8n();
-      if (modo.value === 'EXTERNO') endereco.value = n8n.identificador;
-    }
+    grade.apresentar(dados.etapas, dados.catalogo, cadastroGravado && !concluida);
     const sms = dados.etapas.find(etapa => etapa.servico === 'sms');
     if (sms?.estado === 'DISPENSADO' || !enderecoSms) {
       pularAndroid = true;
@@ -436,55 +480,32 @@
       senhaSms.value = '';
       senhaSms.required = false;
     }
-    const smsBloqueado = sms?.estado === 'BLOQUEADO' && enderecoSms;
-    n8nSalvo = n8n ? JSON.stringify(escolhaN8n()) : null;
-    confirmado = n8n?.estado === 'PRONTO';
+
     const pendentes = dados.etapas.filter(e => e.servico !== 'firma'
       && (e.estado === 'BLOQUEADO' || e.estado === 'PENDENTE'));
-    retomarContas = cadastroGravado && !servicosProntos && !!n8n
-      && !pendentes.some(e => ['sms', 'whatsapp', 'n8n'].includes(e.servico));
+    retomarContas = cadastroGravado && !servicosProntos
+      && !pendentes.some(e => ['sms', 'whatsapp'].includes(e.servico));
     apenasMaily = cadastroGravado && pendentes.length === 1 && pendentes[0].servico === 'maily';
-    resumoPendencias = retomarContas
-      ? 'Cadastro salvo. Falta confirmar: ' + pendentes.map(e => nomes[e.servico]).join(', ')
-        + '. Os serviços prontos serão mantidos.' : '';
-    if (apenasMaily) resumoPendencias = 'Só falta abrir o editor do Maily. Clique em Retomar para verificar novamente, sem informar a senha.';
-    mostrarPasso(abertura || apenasMaily ? passoCadastro : servicosProntos ? passoPasskey : passoSenhas, !abertura);
+    const bloqueadas = pendentes.filter(e => e.estado === 'BLOQUEADO');
+    resumoPendencias = bloqueadas.length ? 'Confira as pendências na tabela. Os serviços prontos serão mantidos.' : '';
+    const destino = abertura ? passoCadastro : permanecer || bloqueadas.length ? passoServicos
+      : recuperacao ? passoSenhas : servicosProntos ? passoPasskey : passoServicos;
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
         const campo = formulario.elements[nome];
         campo.value = valor;
+        if (campo === usuario && !/^[a-z]+$/.test(valor)) {
+          campo.readOnly = true;
+          document.getElementById('usuario-ajuda').textContent = 'Usuário preservado do cadastro anterior.';
+          continue;
+        }
         campo.readOnly = nome !== 'usuarioLogin' || dados.etapas.some(etapa => etapa.estado === 'PRONTO'
           && etapa.servico === 'mathesar');
       }
     }
-    const etapas = dados.etapas.filter(etapa => etapa.servico !== 'firma'
-      && (etapa.estado !== 'PENDENTE' || etapa.motivo || etapa.servico === 'chatwoot'));
-    etapas.sort((a, b) => Number(pendentes.includes(b)) - Number(pendentes.includes(a)));
-    lista.replaceChildren(...etapas.map(etapa => {
-      const item = document.createElement('li');
-      const estado = { PRONTO: 'Pronto', PENDENTE: 'Pendente', BLOQUEADO: 'A confirmar', DISPENSADO: 'Não configurado' };
-      const nome = document.createElement('strong');
-      nome.textContent = nomes[etapa.servico];
-      item.append(nome, ' · ' + estado[etapa.estado]);
-      const descricao = etapa.motivo || (etapa.servico === 'chatwoot' && etapa.estado === 'PENDENTE'
-        ? 'Informe a senha do guia e clique em Configurar contas.' : null);
-      if (descricao) {
-        const motivo = document.createElement('p');
-        motivo.textContent = descricao;
-        item.append(motivo);
-      }
-      if (lista.dataset[etapa.servico]) {
-        const link = document.createElement('a');
-        link.href = lista.dataset[etapa.servico];
-        link.textContent = 'Abrir ' + nomes[etapa.servico];
-        link.target = '_blank';
-        link.rel = 'noopener';
-        item.append(' ', link);
-      }
-      return item;
-    }));
-    status.textContent = !abertura && smsBloqueado ? sms.motivo
-      : apenasMaily && !abertura ? 'O Maily ainda não respondeu. Aguarde alguns segundos e clique em Retomar.' : resumoPendencias;
+    mostrarPasso(destino, !abertura);
+    if (!permanecer && destino === passoServicos && bloqueadas.length)
+      document.querySelector('#servicos-guia .motivo-servico')?.scrollIntoView({ block: 'center' });
   }
 
   async function executar(caminho, dados, abertura = false) {
@@ -501,7 +522,6 @@
       if (!entrar.hidden) {
         mostrarPasso(passoCadastro, false);
         navegacao.hidden = true;
-        reiniciar.hidden = true;
         status.textContent = 'Entre como administrador para continuar a instalação.';
         return;
       }
@@ -511,12 +531,12 @@
       apresentar(retorno, abertura);
     } catch (erro) {
       if (abertura) mostrarPasso(passoCadastro, false);
-      else if (etapaAtual === passoWhatsapp) mostrarPasso(passoSenhas);
+      else if (etapaAtual === passoWhatsapp || etapaAtual === passoSenhas) mostrarPasso(passoServicos);
       voltar.disabled = voltarDesativado;
       status.textContent = erro.message;
-      if (!abertura && !concluida) reiniciar.hidden = reiniciar.dataset.disponivel !== 'true';
     } finally {
-      avancar.disabled = reiniciar.disabled = false;
+      avancar.disabled = false;
+      reiniciar.disabled = !permiteLimpeza;
       ocultarSenha();
       formulario.elements.senha.value = '';
     }
@@ -535,7 +555,6 @@
   botaoPasskey.addEventListener('click', async () => {
     if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON) {
       status.textContent = 'Abra a instalação em um navegador compatível com passkeys.';
-      reiniciar.hidden = reiniciar.dataset.disponivel !== 'true';
       return;
     }
     botaoPasskey.disabled = true;
@@ -544,24 +563,36 @@
       const resposta = await enviarPasskey('/opcoes', {});
       const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await resposta.json());
       const credencial = await navigator.credentials.create({ publicKey });
-      await enviarPasskey('', { credential: credencial.toJSON(), label: 'Passkey da aFIRMA' });
+      await enviarPasskey('', { credential: credencial.toJSON(), label: 'Passkey da FIRMA' });
       await executar('/estado', {});
     } catch (erro) {
       status.textContent = erro.name === 'NotAllowedError'
         ? 'Cadastro cancelado ou expirado. Tente novamente.' : erro.message;
-      reiniciar.hidden = reiniciar.dataset.disponivel !== 'true';
     } finally {
       botaoPasskey.disabled = false;
     }
   });
 
-  reiniciar.addEventListener('click', async () => {
-    const confirmacao = 'Apagar todos os dados da FIRMA e dos serviços deste ambiente local e voltar ao início?';
-    if (!window.confirm(confirmacao)) return;
-    reiniciar.disabled = avancar.disabled = voltar.disabled = true;
+  const janelaLimpeza = document.getElementById('limpeza-total');
+  const confirmarLimpeza = document.getElementById('confirmar-limpeza');
+  const campoLimpeza = confirmarLimpeza.elements.texto;
+  const excluirTudo = confirmarLimpeza.querySelector('button[type=submit]');
+  reiniciar.addEventListener('click', () => {
+    if (!permiteLimpeza) return;
+    confirmarLimpeza.reset();
+    excluirTudo.disabled = true;
+    janelaLimpeza.showModal();
+  });
+  confirmarLimpeza.querySelector('button[type=button]').onclick = () => janelaLimpeza.close();
+  campoLimpeza.oninput = () => { excluirTudo.disabled = campoLimpeza.value !== 'APAGAR INSTALAÇÃO'; };
+  confirmarLimpeza.addEventListener('submit', async evento => {
+    evento.preventDefault();
+    if (!permiteLimpeza || campoLimpeza.value !== 'APAGAR INSTALAÇÃO' || reiniciar.disabled) return;
+    janelaLimpeza.close();
+    servicos.disabled = reiniciar.disabled = avancar.disabled = voltar.disabled = true;
     status.textContent = 'Limpando o ambiente local. A página vai reabrir quando os serviços voltarem.';
     try {
-      const resposta = await fetch('/api/instalacao/reiniciar', { method: 'POST' });
+      const resposta = await fetch('/api/instalacao/reiniciar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: campoLimpeza.value }) });
       if (!resposta.ok) throw new Error('Não foi possível iniciar a limpeza do ambiente.');
       for (let tentativa = 0; tentativa < 100; tentativa++) {
         await new Promise(resolver => setTimeout(resolver, 3000));
@@ -577,7 +608,7 @@
       throw new Error('O ambiente ainda não voltou. Aguarde e recarregue a página.');
     } catch (erro) {
       status.textContent = erro.message;
-      reiniciar.disabled = avancar.disabled = false;
+      servicos.disabled = reiniciar.disabled = avancar.disabled = false;
       voltar.disabled = etapaAtual === passoCadastro;
     }
   });
@@ -590,38 +621,39 @@
       return;
     }
     if (etapaAtual === passoCadastro && servicosProntos) {
-      mostrarPasso(passoPasskey);
+      mostrarPasso(passoServicos);
       return;
     }
-    if (etapaAtual === passoCadastro && apenasMaily) {
+    if (etapaAtual === passoSenhas && apenasMaily && grade.docker('maily') && !grade.contasLocais().length) {
       executar('', { pularAndroid, whatsappConectado });
       return;
     }
-    if (etapaAtual === passoCadastro && retomarContas) {
-      mostrarPasso(passoSenhas);
-      formulario.elements.senha.focus();
+    if (etapaAtual === passoSenhas && servicosProntos) {
+      mostrarPasso(passoPasskey);
       return;
     }
-    if (etapaAtual === passoSenhas && modo.value !== 'DEPOIS' && !confirmado) {
-      if (!await verificarN8n() || etapaAtual !== passoSenhas) return;
+    if (etapaAtual === passoServicos && !grade.validar()) return;
+    if (etapaAtual === passoServicos && servicosProntos) {
+      mostrarPasso(passoPasskey);
+      return;
     }
     if (etapaAtual < passoWhatsapp && !(etapaAtual === passoSenhas && retomarContas)) {
       mostrarPasso(etapaAtual + 1);
       return;
     }
-    if (!formulario.elements.senha.value) {
+    if (formulario.elements.senha.required && !formulario.elements.senha.value) {
       mostrarPasso(passoSenhas);
       formulario.elements.senha.focus();
       return;
     }
     const dados = {
       usuarioLogin: formulario.elements.usuarioLogin.value,
-      senha: formulario.elements.senha.value
+      senha: formulario.elements.senha.required ? formulario.elements.senha.value : null
     };
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
-    if (JSON.stringify(escolhaN8n()) !== n8nSalvo) dados.n8n = escolhaN8n();
-    dados.pularAndroid = pularAndroid;
-    if (!pularAndroid && usuarioSms) {
+    dados.destinos = grade.escolhas();
+    dados.pularAndroid = pularAndroid || !grade.docker('sms');
+    if (!dados.pularAndroid && usuarioSms) {
       dados.usuarioSms = usuarioSms.value;
       dados.senhaSms = senhaSms.value;
     }

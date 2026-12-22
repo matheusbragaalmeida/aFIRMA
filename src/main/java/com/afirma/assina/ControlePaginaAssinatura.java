@@ -8,6 +8,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 @Controller
 public class ControlePaginaAssinatura {
+  private final DestinosInstalacao destinos;
+
+  ControlePaginaAssinatura(DestinosInstalacao destinos) {
+    this.destinos = destinos;
+  }
+
   @Value("${APP_BPMN_URL_PUBLICA:}")
   private String bpmnUrl = "";
 
@@ -16,8 +22,9 @@ public class ControlePaginaAssinatura {
 
   @ModelAttribute
   public void enderecosEditores(Model modelo) {
-    modelo.addAttribute("bpmnUrl", bpmnUrl);
-    modelo.addAttribute("mailyUrl", mailyUrl);
+    var atuais = destinos.atuais();
+    modelo.addAttribute("bpmnUrl", destinos.publico(atuais, "bpmn", bpmnUrl, "/"));
+    modelo.addAttribute("mailyUrl", destinos.publico(atuais, "maily", mailyUrl, "/playground"));
   }
 
 
@@ -35,10 +42,12 @@ public class ControlePaginaAssinatura {
 
   @GetMapping({ "/", "/institucional" })
   public String inicio(Model modelo) {
-    modelo.addAttribute("docusealUrl", docusealUrl);
-    modelo.addAttribute("chatwootUrl", chatwootUrl);
-    modelo.addAttribute("mathesarUrl", mathesarUrl);
-    modelo.addAttribute("smsUrl", smsUrl);
+    var atuais = destinos.atuais();
+    modelo.addAttribute("docusealUrl", destinos.publico(atuais, "docuseal", docusealUrl, "/"));
+    modelo.addAttribute("chatwootUrl", destinos.publico(atuais, "chatwoot", chatwootUrl, "/"));
+    modelo.addAttribute("mathesarUrl", destinos.publico(atuais, "mathesar", mathesarUrl.replaceFirst("/+$", "") + "/firma/", "/"));
+    modelo.addAttribute("smsUrl", destinos.publico(atuais, "sms", smsUrl, "/health"));
+    modelo.addAttribute("mailpitUrl", destinos.publico(atuais, "mailpit", "http://localhost:8025/", "/"));
     return "paginas/institucional/inicio";
   }
 
