@@ -76,6 +76,7 @@ Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um q
 | `AssineAI` | matheusbragaalmeida, 2026-12-14, nesta conversa. Tabela principal com as 20 colunas apresentadas. | `ad34f4484bb5557f216084c48a0f9e014479d5191ba3bddf3af28e8f044188c2` |
 | `AssineAi` | matheusbragaalmeida, 2026-12-14. Autorizou renomear AssineAI e suas 20 colunas para AssineAi. | `186075c591406f50d8727836091590609c8b781689437d968200577c97198532` |
 | `AssineAiDocumentos` | matheusbragaalmeida, 2026-12-14. Aprovou as 15 colunas propostas, com o nome AssineAiDocumentos. | `cca48ed4ba4f6724fc335884777b810bbf0435ca5c0b0627c64dd92b984c4ca5` |
+| `AssineAiEntregas` | matheusbragaalmeida, aceite explícito em 22/12/2026 para a fila da #292 e suas 13 colunas. | `7aa88af15a06d4008add491f5c3bdc4ff28794c2eded9e0f7b4bfe45f266e268` |
 | `AssineAiSignatarios` | matheusbragaalmeida, aceite explícito nesta conversa para as 31 colunas apresentadas. | `6e2102616dc44b00d1d9ea2e92c6235733d8c1c311ca7737c71a4a9c70289e01` |
 | `AssineAiHistoricos` | matheusbragaalmeida, aceite explícito nesta conversa para as 10 colunas apresentadas. | `f44bdd1d2f9e7150138484793424e75efdd4a230107b6d2bb67e3ae878780f6e` |
 | `Agente` | Mantenedor aprovou o quadro de colunas da #385 em 22/12/2026. | `e8789f3f609da7b5a717b4942b44558db42b16598dca871d9edfd6ad8952d129` |
@@ -84,3 +85,5 @@ Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um q
 ### Cadastro de agentes (#385)
 
 [Agente](src/main/resources/db/estrutura-agente.sql) guarda o cadastro da instalação. AgenteId identifica a linha e AgenteVersao rejeita gravações concorrentes. Nome obrigatório, instruções, provedor, modelo, temperatura de 0 a 2, canais Chat e WhatsApp e estado RASCUNHO, ATIVO ou PAUSADO. O inicializador preserva as linhas existentes e os bots. Em reversão, mantenha a tabela e exporte os cadastros antes de qualquer remoção.
+
+A fila `AssineAiEntregas` registra uma solicitação por signatário e canal. A instalação cria a tabela vazia. O modo manual e os convites anteriores não entram na fila. Em reversão, interrompa o consumidor e preserve a tabela e as chaves para a retomada.
