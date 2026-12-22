@@ -69,21 +69,6 @@ class ServicoPreparacaoAssineAi {
 
         UUID id = pedido.idRequisicao();
         String criador = acesso.identidade();
-        var agora = OffsetDateTime.now(ZoneOffset.UTC);
-        var expira = agora.plusDays(7);
-        var regra = regras.modeloAssinatura();
-        int incluido = banco.update("""
-            INSERT INTO "AssineAi" ("AssineAiId", "AssineAiNome", "AssineAiNomeEmpresa", "AssineAiNomeDocumento",
-                "AssineAiCriador", "AssineAiCriadaEm", "AssineAiExpiraEm", "AssineAiStatus",
-                "AssineAiQuantidadeDocumentoAssinado", "AssineAiRegraPublicacaoId")
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'AGUARDANDO_ASSINATURA', 0, ?) ON CONFLICT ("AssineAiId") DO NOTHING
-            """, id, texto(pedido.nomeAssinatura(), 255), texto(pedido.nomeEmpresa(), 120),
-                texto(pedido.documentos().getFirst().nome(), 255), criador, agora, expira, regra.id());
-        if (incluido == 0) return convites(id, criador, chaves);
-
-        historico.registrar(id, null, "ASSINATURA_CRIADA", "AGUARDANDO_ASSINATURA", criador,
-                Map.of("bpmn", regra.bpmn(), "versaoRegra", regra.versao()));
-        if (!arquivos.ativo()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MinIO indisponível.");
         var documentos = new ArrayList<Documento>();
         long bytes = 0;
         int fim = 0;
@@ -96,6 +81,27 @@ class ServicoPreparacaoAssineAi {
             fim += paginas;
         }
 
+        var originais = documentos.stream().map(doc -> SegredosAssinatura.resumo(doc.pdf())).toList();
+        var convitesRecebidos = chaves.stream().map(SegredosAssinatura::resumo).toList();
+        String resumo = SegredosAssinatura.resumo(json.writeValueAsBytes(List.of(pedido, originais, convitesRecebidos)));
+        var agora = OffsetDateTime.now(ZoneOffset.UTC);
+        var expira = agora.plusDays(7);
+        var regra = regras.modeloAssinatura();
+        int incluido = banco.update("""
+            INSERT INTO "AssineAi" ("AssineAiId", "AssineAiNome", "AssineAiNomeEmpresa", "AssineAiNomeDocumento",
+                "AssineAiCriador", "AssineAiCriadaEm", "AssineAiExpiraEm", "AssineAiStatus",
+                "AssineAiQuantidadeDocumentoAssinado", "AssineAiRegraPublicacaoId")
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'AGUARDANDO_ASSINATURA', 0, ?) ON CONFLICT ("AssineAiId") DO NOTHING
+            """, id, texto(pedido.nomeAssinatura(), 255), texto(pedido.nomeEmpresa(), 120),
+                texto(pedido.documentos().getFirst().nome(), 255), criador, agora, expira, regra.id());
+        if (incluido == 0) {
+            repositorio.conferirRepeticao(pedido, criador, originais, convitesRecebidos, resumo, json);
+            return convites(id, criador, chaves);
+        }
+
+        historico.registrar(id, null, "ASSINATURA_CRIADA", "AGUARDANDO_ASSINATURA", criador,
+                Map.of("bpmn", regra.bpmn(), "versaoRegra", regra.versao(), "resumoPedidoV1", resumo));
+        if (!arquivos.ativo()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MinIO indisponível.");
         int totalCampos = 0;
         for (int i = 0; i < pedido.signatarios().size(); i++) {
             var pessoa = pedido.signatarios().get(i);
@@ -169,7 +175,7 @@ class ServicoPreparacaoAssineAi {
                 VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?)
                 """, UUID.randomUUID(), id, texto(pedido.documentos().get(i).nome(), 255), i + 1,
                     documento.inicio(), documento.fim(), original, json.writeValueAsString(documento.campos()),
-                    SegredosAssinatura.resumo(documento.pdf()), agora);
+                    originais.get(i), agora);
         }
         return convites(id, criador, chaves);
     }
@@ -201,7 +207,7 @@ class ServicoPreparacaoAssineAi {
     }
 
     private record Documento(byte[] pdf, int inicio, int fim, List<Campo> campos) {}
-    private record Campo(UUID signatario, ServicoEnvelopes.CampoNovo campo) {}
+    record Campo(UUID signatario, ServicoEnvelopes.CampoNovo campo) {}
     record Convite(String nome, String email, String token, boolean envioSolicitado) {}
     record Criado(UUID identificador, List<Convite> convites) {}
 }
