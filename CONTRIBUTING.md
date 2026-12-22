@@ -22,6 +22,17 @@ $iniciar-tarefas https://github.com/matheusbragaalmeida/aFIRMA/issues/353
 
 Sem tarefa definida, envie apenas `$iniciar-tarefas`. A skill consulta a fila do Project 6 e você escolhe. O link permite ir direto à triagem. O projeto também reconhece `/iniciar-tarefas`. Citar o comando em uma pergunta não inicia o fluxo.
 
+## Antes de instalar
+
+Com o repositório disponível, abra a tela de boas-vindas a partir da raiz. Ela funciona mesmo sem Java, Docker ou banco.
+
+- No PowerShell, em uma cópia local do Windows, execute `.\scripts\diagnostico.ps1`. Acrescente `-SemAbrir` para obter apenas o caminho do HTML.
+- No Linux ou Ubuntu do WSL, execute `./afirma --diagnostico`. Acrescente `--sem-abrir` para usar sem navegador. Sem um abridor de arquivos, abra o caminho indicado manualmente.
+
+O Windows pode bloquear scripts na pasta de rede do WSL ou exigir assinatura. Preserve a política de execução. Use uma cópia local revisada quando permitido ou faça a conferência no Ubuntu. Nesse caso, o resultado descreve os recursos do WSL. Confira o Windows separadamente.
+
+Expanda os itens para revisar as ações propostas. O diagnóstico só grava uma página temporária local. Nada é instalado ou reconfigurado. **Exportar relatório** salva um JSON para revisão. Confira o conteúdo antes de compartilhar. Execute de novo após ajustes. Se o guia em localhost na porta 8081 já responder, use **Abrir guia** para continuar.
+
 ## Do Windows limpo ao Ubuntu
 
 1. Abra o PowerShell como administrador. Confira `Get-PSDrive C`, `winget --version`, `wsl --status` e `wsl -l -v`. Se faltar WinGet, atualize o Instalador de Aplicativo na Microsoft Store. A presença de wsl.exe sozinha não comprova instalação.
