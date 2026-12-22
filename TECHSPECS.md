@@ -44,6 +44,43 @@ O [wizard de assinatura](src/main/resources/static/js/preparar-assinaturas.js) u
 
 Frameworks e bibliotecas sem versão própria no POM seguem o gerenciamento de dependências do Spring Boot ou do BOM correspondente. Para uma dependência transitiva específica, consulte `./mvnw dependency:tree` ou o lockfile npm do módulo.
 
+## Arquitetura planejada da instalação e dos serviços
+
+Decisões do [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411). A #412 trata do guia. Os contratos abaixo orientam entregas futuras e não indicam suporte já disponível.
+
+### Inicialização e diagnóstico
+
+O mecanismo de instalação deve funcionar antes de o Java ou o banco iniciar. Resolver as conexões de PostgreSQL, Redis e MinIO no plano inicial e verificar permissões e compatibilidade antes de aplicar o esquema. A etapa Senha exibe os destinos, mas não pode depender da própria aplicação para iniciar o banco que ela usa. Distinguir o endereço de acesso do navegador do destino alcançável pelo contêiner.
+
+- Inventariar SO, processador, memória, armazenamento e crescimento esperado, virtualização, WSL quando aplicável, Docker, versões, permissões, portas, conectividade, instalações, bancos, volumes e configurações. Classificar os resultados pelo plano escolhido. Estimar custos de recursos por serviço sem contar dependências compartilhadas duas vezes.
+- Exibir a lista de alterações antes de corrigir. Aceitar reutilização, instalação separada ou conexão externa. Não assumir controle de uma instância descoberta. Validar integridade e compatibilidade antes de importar ou atualizar. Criar backup verificável e preparar reversão antes de mudanças críticas. Confirmar operações destrutivas separadamente.
+- Compartilhar plano, validações e histórico entre instalador gráfico, assistente aberto por executável local, terminal interativo ou sem tela e integração para IA. Registrar operações por identificador, resultado e ponto de retomada. Depois de falha ou reinício, conferir o estado observado antes de repetir uma ação.
+
+### Conectores e agente de gerenciamento
+
+Cada conector declara capacidades, dependências, credenciais necessárias e verificações de prontidão e autenticação. Separar criar no Docker, conectar a serviço local existente, conectar remotamente e adiar. Exibir apenas ações suportadas. Um serviço HTTP disponível não comprova login, entrega de mensagens ou acesso ao banco. Testar no contexto do processo que usa o destino e aplicar a configuração às chamadas reais.
+
+Para externos, validar protocolo, certificado, endereço resolvido e porta. Bloquear redirecionamentos indevidos, credenciais na URL e acesso à rede interna por configuração pública. Usar destinos privados apenas com autorização e escopo explícitos. Proteger credenciais em repouso e em trânsito. Não enviar senha padrão para sistemas externos. Ocultar segredos em telas, logs, relatórios e exportações.
+
+O agente local executa operações predefinidas, autentica a origem e solicita privilégio apenas quando necessário. Oferece início automático configurável, progresso em tempo real e reparo com a aplicação indisponível. Não oferecer terminal arbitrário, acesso administrativo do Java ao computador ou montagem do socket Docker no servidor web. A aba Serviços usa o mesmo mecanismo. Diferenciar acesso por conector, API nativa e agente remoto.
+
+O agente remoto inicia a conexão autenticada por certificados individuais e mTLS, inclusive em VPN. Parear com código temporário de uso único e aprovação por passkey. Renovar certificados, revogar acesso, encerrar sessões revogadas e conferir a autorização de cada tarefa após reconexão. Recusar tarefas expiradas, repetidas ou destinadas a outro servidor. Uma transferência requer backup, validação do destino e plano de retorno.
+
+### Segurança da API
+
+Aplicar desde P0 negação por padrão, autorização por recurso e operação, limites de requisição, expiração, revogação e auditoria sem segredos. Exigir confirmação adicional em ações críticas. A segmentação pode ocorrer na mesma aplicação Java. A API de administração não fica exposta diretamente à internet.
+
+| Finalidade | Autenticação e limite |
+| --- | --- |
+| Aplicação | Passkey e sessão protegida, com validação de origem para alterações |
+| Integrações | OAuth 2.0 e credenciais por cliente, com escopos e desativação independente |
+| Infraestrutura | mTLS por agente e autorização específica por servidor e operação |
+| Agentes de IA | Tokens temporários restritos a ferramentas autorizadas, sem privilégios do agente de infraestrutura |
+| Webhooks | Assinatura, prazo de validade e rejeição de repetição |
+| Instalação | Acesso inicial temporário e local, seguido de autenticação administrativa |
+
+Na aba API, oferecer OpenAPI versionada, clientes, chaves, tokens, integrações, webhooks, limites, permissões por endpoint, histórico sanitizado e testador sujeito às mesmas políticas. Na aba Segurança, reunir sessões, dispositivos, passkeys, certificados, tentativas, alertas, revogações, auditoria e regras de bloqueio. Reutilizar filtros e seletor de colunas do Trator. Restringir os campos exportáveis.
+
 ## Ambiente local e integrações
 
 Para desenvolvimento no host, use JDK 25, Node.js 22 com npm e Python 3. O fluxo de engenharia também usa GitHub CLI, jq e curl. Para subir os serviços, siga os [pré-requisitos do README](README.md#instalação-local) e execute a partir da raiz.
