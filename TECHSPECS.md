@@ -245,3 +245,11 @@ Uma instalação mantém sua lista em Agente. O formulário envia JSON para a pr
 A escolha de e-mail grava uma pendência na transação da assinatura. A fila protege o token com a chave de evidências da instalação e vincula o conteúdo ao signatário e endereço. Preserve as chaves antigas até concluir a fila. O consumidor só inicia com um canal registrado. A cada cinco segundos, processa até vinte itens. A reserva vence em dois minutos. Se o envio ainda não começou, outro consumidor pode assumir a reserva.
 
 Uma recusa temporária comprovada admite até três tentativas, com esperas de dois e três minutos. Perder a resposta depois de iniciar o envio deixa a entrega INCERTA. Verifique o provedor antes de compartilhar o link manualmente. O SMTP não garante deduplicação. ACEITA registra aceite do servidor. CONFIRMADA exige evidência separada de entrega. O sistema descarta o token cifrado ao encerrar o processamento.
+
+### Repetição da preparação do AssineAi
+
+O assistente mantém o identificador, as chaves e os arquivos da tentativa na aba enquanto aguarda confirmação. Erros 400, 413, 415 e 422 descartam o pedido rejeitado para permitir correção. Falhas de comunicação e respostas incertas mantêm o original. Se o conteúdo mudar, consulte o Trator antes de iniciar outra assinatura. Recarregar a página perde a tentativa local.
+
+A chave primária de AssineAi arbitra criações concorrentes. O evento ASSINATURA_CRIADA guarda resumoPedidoV1 em HistoricoDados. A comparação inclui o pedido, os PDFs originais na ordem informada e os resumos das chaves. O criador precisa coincidir. Alterações geram conflito sem gravar novos objetos ou envios. Não há migração. Em registros anteriores, a comparação usa apenas dados preservados de pessoas, documentos, canais e campos. Sem evento de criação ou com dados insuficientes, consulte o Trator.
+
+Nos serviços anteriores de assinatura direta e envelopes, a ordem dos mapas é estável para novas gravações. Durante a janela original de 24 horas, pedidos anteriores ainda podem usar a ordem de iteração de Map.of do JDK da aplicação. A compatibilidade não altera dados persistidos nem estende o prazo.

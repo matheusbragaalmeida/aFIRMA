@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
@@ -30,14 +31,53 @@ public class ServicoPedidosAssinatura {
 		this.banco = banco; this.segredos = segredos; this.json = json;
 	}
 
-	public String resumir(Object dados, byte[] pdf, byte[] certificado, byte[] imagem) {
-		return SegredosAssinatura.resumo(json.writeValueAsBytes(Map.of("dados", dados, "pdf", SegredosAssinatura.resumo(pdf),
+	record Resumo(String valor, Map<String,Object> formatoAnterior) {}
+
+	Resumo resumir(Object dados, byte[] pdf, byte[] certificado, byte[] imagem) {
+		var antigo = Map.<String,Object>of("dados", dados, "pdf", SegredosAssinatura.resumo(pdf),
 				"certificado", certificado == null ? "" : SegredosAssinatura.resumo(certificado),
-				"imagem", imagem == null ? "" : SegredosAssinatura.resumo(imagem))));
+				"imagem", imagem == null ? "" : SegredosAssinatura.resumo(imagem));
+		var ordenado = new java.util.TreeMap<>(antigo);
+		if (dados instanceof Map<?,?> mapa) ordenado.put("dados", new java.util.TreeMap<>(mapa));
+		return new Resumo(SegredosAssinatura.resumo(json.writeValueAsBytes(ordenado)), antigo);
+	}
+
+	// Map.of no JDK do fluxo anterior variava o início e o sentido de iteração.
+	private static List<Map<String,Object>> ordensAnteriores(Map<String,Object> mapa) {
+		var nomes = new java.util.ArrayList<>(mapa.keySet());
+		var ordens = new java.util.ArrayList<Map<String,Object>>();
+		for (int sentido = 0; sentido < 2; sentido++) {
+			java.util.Collections.reverse(nomes);
+			for (int i = 0; i < nomes.size(); i++) {
+				var itens = new java.util.LinkedHashMap<String,Object>();
+				for (var nome : nomes) itens.put(nome, mapa.get(nome));
+				ordens.add(itens);
+				java.util.Collections.rotate(nomes, 1);
+			}
+		}
+		return ordens;
+	}
+
+	boolean corresponde(Resumo resumo, String anterior) {
+		if (resumo.valor().equals(anterior)) return true;
+		Object dados = resumo.formatoAnterior().get("dados");
+		List<?> formatos = List.of(dados);
+		if (dados instanceof Map<?,?> mapa && mapa.containsKey("tipoDocumento")) {
+			var campos = new java.util.LinkedHashMap<String,Object>();
+			mapa.forEach((k,v) -> campos.put(k.toString(), v));
+			formatos = ordensAnteriores(campos);
+		}
+		for (var formato : ordensAnteriores(resumo.formatoAnterior())) {
+			for (var conteudo : formatos) {
+				formato.put("dados", conteudo);
+				if (SegredosAssinatura.resumo(json.writeValueAsBytes(formato)).equals(anterior)) return true;
+			}
+		}
+		return false;
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
-	public Anterior iniciar(UUID requisicao, String criador, String tipo, String resumo) {
+	public Anterior iniciar(UUID requisicao, String criador, String tipo, Resumo resumo) {
 		segredos.exigirConfiguracao();
 		if (requisicao == null) throw new ErroAssinatura("Informe um identificador único para a requisição");
 		long bloqueio = ByteBuffer.wrap(HexFormat.of().parseHex(SegredosAssinatura.resumo(criador + "\n" + requisicao))).getLong();
@@ -49,7 +89,7 @@ public class ServicoPedidosAssinatura {
 		var existentes = banco.queryForList("SELECT * FROM pedido_assinatura WHERE criador=? AND requisicao_id=?", criador, requisicao);
 		if (existentes.isEmpty()) return null;
 		var anterior = existentes.getFirst();
-		if (!tipo.equals(anterior.get("tipo")) || !resumo.equals(anterior.get("resumo_pedido"))) {
+		if (!tipo.equals(anterior.get("tipo")) || !corresponde(resumo, (String) anterior.get("resumo_pedido"))) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "O identificador já foi usado com outro conteúdo. Retome o envio original ou inicie uma nova operação");
 		}
 		if (!Instant.now().isBefore(((Timestamp) anterior.get("criado_em")).toInstant().plusSeconds(86400))) {
