@@ -1,4 +1,5 @@
-FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
+RUN apt-get update && apt-get install -y --only-upgrade --no-install-recommends login passwd && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --chown=10001:10001 afirma.jar /app/afirma.jar
 USER 10001:10001
