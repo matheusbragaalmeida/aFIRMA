@@ -31,41 +31,30 @@
   margin-top: 16px;
 }
 
-#instalacao-reiniciar {
-  margin-block-start: 16px;
+#servicos-guia .lista-rodape { flex-wrap: wrap; }
+#limpeza-ambiente { flex-basis: 100%; padding: 8px; }
+#servicos-guia button, #servicos-guia a { scroll-margin-bottom: 150px; }
+.navegacao-instalacao::before {
+  content: "";
+  position: absolute;
+  inset: -10px calc(50% - 50vw) -18px;
+  z-index: -1;
+  background: var(--background);
+}
+@media (max-width: 760px) {
+  #servicos-guia tbody td.acoes-padrao { order: 1; }
+  #servicos-guia tbody td.acoes-padrao:empty { display: none; }
 }
 
 .instalacao-estado:not(:empty) + a {
   margin-top: 12px;
 }
 
-.instalacao-servicos {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  font-size: 14px;
-}
-
-.instalacao-servicos summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.instalacao-servicos ul {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 0;
-  padding-inline-start: 20px;
-}
-
-.instalacao-servicos p {
-  margin: 2px 0 0;
-  color: var(--muted-foreground);
-}
-
-.instalacao-servicos a {
-  margin-inline-start: 8px;
-}
+#servicos-guia tbody td { white-space: normal; height: auto; overflow-wrap: anywhere; }
+#servicos-guia .motivo-servico, #servicos-guia td a { display: block; margin-top: 6px; line-height: 1.45; }
+#limpeza-ambiente small { margin-inline-start: 8px; }
+#dialogo-vinculo { width: min(640px, 94vw); }
+#dialogo-vinculo .campo { min-width: 0; }
 
 .instalacao-instrucoes {
   display: grid;
@@ -77,11 +66,6 @@
 
 .instalacao-instrucoes .campo {
   margin-block: 8px 12px;
-}
-
-#instalacao-abrir-vinculo-chatwoot,
-#instalacao-reiniciar-chatwoot {
-  margin-block-start: 16px;
 }
 
 .instalacao-vinculo-acoes {
@@ -106,15 +90,13 @@
 }
 
 .navegacao-instalacao .modulos-wizard {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .navegacao-instalacao .modulo-texto {
   overflow-wrap: anywhere;
 }
 
-#n8n-origem[hidden], #n8n-testar[hidden] { display: none; }
-#n8n-modo { width: 100%; }
 
 .navegacao-instalacao,
 .navegacao-instalacao .modulos-wizard,
@@ -124,7 +106,6 @@
   box-shadow: none;
 }
 .instalacao { padding-bottom: 170px; }
-.instalacao #n8n-estado { scroll-margin-bottom: 160px; }
 
 @media (max-width: 1050px) {
   .navegacao-instalacao .modulo-texto {
@@ -137,3 +118,30 @@
   .navegacao-instalacao .modulos-wizard { gap: 2px; }
   .navegacao-instalacao .modulo-wizard { min-width: 0; padding: 2px; }
 }
+
+#servicos-guia { min-width: 0; max-width: 100%; overflow: auto; }
+#servicos-guia .origem-servico { display: grid; gap: 12px; white-space: normal; overflow-wrap: anywhere; max-width: min(540px, 76vw); }
+#servicos-guia .origem-servico label { display: grid; gap: 6px; }
+#servicos-guia .origem-servico input[type=checkbox] { width: 20px; height: 20px; }
+#servicos-guia [hidden], .instalacao fieldset[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  #servicos-guia table, #servicos-guia tbody { display: block; width: 100% !important; min-width: 0 !important; }
+  #servicos-guia colgroup, #servicos-guia thead { display: none; }
+  #servicos-guia tbody tr { display: grid; grid-template-columns: 1fr; border-bottom: 1px solid var(--border); }
+  #servicos-guia tbody td { display: block; width: auto !important; min-width: 0 !important; height: auto; padding: 6px 12px; white-space: normal; }
+  #servicos-guia .origem-servico { max-width: 100%; padding: 4px; }
+  #servicos-guia .origem-servico > *, #servicos-guia .origem-servico input { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 760px) { #servicos-guia td[data-rotulo]::before { content: attr(data-rotulo) " · "; font-weight: 700; } }
+
+#senhas { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+#senhas [hidden] { display: none; }
+#contas-locais { margin: 0; }
+@media (max-width: 640px) {
+  #senhas { grid-template-columns: minmax(0, 1fr); }
+}
+
+#servicos-guia .acoes-padrao .excluir-local { color: var(--accent); }
+#servicos-guia .acoes-padrao .botao-carteira { margin-block: 6px; padding: 6px; font-size: 13px; }
+#recuperar-mathesar .campo { margin-top: 12px; }

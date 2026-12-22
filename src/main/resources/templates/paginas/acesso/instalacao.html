@@ -6,7 +6,12 @@
   <title>Configurar a FIRMA</title>
   <link rel="stylesheet" href="/css/assinatura.css">
   <link rel="stylesheet" href="/css/envelopes.css">
+  <link rel="stylesheet" href="/css/tabela-core.css">
+  <link rel="stylesheet" href="/css/trator-firma.css">
   <link rel="stylesheet" href="/css/instalacao.css">
+  <script src="/js/tabela-core.js" defer></script>
+  <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/servicos-instalacao.js" defer></script>
   <script src="/js/visibilidade-senha.js" defer></script>
   <script src="/js/instalacao.js" defer></script>
 </head>
@@ -39,16 +44,58 @@
         </div>
       </section>
 
+      <section class="area-trabalho" aria-labelledby="titulo-servicos" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-servicos">Serviços</h2></div>
+        <div class="etapa">
+          <fieldset class="campos instalacao-campos" id="escolha-servicos" disabled>
+            <p class="campo-largo">Todos os serviços começam com Docker. O guia usa os contêineres já iniciados. Você pode mudar a origem ou adiar cada serviço antes de clicar em Configurar contas.</p>
+            <div class="campo-largo" id="servicos-guia" th:data-docuseal="${docusealPublico}"
+                 th:data-chatwoot="${chatwootPublico}" th:data-mathesar="${mathesarPublico}"
+                 th:data-controle="${controleLocal}" th:data-recuperar="${recuperarMathesar}"
+                 th:data-reinicio-chatwoot="${reinicioChatwootDisponivel}"></div>
+            <div class="campo-largo" id="limpeza-ambiente" hidden>
+              <button class="botao-carteira" id="instalacao-reiniciar" type="button"
+                      th:data-disponivel="${reinicioAmbienteDisponivel}">Excluir todos os dados da instalação local</button>
+              <small id="limpeza-indisponivel" hidden>O controle de limpeza completa está desativado neste ambiente.</small>
+            </div>
+            <template id="configurar-servico">
+              <div class="origem-servico">
+                <label>Origem
+                  <select class="seletor-posicionamento">
+                    <option value="DOCKER">Docker</option>
+                    <option value="LOCAL">Local autorizado</option>
+                    <option value="EXTERNO">Externo</option>
+                    <option value="DEPOIS">Configurar depois</option>
+                  </select>
+                </label>
+                <label hidden>Domínio HTTPS público
+                  <input type="url" maxlength="267" autocomplete="off" placeholder="https://servico.exemplo.org">
+                </label>
+                <label hidden><input type="checkbox"> <span></span></label>
+                <p role="status"></p>
+                <div>
+                  <button class="botao-carteira" type="button">Testar conexão</button>
+                  <button class="botao-carteira" type="button">Salvar escolha</button>
+                  <button class="botao-carteira" type="button">Cancelar</button>
+                </div>
+              </div>
+            </template>
+          </fieldset>
+        </div>
+      </section>
+
       <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-senhas">Senha dos serviços</h2></div>
+        <div class="cabecalho-area"><h2 id="titulo-senhas">Usuário e senha</h2></div>
         <div class="etapa">
           <fieldset class="campos instalacao-campos" id="senhas" disabled>
+            <p id="contas-locais" class="campo-largo"></p>
             <div class="campo">
               <label for="usuarioLogin">Usuário</label>
-              <input id="usuarioLogin" name="usuarioLogin" maxlength="63" autocomplete="username" pattern="[A-Za-z0-9@.+_\-]+" required>
+              <input id="usuarioLogin" name="usuarioLogin" maxlength="63" autocomplete="username" pattern="[a-z]+" autocapitalize="none" spellcheck="false" aria-describedby="usuario-ajuda" required>
+              <small id="usuario-ajuda">Use apenas letras de a a z, sem espaços.</small>
             </div>
-            <div class="campo campo-largo">
-              <label for="senha">Senha padrão dos serviços locais</label>
+            <div class="campo">
+              <label for="senha">Senha padrão</label>
               <div class="entrada-senha">
                 <input id="senha" name="senha" type="password" autocomplete="new-password"
                        minlength="14" maxlength="72" aria-describedby="instalacao-senha-ajuda" required>
@@ -61,40 +108,11 @@
                   </svg>
                 </button>
               </div>
-            </div>
-            <p class="campo-largo nota-seguranca" id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</p>
-            <div class="campo">
-              <label for="n8n-modo">Conexão com o n8n</label>
-              <select id="n8n-modo" class="seletor-posicionamento" aria-describedby="n8n-ajuda">
-                <option value="DEPOIS">Configurar depois</option>
-                <option value="LOCAL">Local</option>
-                <option value="EXTERNO">Externo</option>
-              </select>
-            </div>
-            <div class="campo" id="n8n-origem" hidden>
-              <label for="n8n-endereco">Endereço público do n8n</label>
-              <input type="url" id="n8n-endereco" maxlength="270" autocomplete="off"
-                     aria-describedby="n8n-ajuda" placeholder="https://n8n.exemplo.com" disabled>
-            </div>
-            <p class="campo-largo nota-seguranca" id="n8n-ajuda">Você pode continuar a instalação sem o n8n.</p>
-            <div class="campo-largo">
-              <button class="botao-carteira" id="n8n-testar" type="button" hidden>Testar conexão</button>
-              <p class="instalacao-estado" id="n8n-estado" role="status"></p>
+              <small id="instalacao-senha-ajuda">Use pelo menos 14 caracteres, com maiúscula, minúscula, número e símbolo.</small>
             </div>
           </fieldset>
           <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
           <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
-          <details class="instalacao-servicos" id="instalacao-resultado" hidden>
-            <summary>Estado dos serviços</summary>
-            <ul id="instalacao-servicos"
-                th:data-docuseal="${docusealPublico}" th:data-chatwoot="${chatwootPublico}"
-                th:data-mathesar="${mathesarPublico}"></ul>
-          </details>
-          <button class="botao-carteira" id="instalacao-abrir-vinculo-chatwoot" type="button"
-                  aria-controls="instalacao-vinculo-chatwoot" aria-expanded="false" hidden>Vincular conta existente</button>
-          <button class="botao-carteira" id="instalacao-reiniciar-chatwoot" type="button"
-                  th:data-disponivel="${reinicioChatwootDisponivel}" hidden>Reiniciar Chatwoot local</button>
-          <button class="botao-carteira" id="instalacao-reiniciar" type="button" th:data-disponivel="${reinicioAmbienteDisponivel}" hidden>Reiniciar configuração</button>
         </div>
       </section>
       <section class="area-trabalho" aria-labelledby="titulo-sms" tabindex="-1" hidden>
@@ -150,6 +168,7 @@
               <button class="botao-carteira" id="instalacao-pular-android" type="button">Pular SMS</button>
             </div>
           </fieldset>
+          <p hidden>O guia vai manter a escolha feita em Senha. A conexão local foi pulada.</p>
         </div>
       </section>
 
@@ -167,6 +186,7 @@
               </div>
             </div>
           </fieldset>
+          <p hidden>O guia vai manter a escolha feita em Senha. A conexão local foi pulada.</p>
         </div>
       </section>
 
@@ -177,7 +197,8 @@
         </div>
       </section>
     </form>
-    <form class="area-trabalho" id="instalacao-vinculo-chatwoot" aria-labelledby="titulo-vinculo-chatwoot" hidden>
+    <dialog class="janela-preparacao" id="dialogo-vinculo" aria-labelledby="titulo-vinculo-chatwoot">
+    <form id="instalacao-vinculo-chatwoot">
       <div class="cabecalho-area"><h2 id="titulo-vinculo-chatwoot">Vincular conta do Chatwoot</h2></div>
       <div class="etapa">
         <fieldset class="campos instalacao-campos">
@@ -201,8 +222,44 @@
         </div>
       </div>
     </form>
+    </dialog>
+    <dialog class="janela-preparacao" id="limpeza-total" aria-labelledby="titulo-limpeza-total">
+      <h2 id="titulo-limpeza-total">Excluir todos os dados da instalação local?</h2>
+      <p>Esta ação apaga os dados da FIRMA e os volumes dos serviços deste ambiente local. Você voltará a Pessoal. Servidores externos ficam intactos.</p>
+      <form id="confirmar-limpeza">
+        <div class="campo">
+          <label for="texto-limpeza">Digite APAGAR INSTALAÇÃO para confirmar</label>
+          <input id="texto-limpeza" name="texto" autocomplete="off" required>
+        </div>
+        <div class="instalacao-vinculo-acoes">
+          <button class="botao-carteira" type="submit" disabled>Excluir todos os dados locais</button>
+          <button class="botao-carteira" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="janela-preparacao" id="recuperar-mathesar" aria-labelledby="titulo-recuperar">
+      <h2 id="titulo-recuperar">Redefinir senha do Mathesar</h2>
+      <p>O guia vai alterar a senha de <strong th:text="${recuperarMathesar}"></strong> e vincular a conta.
+        Os dados do Mathesar e da FIRMA serão preservados.</p>
+      <form>
+        <div class="campo">
+          <label for="nova-mathesar">Nova senha</label>
+          <input type="password" id="nova-mathesar" name="nova" minlength="14" maxlength="72" autocomplete="new-password" required>
+          <small>Use pelo menos 14 caracteres.</small>
+        </div>
+        <div class="campo">
+          <label for="repetir-mathesar">Repita a senha</label>
+          <input type="password" id="repetir-mathesar" name="repetir" autocomplete="new-password" required>
+        </div>
+        <p role="status"></p>
+        <div class="instalacao-vinculo-acoes">
+          <button class="botao-carteira" type="submit">Redefinir e vincular</button>
+          <button class="botao-carteira" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
     <dialog class="janela-preparacao" id="chatwoot-reinicio" aria-labelledby="titulo-chatwoot-reinicio">
-      <h2 id="titulo-chatwoot-reinicio">Reiniciar Chatwoot local</h2>
+      <h2 id="titulo-chatwoot-reinicio">Excluir apenas os dados do Chatwoot local?</h2>
       <p>Esta ação apaga todas as contas, conversas, anexos e configurações do Chatwoot local.</p>
       <form id="chatwoot-reinicio-form">
         <div class="campo">
@@ -225,18 +282,22 @@
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">2</span>
-          <span class="modulo-texto"><strong>SENHA</strong></span>
+          <span class="modulo-texto"><strong>SERVIÇOS</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">3</span>
-          <span class="modulo-texto"><strong>SMS</strong></span>
+          <span class="modulo-texto"><strong>SENHA</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">4</span>
-          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
+          <span class="modulo-texto"><strong>SMS</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">5</span>
+          <span class="modulo-texto"><strong>WHATSAPP</strong></span>
+        </div>
+        <div class="modulo-wizard inativo">
+          <span class="modulo-icone" aria-hidden="true">6</span>
           <span class="modulo-texto"><strong>PASSKEY</strong></span>
         </div>
       </nav>

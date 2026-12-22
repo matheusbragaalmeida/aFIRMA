@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 @Service
 public class ServicoEntregaAssinatura {
+    private final DestinosInstalacao destinos;
     private final EnviadorCodigoConvite email;
     private final String endereco;
     private final String segredo;
@@ -22,7 +23,7 @@ public class ServicoEntregaAssinatura {
     private final String autorizacaoSms;
     private final CofreCertificadoEmpresa cofre;
     private final HttpClient clienteHttp = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
-    public ServicoEntregaAssinatura(@Value("${APP_ASSINATURAS_ENTREGA_URL:}") String endereco,
+    public ServicoEntregaAssinatura(DestinosInstalacao destinos, @Value("${APP_ASSINATURAS_ENTREGA_URL:}") String endereco,
             @Value("${APP_ASSINATURAS_ENTREGA_SEGREDO:}") String segredo,
             @Value("${APP_ASSINATURAS_WHATSAPP_SESSAO:}") String sessaoWhatsapp,
             @Value("${APP_ASSINATURAS_SMS_URL:}") String enderecoSms,
@@ -36,13 +37,14 @@ public class ServicoEntregaAssinatura {
         this.sessaoWhatsapp = sessaoWhatsapp.isBlank() ? null : UUID.fromString(sessaoWhatsapp.strip());
         this.email = email;
         this.json = json;
+        this.destinos = destinos;
         this.enderecoSms = enderecoSms.strip();
         this.autorizacaoSms = usuarioSms.isBlank() || senhaSms.isBlank() ? "" :
             "Basic " + Base64.getEncoder().encodeToString((usuarioSms + ":" + senhaSms).getBytes(StandardCharsets.UTF_8));
     }
     public boolean disponivel() { return !endereco.isBlank() || email.configurado(); }
     public boolean whatsappDisponivel() { return sessaoWhatsapp != null && transporte.configurado(); }
-    public boolean smsDisponivel() { return !enderecoSms.isBlank() && (!autorizacaoSms.isBlank() || cofre.temCredencialSms()); }
+    public boolean smsDisponivel() { return !enderecoSms.isBlank() && destinos.autorizado("sms", enderecoSms) && (!autorizacaoSms.isBlank() || cofre.temCredencialSms()); }
 
     public void enviar(String canal, String destino, String tipo, String conteudo) {
         if ("sms".equals(canal)) {

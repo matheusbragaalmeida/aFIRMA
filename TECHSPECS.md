@@ -48,6 +48,20 @@ Frameworks e bibliotecas sem versão própria no POM seguem o gerenciamento de d
 
 Decisões do [épico #411](https://github.com/matheusbragaalmeida/aFIRMA/issues/411). A #412 trata do guia. Os contratos abaixo orientam entregas futuras e não indicam suporte já disponível.
 
+### Cadastro de novas integrações
+
+O campo `catalogo` da situação da instalação vem de `ServicoInstalacao.CATALOGO`. Cada entrada define identificador, nome e uso da senha padrão. A tabela de Serviços, a lista em Senha e a validação do servidor usam esse catálogo. Ao adicionar um serviço, configure também os destinos e as rotas em `DestinosInstalacao`, implemente o cadastro e a retomada e valide o acesso real. Serviços com QR ou token têm fluxo próprio.
+
+No n8n Docker 3.6.8, testar a conexão consulta apenas a prontidão. Ao confirmar as contas, o servidor consulta `/rest/settings` e usa `/rest/owner/setup` somente quando a configuração inicial está pendente. Caso contrário, usa `/rest/login`. A resposta precisa confirmar o e-mail e o papel de proprietário. O guia descarta o cookie e não grava a senha no resultado. Em caso de recusa, corrija a credencial ou adie a integração. Repita os testes de criação e login ao mudar a versão do n8n, pois essas rotas são internas.
+
+### Destinos no guia da #413
+
+O guia testa cada escolha em `POST /api/instalacao/destino`. O gateway exige acesso local e a aplicação confere a origem do navegador. O teste usa uma rota fixa por serviço, sem cookies, credenciais, proxy ou redirecionamento. Para destinos externos, informe apenas um domínio HTTPS e confirme o destino. O cliente verifica os endereços resolvidos na conexão. Uma resposta de autenticação indica que o servidor respondeu. A conta continua sem confirmação.
+
+Para autorizar um serviço local, defina por exemplo `APP_INSTALACAO_LOCAL_MAILPIT=http://mailpit:8025` no ambiente do Java. O endereço do navegador é opcional e separado, por exemplo `APP_INSTALACAO_LOCAL_MAILPIT_PUBLICO=http://localhost:8025/`. Recrie o Java ao mudar essas variáveis. O navegador não escolhe um IP interno. Docker usa serviços já iniciados no Compose. O guia não inicia contêineres.
+
+A tabela usa o template compartilhado `#configurar-servico` e as ações `configurar` e `vincular` de `FirmaTabela.botaoAcao`. As capacidades de cada integração determinam quando as ações estão disponíveis. O rascunho fica na memória da página. Após o cadastro inicial, a troca de origem do n8n usa `POST /api/instalacao/destino?salvar=n8n` e revalida o destino antes de salvar. A origem local existente precisa estar autorizada em `APP_INSTALACAO_LOCAL_N8N`. Um endereço externo exige HTTPS e confirmação. O teste verifica prontidão sem enviar credenciais. Configurar contas revalida os destinos selecionados e grava as escolhas por serviço em `GlobalServicosInstalacao`. Configurar depois dispensa a etapa. O Maily pode receber o conteúdo das prévias no destino confirmado. Para usar chaves de DocuSeal, SMS ou da ponte WhatsApp, a origem precisa coincidir com o endereço já configurado para a credencial. A seleção do Mailpit se refere à interface web e não altera o transporte SMTP. A configuração individual de credenciais faz parte da #414.
+
 ### Inicialização e diagnóstico
 
 O mecanismo de instalação deve funcionar antes de o Java ou o banco iniciar. Resolver as conexões de PostgreSQL, Redis e MinIO no plano inicial e verificar permissões e compatibilidade antes de aplicar o esquema. A etapa Senha exibe os destinos, mas não pode depender da própria aplicação para iniciar o banco que ela usa. Distinguir o endereço de acesso do navegador do destino alcançável pelo contêiner.
@@ -102,7 +116,7 @@ docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml c
 docker compose -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml up -d --build
 ```
 
-Abra [o editor local](http://localhost:5678) e crie a conta do proprietário. A porta externa pode ser ajustada em `AFIRMA_N8N_PORTA`. Confira [a prontidão](http://localhost:5678/healthz/readiness) na mesma porta. O volume `n8n_data` guarda fluxos e a chave das credenciais. Proteja a cópia integral desse volume. Não execute `down -v` para desligar o serviço.
+Em Serviços, mantenha o n8n em Docker e confirme em Configurar contas. Entre no [editor local](http://localhost:5678) com o e-mail e a senha usados no guia. A porta externa pode ser ajustada em `AFIRMA_N8N_PORTA`. Confira [a prontidão](http://localhost:5678/healthz/readiness) na mesma porta. O volume `n8n_data` guarda fluxos e a chave das credenciais. Proteja a cópia integral desse volume. Não execute `down -v` para desligar o serviço.
 
 O complemento liga o Java à rede privada `n8n_interna` e ativa `APP_N8N_LOCAL`. O n8n usa `n8n_saida` para acessar provedores externos. O Java mantém uma única rota padrão para que o gateway reconheça o acesso local. Para um fluxo publicado, use internamente `http://n8n:5678/webhook/atendimento`, substituindo o último segmento pelo caminho configurado. Cada segmento aceita letras ASCII, números, hífen e sublinhado. O endereço do navegador, rotas de teste e parâmetros de consulta não são aceitos nesse modo. Destinos externos continuam exigindo HTTPS público. O serviço não é pré-requisito para iniciar o Java.
 
@@ -153,7 +167,21 @@ docker compose -f compose.local.yaml down
 
 O comando `down` interrompe os serviços e preserva os volumes. Mantenha o ambiente compartilhado de 8081 disponível.
 
-**Reiniciar configuração apaga os dados do projeto Docker.** A função é exclusiva de instalação local dedicada. Para disponibilizá-la, inclua [compose.reinicio-instalacao.yaml](compose.reinicio-instalacao.yaml) e defina `AFIRMA_INSTALACAO_CANAL` como diretório local privado. No host, [reiniciar-instalacao-local.py](scripts/reiniciar-instalacao-local.py) recebe o projeto dedicado em `--projeto`, os mesmos arquivos Compose em `-f`, arquivos de ambiente em `--env-file` e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. O Java acessa apenas esse canal. Veja [efeitos e confirmação](PRD.md#instalação-inicial).
+**Excluir todos os dados da instalação local apaga os volumes do projeto Docker.** O servidor exige a frase de confirmação própria da instalação. O reinício isolado do Chatwoot usa outra confirmação e outra rota. A função é exclusiva de instalação local dedicada. Para disponibilizá-la, inclua [compose.reinicio-instalacao.yaml](compose.reinicio-instalacao.yaml) e defina `AFIRMA_INSTALACAO_CANAL` como diretório local privado. No host, [reiniciar-instalacao-local.py](scripts/reiniciar-instalacao-local.py) recebe o projeto dedicado em `--projeto`, os mesmos arquivos Compose em `-f`, arquivos de ambiente em `--env-file` e `--canal "$AFIRMA_INSTALACAO_CANAL/controle.sock"`. O Java acessa apenas esse canal. Veja [efeitos e confirmação](PRD.md#instalação-inicial).
+
+### Recuperação dos serviços durante a instalação local
+
+A conexão PostgreSQL usa `AFIRMA_POSTGRES_BANCO` no Java, no Mathesar e no integrador. Defina o mesmo nome de banco da URL JDBC nos três serviços quando trocar a base padrão `afirma_dev`. Reaplique o integrador e recrie os dois servidores. O caminho `/firma/` do Mathesar exige login e resolve o identificador da conexão pelo nome da base. A porta PostgreSQL permanece interna.
+
+Para testes em projeto dedicado, habilite o controle de serviços apenas durante a recuperação. Use um diretório privado no Linux com modo 700 em `AFIRMA_CANAL_SERVICOS` e acrescente `-f compose.limpeza-servicos.yaml` à composição Java. Execute no host, com o mesmo projeto Docker e a mesma sequência de arquivos e variáveis usados para iniciar o ambiente, inclusive os complementos e as portas. Exemplo para uma instalação local de teste já configurada com esses arquivos e diretório privado.
+
+```bash
+python3 scripts/limpar-servico-local.py -p afirma-instalacao-8086 \
+  -f compose.dev.yaml -f compose.gateway.yaml -f compose.n8n.yaml \
+  -f compose.limpeza-servicos.yaml --recuperar-mathesar USUARIO_ADMINISTRADOR
+```
+
+O parâmetro opcional autoriza uma troca de senha por até uma hora para um administrador ativo. Para renovar, encerre o processo, inicie novamente com a conta desejada e recarregue o guia. A senha é enviada pelo canal Unix e pela entrada do processo Django. Ao encerrar o controle, o guia deixa de oferecer as ações após recarregar. A limpeza individual remove os volumes locais associados ao projeto e ao serviço escolhido. No Mailpit a recriação descarta mensagens em memória. O controle de limpeza completa usa outro canal e outra confirmação.
 
 ## Dados da instalação
 

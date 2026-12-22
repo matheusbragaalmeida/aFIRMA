@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Escolhe o caminho do envio: ServicoCanalOficial para Meta ou a ponte para o WhatsApp conectado por QR. */
 @Component
 public class ChatTransporte {
+    private final DestinosInstalacao destinos;
   private final HttpClient cliente =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
   private final ObjectMapper json;
@@ -28,13 +29,14 @@ public class ChatTransporte {
   private final JdbcTemplate banco;
   private final ServicoCanalOficial oficial;
 
-  public ChatTransporte(
+  public ChatTransporte(DestinosInstalacao destinos,
       ObjectMapper json,
       JdbcTemplate banco,
       ServicoCanalOficial oficial,
       @Value("${APP_CHAT_BRIDGE_URL:http://127.0.0.1:8091}") String endereco,
       @Value("${APP_CHAT_BRIDGE_KEY:}") String chave) {
     this.json = json;
+    this.destinos = destinos;
     this.base = URI.create(endereco);
     this.chave = chave;
     this.banco = banco;
@@ -42,7 +44,7 @@ public class ChatTransporte {
   }
 
   private JsonNode chamar(String metodo, String caminho, Object corpo) {
-    if (chave.length() < 32)
+    if (!configurado())
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Ponte WhatsApp sem chave configurada");
     try {
@@ -101,7 +103,7 @@ public class ChatTransporte {
   }
 
   public boolean configurado() {
-    return chave.length() >= 32;
+    return chave.length() >= 32 && destinos.autorizado("whatsapp", base.toString());
   }
 
   public void desconectar(UUID canal) {
