@@ -99,3 +99,27 @@ CREATE TABLE IF NOT EXISTS "AssineAiHistoricos" (
 CREATE INDEX IF NOT EXISTS "AssineAiHistoricosProcessoData"
     ON "AssineAiHistoricos" ("AssineAiId", "HistoricoOcorridoEm");
 @@
+
+CREATE TABLE IF NOT EXISTS "AssineAiEntregas" (
+    "EntregaId" uuid PRIMARY KEY,
+    "SignatarioId" uuid NOT NULL REFERENCES "AssineAiSignatarios" ("SignatarioId"),
+    "EntregaCanal" text NOT NULL CHECK ("EntregaCanal" = 'EMAIL'),
+    "EntregaConviteCifrado" bytea,
+    "EntregaEstado" text NOT NULL CHECK ("EntregaEstado" IN
+        ('PENDENTE','RESERVADA','ENVIANDO','ACEITA','CONFIRMADA','INCERTA','FALHOU','CANCELADA')),
+    "EntregaTentativas" integer NOT NULL DEFAULT 0 CHECK ("EntregaTentativas" >= 0),
+    "EntregaReserva" uuid,
+    "EntregaReservaAte" timestamptz,
+    "EntregaProximaTentativaEm" timestamptz,
+    "EntregaCriadaEm" timestamptz NOT NULL,
+    "EntregaAtualizadaEm" timestamptz NOT NULL,
+    "EntregaAceitaEm" timestamptz,
+    "EntregaConfirmadaEm" timestamptz,
+    UNIQUE ("SignatarioId", "EntregaCanal")
+);
+@@
+
+CREATE INDEX IF NOT EXISTS "AssineAiEntregasPendentes"
+    ON "AssineAiEntregas" ("EntregaCriadaEm")
+    WHERE "EntregaEstado" IN ('PENDENTE','RESERVADA','ENVIANDO');
+@@

@@ -22,6 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 class ServicoPreparacaoAssineAi {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ServicoPreparacaoAssineAi.class);
     private static final long LIMITE_LOTE = 20L * 1024 * 1024;
+    private final FilaConvites fila;
     private final JdbcTemplate banco;
     private final ValidadorPedidoAssinatura validador;
     private final ServicoCamposPdf pdfs;
@@ -33,7 +34,8 @@ class ServicoPreparacaoAssineAi {
 
     ServicoPreparacaoAssineAi(JdbcTemplate banco, ValidadorPedidoAssinatura validador, ServicoCamposPdf pdfs,
             ArmazenamentoMinio arquivos, ObjectMapper json, HistoricoAssineAi historico, RegrasNegocio regras,
-            RepositorioPreparacaoAssineAi repositorio) {
+            RepositorioPreparacaoAssineAi repositorio, FilaConvites fila) {
+        this.fila = fila;
         this.banco = banco;
         this.validador = validador;
         this.pdfs = pdfs;
@@ -49,7 +51,7 @@ class ServicoPreparacaoAssineAi {
         var empresa = Map.of("EmpresaNome", "aFIRMA", "EmpresaEmail", cadastro.email(),
                 "EmpresaResponsavelNome", cadastro.nome() + " " + cadastro.sobrenome());
         return Map.of("empresa", empresa, "usuario", cadastro.email(),
-                "entregaDisponivel", false, "whatsappDisponivel", false, "smsDisponivel", false);
+                "entregaDisponivel", fila.impedimento().isEmpty(), "motivoEmail", fila.impedimento(), "whatsappDisponivel", false, "smsDisponivel", false);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -97,11 +99,13 @@ class ServicoPreparacaoAssineAi {
         int totalCampos = 0;
         for (int i = 0; i < pedido.signatarios().size(); i++) {
             var pessoa = pedido.signatarios().get(i);
+            boolean enviar = pessoa != null && List.of("email").equals(pessoa.formaDeNotificacao());
+            if (enviar && !fila.impedimento().isEmpty()) throw erro(fila.impedimento());
             if (pessoa == null || pessoa.campos() == null || pessoa.campos().isEmpty()
                     || !List.of("tela").equals(pessoa.formaDeAutenticacao())
-                    || (pessoa.formaDeNotificacao() != null && !pessoa.formaDeNotificacao().isEmpty())
+                    || (!enviar && pessoa.formaDeNotificacao() != null && !pessoa.formaDeNotificacao().isEmpty())
                     || (pessoa.observadores() != null && !pessoa.observadores().isEmpty())) {
-                throw erro("Informe os campos e selecione assinatura na tela com convite manual.");
+                throw erro("Informe os campos e selecione assinatura na tela com link manual ou e-mail.");
             }
             totalCampos += pessoa.campos().size();
             if (totalCampos > 100) throw erro("Limite de 100 campos por assinatura.");
@@ -131,9 +135,13 @@ class ServicoPreparacaoAssineAi {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDENTE', ?)
                 """, signatario, id, texto(pessoa.nome(), 255), email, pessoa.cpf(), pessoa.rg(), pessoa.whatsapp(),
                     pessoa.qualificacao(), pessoa.papel(), pessoa.representado(), pessoa.fundamentoRepresentacao(),
-                    new SqlArrayValue("text", "tela"), new SqlArrayValue("text"),
+                    new SqlArrayValue("text", "tela"), enviar ? new SqlArrayValue("text", "email") : new SqlArrayValue("text"),
                     SegredosAssinatura.resumo(chaves.get(i)), expira, agora);
             historico.registrar(id, signatario, "CONVITE_GERADO", "PENDENTE", criador, null);
+            if (enviar) {
+                if (email.matches(".*[,;<>].*")) throw erro("Informe um único endereço por signatário.");
+                fila.solicitar(id, signatario, email, chaves.get(i));
+            }
         }
         if (documentos.stream().anyMatch(documento -> documento.campos().isEmpty())) {
             throw erro("Posicione ao menos um campo em cada documento.");
@@ -170,11 +178,11 @@ class ServicoPreparacaoAssineAi {
         var convites = new ArrayList<Convite>();
         for (String chave : chaves) {
             var pessoas = banco.query("""
-                SELECT s."SignatarioNome", s."SignatarioEmail"
+                SELECT s."SignatarioNome", s."SignatarioEmail", 'email'=ANY(s."SignatarioFormasNotificacao")
                 FROM "AssineAiSignatarios" s JOIN "AssineAi" a USING ("AssineAiId")
                 WHERE a."AssineAiId" = ? AND a."AssineAiCriador" = ? AND a."AssineAiExcluidaEm" IS NULL
                     AND s."SignatarioResumoConvite" = ?
-                """, (linha, indice) -> new Convite(linha.getString(1), linha.getString(2), chave),
+                """, (linha, indice) -> new Convite(linha.getString(1), linha.getString(2), chave, linha.getBoolean(3)),
                     id, criador, SegredosAssinatura.resumo(chave));
             if (pessoas.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Pedido de assinatura já utilizado.");
             convites.add(pessoas.getFirst());
@@ -194,6 +202,6 @@ class ServicoPreparacaoAssineAi {
 
     private record Documento(byte[] pdf, int inicio, int fim, List<Campo> campos) {}
     private record Campo(UUID signatario, ServicoEnvelopes.CampoNovo campo) {}
-    record Convite(String nome, String email, String token) {}
+    record Convite(String nome, String email, String token, boolean envioSolicitado) {}
     record Criado(UUID identificador, List<Convite> convites) {}
 }
