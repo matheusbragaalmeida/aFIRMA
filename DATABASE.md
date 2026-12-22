@@ -78,4 +78,9 @@ Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um q
 | `AssineAiDocumentos` | matheusbragaalmeida, 2026-12-14. Aprovou as 15 colunas propostas, com o nome AssineAiDocumentos. | `cca48ed4ba4f6724fc335884777b810bbf0435ca5c0b0627c64dd92b984c4ca5` |
 | `AssineAiSignatarios` | matheusbragaalmeida, aceite explícito nesta conversa para as 31 colunas apresentadas. | `6e2102616dc44b00d1d9ea2e92c6235733d8c1c311ca7737c71a4a9c70289e01` |
 | `AssineAiHistoricos` | matheusbragaalmeida, aceite explícito nesta conversa para as 10 colunas apresentadas. | `f44bdd1d2f9e7150138484793424e75efdd4a230107b6d2bb67e3ae878780f6e` |
+| `Agente` | Mantenedor aprovou o quadro de colunas da #385 em 22/12/2026. | `e8789f3f609da7b5a717b4942b44558db42b16598dca871d9edfd6ad8952d129` |
 | `Rdn` | Mantenedor autorizou o quadro de colunas na conversa da issue #325, com rascunho na versão zero e publicações em versões positivas. | `86ed346a765d83c4c764c34b6cd6e46d33758caa1267a54a131251e98e0a0363` |
+
+### Cadastro de agentes (#385)
+
+[Agente](src/main/resources/db/estrutura-agente.sql) guarda o cadastro da instalação. AgenteId identifica a linha e AgenteVersao rejeita gravações concorrentes. Nome obrigatório, instruções, provedor, modelo, temperatura de 0 a 2, canais Chat e WhatsApp e estado RASCUNHO, ATIVO ou PAUSADO. O inicializador preserva as linhas existentes e os bots. Em reversão, mantenha a tabela e exporte os cadastros antes de qualquer remoção.
