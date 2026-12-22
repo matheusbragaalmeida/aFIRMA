@@ -5,6 +5,8 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
   const origens = { DOCKER: 'Docker', LOCAL: 'Local autorizado', EXTERNO: 'Externo', DEPOIS: 'Configurar depois' };
   const estados = { PRONTO: 'Pronto', DISPENSADO: 'Adiado', ACESSIVEL: 'Servidor acessível', BLOQUEADO: 'A confirmar' };
   const escolhidos = new Map();
+  const confirmados = new Set();
+  const precisaVinculo = id => comSenha.includes(id) && ['EXTERNO', 'LOCAL'].includes(escolhidos.get(id)?.modo);
   const salvos = new Map();
   const bloqueados = new Set();
   let editavel = false;
@@ -79,7 +81,9 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
         if (tipo === 'remover') acao.classList.replace('destrutivo', 'excluir-local');
         acoes.push(acao);
       }
-      if ((bloqueados.has(id) || id === 'n8n' && emInstalacao && etapasPorId.has(id)) && comSenha.includes(id) && modo(id) === 'DOCKER') {
+      if (precisaVinculo(id)) {
+        adicionar('vincular', 'Vincular conta', () => vincular(id));
+      } else if ((bloqueados.has(id) || id === 'n8n' && emInstalacao && etapasPorId.has(id)) && comSenha.includes(id) && modo(id) === 'DOCKER') {
         adicionar('vincular', 'Vincular conta', () => vincular(id));
         if (id === 'mathesar' && raiz.dataset.recuperar) {
           const redefinir = document.createElement('button');
@@ -107,7 +111,8 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
   function atualizar() {
     tabela.definirDados(ids.map(id => ({
       id, nome: nomes[id], origem: origens[modo(id)],
-      estado: bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (modo(id) === 'DEPOIS' ? 'Adiado'
+      estado: precisaVinculo(id) ? (confirmados.has(id) ? 'Pronto' : 'Aguardando vínculo')
+        : bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (modo(id) === 'DEPOIS' ? 'Adiado'
         : escolhidos.has(id) ? 'Servidor acessível' : 'Pendente')
     })));
   }
@@ -122,9 +127,11 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     const [testar, salvar, cancelar] = painel.querySelectorAll('button');
     const aviso = painel.querySelector('p');
     seletor.value = modo(id);
-    url.value = escolhidos.get(id)?.endereco || (salvos.get(id)?.origem === 'EXTERNO' ? salvos.get(id).identificador : '') || '';
+    url.value = (escolhidos.get(id)?.modo === 'EXTERNO' && escolhidos.get(id).endereco) || (salvos.get(id)?.origem === 'EXTERNO' ? salvos.get(id).identificador : '') || '';
+    let local = null;
     let versao = 0;
     function atualizarTeste() {
+      local = null;
       versao++;
       const externo = seletor.value === 'EXTERNO';
       let dominio = '';
@@ -143,7 +150,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
         : 'O teste não envia senhas nem confirma a conta.';
     }
     function escolha() {
-      return { servico: id, modo: seletor.value, endereco: url.disabled ? null : url.value, confirmado: aceite.checked };
+      return { servico: id, modo: seletor.value, endereco: url.disabled ? local : url.value, confirmado: aceite.checked };
     }
     seletor.onchange = url.oninput = () => { aceite.checked = false; atualizarTeste(); };
     aceite.onchange = atualizarTeste;
@@ -160,6 +167,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
           const erro = await resposta.json().catch(() => ({}));
           throw new Error(erro.mensagem || 'Confira a autorização e a disponibilidade do servidor.');
         }
+        local = resposta.headers.get("X-Destino-Local");
         salvar.disabled = false;
         aviso.textContent = 'Servidor acessível. O teste não confirma a conta.';
       } catch (erro) {
@@ -170,7 +178,8 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     };
     salvar.onclick = async () => {
       const destino = escolha();
-      if (id === 'n8n' && emInstalacao) {
+      confirmados.delete(id);
+      if (id === 'n8n' && emInstalacao && !['LOCAL', 'EXTERNO'].includes(destino.modo)) {
         for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = true;
         aviso.textContent = 'Salvando a origem do n8n…';
         try {
@@ -215,6 +224,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
           }
           salvos.set(e.servico, e);
           escolhidos.delete(e.servico);
+          confirmados.delete(e.servico);
         }
       }
       atualizar();
@@ -234,7 +244,26 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
       estado.focus({ preventScroll: true });
       estado.scrollIntoView({ block: 'center' });
     },
+    destinoVinculo: id => precisaVinculo(id) ? escolhidos.get(id) : null,
+    async confirmar(id) {
+      if (id === 'n8n' && emInstalacao) await salvarN8n(escolhidos.get(id));
+      else confirmados.add(id);
+      atualizar();
+    },
+    expirarVinculos() {
+      confirmados.clear();
+      atualizar();
+    },
+    invalidar(id) {
+      confirmados.delete(id);
+      atualizar();
+    },
     validar() {
+      const pendente = ids.find(id => precisaVinculo(id) && !confirmados.has(id));
+      if (pendente && !document.querySelector('#servicos-guia .origem-servico')) {
+        this.destacar(pendente, 'Vincule a conta ou escolha Configurar depois.');
+        return false;
+      }
       const aviso = document.querySelector('#servicos-guia .origem-servico p');
       if (!aviso) return true;
       aviso.textContent = 'Salve ou cancele a escolha antes de avançar.';
@@ -242,7 +271,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
       return false;
     },
     contasLocais: () => comSenha
-      .filter(id => !salvos.has(id) && modo(id) === 'DOCKER').map(id => nomes[id]),
+      .filter(id => !salvos.has(id) && modo(id) === 'DOCKER'),
     docker: id => modo(id) === 'DOCKER',
     escolhas: () => ids.filter(id => !salvos.has(id)).map(id => escolhidos.get(id) || { servico: id, modo: modo(id) })
   };
