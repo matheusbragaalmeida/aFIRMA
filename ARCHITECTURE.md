@@ -84,3 +84,7 @@ Para excluir, use uma branch limpa como 369-inventario e um arquivo versionado. 
 Se houver migrações ou suítes fora do Maven, configure APP_ENGENHARIA_VALIDAR_EXTRAS com um executável confiável externo. Ele recebe o caminho relativo a excluir e o commit, executa as verificações adicionais em cópia isolada e só pode retornar zero após confirmar que a migração alvo não foi aplicada, simular as migrações afetadas, verificar compatibilidade e executar as suítes afetadas. Na ausência de evidência ou de adaptador, bloquear. A aplicação desta revisão não tem mecanismo ativo de migração nem adaptador para essas suítes.
 
 A operação move o arquivo para `engenharia-excluidos/<id>/arquivo` no diretório Git da árvore local e registra a justificativa ao lado. Não altera o índice. Para desfazer, após conferir que o caminho continua vazio, recupere a cópia ou use git restore no caminho excluído antes de qualquer commit. Nenhuma tabela é criada.
+
+### Agentes (#385)
+
+GET e POST /afirma/agentes passam por ControleAgentes. A sessão de passkey deve pertencer ao administrador da instalação. A gravação exige também a origem configurada. ServicoAgentes limita a escrita à tabela Agente, confere versão na atualização e valida a prontidão do n8n no destino salvo antes da ativação. Não chama o motor de bots.

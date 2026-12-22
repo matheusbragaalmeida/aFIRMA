@@ -8,7 +8,7 @@ Na página inicial, abra **ENTRAR** e autentique com a passkey cadastrada. A rot
 
 1. Use os menus dos cabeçalhos para filtrar, ordenar e salvar filtros. Use **Colunas** para escolher o que aparece ou restaurar a configuração.
 2. Selecione registros pelos checkboxes e confira a contagem no rodapé. Use **ÁREA** e **Sementes** para navegar e alterar a quantidade de linhas por página.
-3. Use o controle de largura para alternar entre tela inteira, 80% e conteúdo centralizado.
+3. Nas abas com criação, clique no título do rodapé para alternar entre tela inteira, 80% e conteúdo centralizado.
 
 ## Como montar
 
@@ -65,9 +65,31 @@ templates: {
 }
 ```
 
-Para conteúdo dinâmico, use `slots` com um nó ou uma função `(destino, instancia)`. Um slot explícito tem precedência sobre o template de mesmo nome. Para o seletor de largura, use `FirmaTrator.configurarLargura(conteudoPrincipal, botao, storageId)`.
+Para conteúdo dinâmico, use `slots` com um nó ou uma função `(destino, instancia)`. Um slot explícito tem precedência sobre o template de mesmo nome.
+
+### Rodapé de uma nova aba
+
+Siga o [AssineAi no guia de estilo](src/main/resources/static/guia-de-estilo.html#guia-trator-assineai). Na barra superior, mantenha a navegação, filtros e colunas. Para criar um registro, coloque a ação à direita do rodapé. Use um link se abrir outra rota ou um botão se abrir um diálogo. O próprio título controla a largura. Não acrescente um botão separado de tela inteira.
+
+```html
+<template id="tabela-rodape">
+  <h1 class="titulo-trator">
+    <button id="largura-registros" type="button" class="titulo-trator-largura">TRATOR <em>REGISTROS</em></button>
+  </h1>
+  <button id="novo-registro" type="button" class="acao acao-criacao-rodape">Novo registro</button>
+</template>
+```
+
+Defina `templates.rodape` como `#tabela-rodape`. Depois de montar a grade, associe o botão de criação ao formulário e passe o título fixo como quarto argumento. O primeiro argumento é o elemento principal do fragmento do Trator.
+
+```javascript
+FirmaTrator.configurarLargura(document.getElementById('pagina-registros'),
+  document.getElementById('largura-registros'), 'firma-registros-largura', 'TRATOR REGISTROS');
+```
+
+Confira clique, Enter e Espaço. O título permanece visível enquanto a largura alterna entre tela inteira, 80% e centro. Recarregue a página e confira se a preferência da aba foi mantida. Teste a criação tanto em tela larga quanto estreita.
 
 ## Código de referência
 
 - [Montagem do Trator](src/main/resources/static/js/trator-firma.js) e [núcleo da tabela](src/main/resources/static/js/tabela-core.js).
-- [Template de referência](src/main/resources/templates/paginas/assinaturas/documentos-assinatura.html) e [configuração da tela](src/main/resources/static/js/documentos-assinatura.js).
+- [Template de referência](src/main/resources/templates/paginas/assinaturas/trator-assineai.html) e [configuração da tela](src/main/resources/static/js/trator-assineai.js).

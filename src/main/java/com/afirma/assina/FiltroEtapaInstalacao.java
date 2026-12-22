@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class FiltroEtapaInstalacao extends OncePerRequestFilter {
     private static final Set<String> ROTAS = Set.of(
-            "/", "/institucional", "/entrar", "/instalacao", "/passkey/cadastro", "/afirma/trator", "/afirma/engenharia", "/afirma/regras-de-negocio", "/assineai/trator", "/preparar-assinaturas",
+            "/", "/institucional", "/entrar", "/instalacao", "/passkey/cadastro", "/afirma/trator", "/afirma/engenharia", "/afirma/agentes", "/afirma/regras-de-negocio", "/assineai/trator", "/preparar-assinaturas",
             "/api/global/certificado", "/api/global/cadastro", "/api/preparacao-assineai/recursos", "/api/preparacao-assineai/paginas", "/api/preparacao-assineai/previsualizar",
             "/api/preparacao-assineai/convites",
             "/api/passkey/sessao", "/api/passkey/sair", "/api/passkey/login", "/api/passkey/login/opcoes",

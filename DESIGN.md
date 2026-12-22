@@ -43,6 +43,8 @@ Registre cada alvo aprovado no quadro, com a referência anterior, o acordo de i
 
 | Alvo | Referência anterior | Desenho aprovado | Aceite do mantenedor |
 | --- | --- | --- | --- |
+| `template:src/main/resources/templates/paginas/agentes.html` | Grade de Engenharia e diálogo da tabela | Aba após AssineAi, filtros, colunas, edição, rascunho, ativação e pausa. Conforme correção do mantenedor, Novo agente à direita do rodapé e título clicável para largura. | Mantenedor aprovou o fluxo e a tela da #385 em 22/12/2026. |
+| `rota:/afirma/agentes` | Trator | Cadastro exclusivo do administrador da instalação. | Mesmo aceite da #385. |
 | `template:scripts/diagnostico.html` | Guia de estilo, marca no topo, painéis de trabalho e botões do wizard | Página local comum a PowerShell e Bash. Modalidade, estimativas, detalhes por verificação, prévia de correções e exportação. Abrir o guia quando disponível. | matheusbragaalmeida aprovou fluxo e layout da #416 em 22/12/2026. |
 | `rota:/afirma/engenharia` | Barra de módulos do Trator em GLOBAL, Regra de Negócio e AssineAi | Aba Engenharia após AssineAi em todas as três, somente para administrador habilitado. | matheusbragaalmeida aprovou o desenho da aba única em 19/12/2026 na #346. |
 | `template:src/main/resources/templates/paginas/engenharia.html` | Grade e expansão da GLOBAL, FirmaTrator e FirmaTabela | Grade única com filtros e seletor, Visualizar nas evidências e Excluir nos arquivos locais. Expandir justificativa, dependências e validação antes da confirmação. | Em 20/12/2026, matheusbragaalmeida pediu manter o catálogo da #366 junto ao P0 da #369. Conferido no Edge em 390 e 1280 px. |
@@ -92,9 +94,9 @@ Monte cada tabela com [`FirmaTrator.montar`](src/main/resources/static/js/trator
 
 | Área | Padrão do Trator |
 | --- | --- |
-| Barra de comandos | Navegação e ações ficam na mesma faixa, com abas curvas e sobrepostas. No Trator de assinaturas, a marca **aFIRMA.** abre a página inicial. Seguem as abas **GLOBAL**, **Regra de Negócio** e **AssineAi**. |
+| Barra de comandos | Navegação e ações ficam na mesma faixa, com abas curvas e sobrepostas. No Trator de assinaturas, a marca **aFIRMA.** abre a página inicial. Seguem as abas **GLOBAL**, **Regra de Negócio**, **AssineAi**, **Agentes** e **Engenharia**, conforme as permissões. |
 | Cabeçalhos e linhas | Filtros e ordenação pertencem ao cabeçalho. Seleção, ações por linha, largura e ordem das colunas seguem os controles compartilhados. |
-| Barra inferior | Reúne a paginação e a quantidade de registros. No AssineAi e no RDN, o título alterna a largura. **Nova Assinatura** e **Nova Regra** ocupam a direita do rodapé com o estilo de ação secundária. O [Trator AssineAi no Guia de Estilo](src/main/resources/static/guia-de-estilo.html#guia-trator-assineai) demonstra a estrutura completa. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
+| Barra inferior | Reúne a paginação e a quantidade de registros. Em [cada nova aba](TRATOR.md#rodapé-de-uma-nova-aba), o título clicável alterna a largura sem mudar de texto. A ação de criação ocupa a direita do rodapé, como **Nova Assinatura**, **Nova Regra** e **Novo agente**. O [Trator AssineAi no Guia de Estilo](src/main/resources/static/guia-de-estilo.html#guia-trator-assineai) demonstra a estrutura completa. A referência usa a linguagem **ÁREA**, **TERRENO** e **Sementes**. |
 
 Os comandos se reorganizam conforme a largura disponível. A tabela pode rolar na horizontal para acomodar colunas. Em telas estreitas, mantenha campos e ações acessíveis e respeite a preferência por movimento reduzido.
 
