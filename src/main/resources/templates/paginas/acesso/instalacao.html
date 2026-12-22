@@ -11,12 +11,26 @@
   <link rel="stylesheet" href="/css/instalacao.css">
   <script src="/js/tabela-core.js" defer></script>
   <script src="/js/trator-firma.js" defer></script>
+  <script src="/js/janela-logs.js" defer></script>
   <script src="/js/progresso-instalacao.js" defer></script>
   <script src="/js/servicos-instalacao.js" defer></script>
   <script src="/js/visibilidade-senha.js" defer></script>
   <script src="/js/instalacao.js" defer></script>
 </head>
 <body>
+  <section class="af-confirmacao-exclusao janela-logs" id="janela-logs" hidden aria-labelledby="titulo-logs">
+    <div class="barra-logs" tabindex="0" role="group" aria-label="Setas para mover. Shift e setas para redimensionar.">
+      <h2 id="titulo-logs">Logs da instalação</h2>
+      <span class="pendencias-logs" role="status"></span>
+      <button type="button" class="botao-carteira" aria-label="Minimizar" title="Minimizar" data-minimizar>−</button>
+      <button type="button" class="botao-carteira" aria-label="Restaurar" title="Restaurar" data-restaurar hidden>□</button>
+      <button type="button" class="botao-carteira" aria-label="Fechar logs" title="Fechar logs" data-fechar>×</button>
+    </div>
+    <div class="estado-logs"></div>
+    <small class="tempo-logs"></small>
+    <ol tabindex="0" aria-label="Eventos da operação"></ol>
+    <button type="button" class="botao-carteira" data-recentes hidden>Ir aos mais recentes ↓</button>
+  </section>
   <header class="topo topo-marca">
     <a class="marca" href="/" aria-label="aFIRMA, início">aFIRMA<span class="marca-ponto">.</span></a>
   </header>
@@ -122,8 +136,8 @@
               <strong role="status" aria-atomic="true"></strong>
               <small></small>
               <ul></ul>
-              <details><summary>Ver detalhes</summary><ol tabindex="0" aria-label="Eventos da operação"></ol></details>
-              <button type="button" class="botao-carteira" hidden>Verificar novamente</button>
+              <button type="button" class="botao-carteira" data-ver-logs aria-controls="janela-logs">Ver logs</button>
+              <button type="button" class="botao-carteira" data-acao hidden>Verificar novamente</button>
             </div>
           </template>
           <p id="instalacao-estado" class="instalacao-estado" role="status"></p>
