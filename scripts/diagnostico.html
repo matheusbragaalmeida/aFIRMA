@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Boas-vindas | aFIRMA</title>
+  <style>/* ESTILO */</style>
+</head>
+<body>
+  <header class="topo topo-marca"><span class="marca">aFIRMA<span class="marca-ponto">.</span></span></header>
+  <main>
+    <section class="apresentacao">
+      <div>
+        <span class="sobretitulo">Antes de instalar</span>
+        <h1>Boas-<span>vindas.</span></h1>
+        <p id="sugestao">Execute o diagnóstico no computador onde pretende instalar a FIRMA.</p>
+      </div>
+    </section>
+    <section class="area-trabalho" aria-labelledby="titulo">
+      <div class="cabecalho-area"><h2 id="titulo">Estimativas de uso</h2></div>
+      <div class="etapa">
+        <div class="campos" id="estimativas"></div>
+        <p>Valores aproximados para uso inicial. Reserve espaço adicional para documentos, dados e backups.</p>
+        <details><summary>Consumo estimado por serviço</summary><ul id="consumo"></ul></details>
+      </div>
+      <div class="cabecalho-area"><h2>Verificações do computador</h2></div>
+      <div class="etapa">
+        <p id="resumo"></p>
+        <div class="campos" id="itens"></div>
+      </div>
+      <div class="etapa">
+        <h2>Antes de corrigir</h2>
+        <p>Nenhuma alteração foi aplicada. Confira as propostas e execute o diagnóstico novamente após os ajustes.</p>
+        <ul id="propostas"></ul>
+      </div>
+      <div class="rodape-formulario">
+        <button class="botao-carteira" id="exportar" type="button">Exportar relatório</button>
+        <a class="botao-navegacao-wizard" id="guia" href="http://localhost:8081/instalacao" rel="noreferrer">Abrir guia →</a>
+      </div>
+    </section>
+  </main>
+  <script id="inventario" type="application/json">{}</script>
+  <script>/* DIAGNOSTICO */</script>
+</body>
+</html>
