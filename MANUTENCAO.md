@@ -9,6 +9,8 @@
 | Instalação inicial | [GLOBAL](src/main/resources/db/estrutura-global.sql), [AssineAi](src/main/resources/db/estrutura-assineai.sql) e [Rdn](src/main/resources/db/estrutura-rdn.sql) definem a estrutura de instalações novas. | [Configuração](src/main/resources/application.yaml) |
 | Verificações de engenharia | Compilação, sintaxe, build, configuração, segurança e conferência de registros de telas e tabelas. Não comprovam fluxos do produto. | [CI](.github/workflows/ci-cd.yml) |
 
+Para conferir a [imagem de produção](docker/Dockerfile.producao) após trocar a base (#433), use o JAR empacotado e o mesmo Trivy da CI. Exija zero ocorrências altas e críticas no sistema e no JAR. Confira Java 25 e UID/GID 10001 com java -version e id como pontos de entrada, sem rede. A verificação local não publica a imagem.
+
 O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os dados e volumes. A conferência de saúde dos serviços, a verificação de evidências e o botão de testar conexão são funções operacionais.
 
 ## Aba Engenharia
