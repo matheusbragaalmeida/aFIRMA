@@ -82,7 +82,7 @@ public class ServicoPedidosAssinatura {
 		banco.update("UPDATE pedido_assinatura SET resposta_cifrada=NULL WHERE resposta_cifrada IS NOT NULL AND criado_em<CURRENT_TIMESTAMP-INTERVAL '24 hours'");
 	}
 
-	private byte[] cifrar(boolean gravar, String chave, String contexto, byte[] dados) {
+	byte[] cifrar(boolean gravar, String chave, String contexto, byte[] dados) {
 		try {
 			byte[] segredo = HexFormat.of().parseHex(segredos.selarComChave(chave, "cifra-resposta", "afirma-pedidos-1"));
 			try {
