@@ -82,6 +82,11 @@ O agente remoto inicia a conexão autenticada por certificados individuais e mTL
 
 ### Segurança da API
 
+No guia, a sessão HTTP inicial tem 30 minutos desde a abertura. A primeira passkey encerra essa modalidade. Depois, validar a sessão de passkey e o administrador da instalação em cada pedido. A confirmação do destino de uma integração não concede acesso ao guia.
+
+O servidor confere a origem nos POSTs. Cada operação de escrita exige um novo identificador X-Guia de 32 bytes aleatórios em hexadecimal. O Redis reserva o identificador por uma hora. Consultar progresso reutiliza esse identificador sem repetir a escrita. Os contadores por instalação expiram 60 segundos após a primeira tentativa de cada grupo. São 10 para contas, 3 para operações críticas, 10 para cadastro de passkey, 30 para testes de conexão e 240 para consultas, incluindo as do monitor. O excesso recebe HTTP 429 e Retry-After. O log registra horário, grupo, operação, perfil e status HTTP. Não registrar corpo, parâmetros, cabeçalhos, usuários ou endereços na auditoria.
+
+
 Aplicar desde P0 negação por padrão, autorização por recurso e operação, limites de requisição, expiração, revogação e auditoria sem segredos. Exigir confirmação adicional em ações críticas. A segmentação pode ocorrer na mesma aplicação Java. A API de administração não fica exposta diretamente à internet.
 
 | Finalidade | Autenticação e limite |

@@ -54,7 +54,6 @@ final class ProgressoInstalacao implements WebMvcConfigurer, HandlerInterceptor 
     }
 
     void iniciar(HttpServletRequest pedido) {
-        if (pedido.getHeader("X-Guia") == null) return;
         String chave = chave(pedido);
         if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(chave, "[]", PRAZO)))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Operação já recebida.");
