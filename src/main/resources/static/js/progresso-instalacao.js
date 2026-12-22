@@ -2,6 +2,7 @@
 function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
   const chave = 'guia.operacao';
   const verificacoes = new Map();
+  const logs = montarJanelaLogs();
   const rotulos = { executando: 'Em execução', concluido: 'Concluído', acao: 'Ação necessária', falha: 'Falha' };
   const hora = ms => new Date(ms).toLocaleTimeString('pt-BR');
   const nome = id => nomes[id] || id;
@@ -14,37 +15,37 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
     } catch { /* A consulta permanece ativa sem armazenamento na aba. */ }
   }
 
-  function painel(inicio, limite) {
+  function painel(inicio, limite, servico = '') {
     const raiz = document.getElementById('modelo-progresso').content.firstElementChild.cloneNode(true);
     const titulo = raiz.querySelector('strong');
     const tempo = raiz.querySelector('small');
-    const eventos = raiz.querySelector('ol');
-    const botao = raiz.querySelector('button');
+    const botao = raiz.querySelector('[data-acao]');
+    const acesso = raiz.querySelector('[data-ver-logs]');
+    acesso.onclick = () => logs.abrir(acesso);
+    logs.iniciar(acesso, !servico);
     let ultima, proxima, fim;
     function relogio() {
       const segundos = Math.max(0, Math.floor(((fim || Date.now()) - inicio) / 1000));
       tempo.textContent = segundos + ' s' + (ultima ? ' · Última resposta às ' + hora(ultima) : ' · Sem resposta')
         + (!fim ? ' · Nova consulta ' + (proxima > Date.now() ? 'às ' + hora(proxima) : 'em curso')
           + ' · Limite de ' + limite + ' s' : '');
+      logs.tempo(tempo.textContent, acesso);
     }
     const intervalo = setInterval(relogio, 1000);
     function mostrar(texto, horario, espera = 0) {
       if (titulo.textContent !== texto) titulo.textContent = texto;
+      logs.estado(texto, acesso);
       if (horario) ultima = horario;
       proxima = Date.now() + espera;
       relogio();
     }
     function linha(texto, horario, resultado) {
-      const acompanhar = eventos.scrollHeight - eventos.clientHeight - eventos.scrollTop < 12;
-      const item = document.createElement('li');
-      item.textContent = hora(horario) + ' · ' + texto;
-      item.dataset.resultado = resultado;
-      eventos.append(item);
-      if (acompanhar) eventos.scrollTop = eventos.scrollHeight;
+      if (resultado === 'falha' || resultado === 'acao') {
+        acesso.dataset.alerta = resultado;
+        acesso.textContent = 'Ver logs · ' + rotulos[resultado];
+      }
+      logs.linha(hora(horario) + ' · ' + (servico ? servico + ' · ' : '') + texto, resultado);
     }
-    raiz.querySelector('details').addEventListener('toggle', () => {
-      eventos.scrollTop = eventos.scrollHeight;
-    });
     function parar(acao, texto = 'Verificar novamente') {
       clearInterval(intervalo);
       fim = Date.now();
@@ -80,7 +81,6 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
       p.raiz.querySelector('ul').append(item);
       p.fila.set(id, item);
     }
-    p.raiz.scrollIntoView({ block: 'nearest' });
     return p;
   }
 
@@ -95,7 +95,10 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
   function exibir(p, evento) {
     const { servico, horario, resultado, mensagem } = evento;
     const texto = nome(servico) + ' · ' + rotulos[resultado] + ' · ' + mensagem;
-    p.linha(texto, horario, resultado);
+    const etapas = { inicio: 'Início', criacao: 'Criação', vinculo: 'Vínculo', recuperacao: 'Recuperação',
+      conta: 'Conta', login: 'Login', banco: 'Banco', teste: 'Teste', limpeza: 'Limpeza', fim: 'Fim', resultado: 'Resultado' };
+    const etapa = etapas[evento.etapa];
+    p.linha(etapa ? etapa + ' · ' + texto : texto, horario, resultado);
     p.mostrar(texto, horario, 1000);
     const item = p.fila.get(servico);
     if (item) {
@@ -235,7 +238,7 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
     let p = verificacoes.get(id);
     if (!p || repetir) {
       p?.parar();
-      p = painel(Date.now(), 120);
+      p = painel(Date.now(), 120, nome(id));
       verificacoes.set(id, p);
       p.mostrar('Verificando ' + nome(id) + '…');
       verificar(id, p);
@@ -254,6 +257,7 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
     },
     mover() {
       if (atual && !atual.raiz.closest('dialog[open]')) status.before(atual.raiz);
+      logs.hospedar();
     },
     limpar(id) {
       verificacoes.get(id)?.parar();
