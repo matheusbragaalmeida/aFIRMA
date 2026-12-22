@@ -87,6 +87,7 @@ Inclua uma linha por teste ou mudança no mesmo trabalho. Para arquivos com vár
 
 | Data e origem | Tipo e arquivo | Finalidade | Execução e ambiente | Resultado esperado, impacto e reversão | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 22/12/2026 · #385 | Rodapé de `agentes.html` e `agentes.js` | Corrigir a posição de Novo agente e a largura pelo título após reprovação | Thymeleaf e Edge com respostas simuladas em 390 e 1366 px | Testar clique, Enter, Espaço, recarga e abertura do formulário | O botão ficou à direita no rodapé. Os três modos persistiram sem alterar o título. |
 | 22/12/2026 · #385 | Esquema em `src/main/resources/db/estrutura-agente.sql` | Guardar agentes sem alterar bots | PostgreSQL 18 e Spring em 8081 | Criar Agente com dez colunas. Preservar a tabela em reversão. | DDL direto passou. O inicializador falhou sem @@. Após corrigir o separador, criou a tabela vazia e iniciou a aplicação. |
 | 22/12/2026 · #385 | Serviço em `ServicoAgentes.java` | Conferir regras e releitura | Java 25 e PostgreSQL descartável, prontidão simulada | Bloquear ativação incompleta, falha do n8n e versão antiga | Passaram rascunho, bloqueios, edição, ativação e pausa sem n8n. |
 | 22/12/2026 · #385 | Interface em `agentes.html` e `agentes.js` | Conferir diálogo, edição e retorno de erro | Thymeleaf com item fictício e Edge em 390 e 1366 px com respostas simuladas | Abrir, fechar com Escape e enviar pausa | Passou nas duas larguras. Sessão administrativa real pendente. |
