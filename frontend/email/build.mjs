@@ -15,6 +15,18 @@ css.walkComments(comentario => {
   if (comentario.text.startsWith('# sourceMappingURL')) comentario.remove();
 });
 await build({
+  // css-select 5 e cheerio-select 2 ainda esperam isTag em domutils.
+  plugins: [{
+    name: 'compatibilidade-domutils',
+    setup(compilador) {
+      compilador.onResolve({ filter: /^domutils$/, namespace: 'file' },
+        () => ({ path: 'domutils', namespace: 'compatibilidade' }));
+      compilador.onLoad({ filter: /^domutils$/, namespace: 'compatibilidade' }, () => ({
+        contents: "export * from 'domutils'; export { isTag } from 'domhandler';",
+        resolveDir: process.cwd()
+      }));
+    }
+  }],
   entryPoints: ['organismos/editor-email.jsx'],
   bundle: true,
   format: 'iife',
