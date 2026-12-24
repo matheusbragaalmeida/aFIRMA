@@ -3,7 +3,7 @@
     busca = porId('firma-busca'),
     links = [...document.querySelectorAll('.firma-menu a')];
   const atual = links.find(registro => registro.getAttribute('aria-current') === 'page');
-  porId('firma-pagina').textContent = atual?.querySelector('span:last-child')?.textContent.trim() || 'Zapiou';
+  porId('firma-pagina').textContent = atual?.querySelector('span:last-child')?.textContent.trim() || 'Atendimento';
   function aviso(texto) {
     const painel = porId('relacionamento-aviso') || porId('chat-aviso') || porId('indicadores-aviso');
     if (painel) painel.textContent = texto;

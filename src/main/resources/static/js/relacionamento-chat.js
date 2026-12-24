@@ -298,7 +298,7 @@
     }));
     if (!tabela) tabela = FirmaTrator.montar({
       elemento: '#chat-tabela',
-      rotulo: 'Zapiou',
+      rotulo: 'Atendimento',
       dados: [],
       slots: {
         abasFinais: destino => destino.append(porId('firma-chat-grupos')),
@@ -374,7 +374,7 @@
         encaixar();
       },
       textos: {
-        busca: 'FALAR COM O BURRO DE CARGA...',
+        busca: 'Pesquisar conversas…',
         vazio: 'Nenhuma conversa nesta fila. Dê dois cliques em um registro para abrir o chat.'
       }
     });
@@ -826,7 +826,7 @@
       const secao = document.createElement('section');
       secao.className = 'firma-chat-impressao';
       const titulo = document.createElement('h1');
-      titulo.textContent = 'Zapiou';
+      titulo.textContent = 'Atendimento';
       const table = document.createElement('table'),
         cabecalhoTabela = document.createElement('thead'),
         linhaAtual = document.createElement('tr');

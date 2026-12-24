@@ -231,12 +231,12 @@
       preencherLargura: true,
       ...configuracao,
       textos: {
-        busca: 'FALAR COM O BURRO DE CARGA...',
+        busca: 'Descreva sua busca…',
         pagina: ({
           pagina,
           totalPaginas,
           tamanho
-        }) => `ÁREA ${pagina} de ${totalPaginas} do TERRENO → ${tamanho} Sementes ▾`,
+        }) => `Página ${pagina} de ${totalPaginas} · ${tamanho} por página ▾`,
         ...configuracao.textos
       },
       recursos: configuracao.recursos === false ? false : {
