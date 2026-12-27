@@ -1101,7 +1101,7 @@ document
     try {
       await verificarCanais();
       validarPreparacao();
-      if (preparacaoAssineAi && !sessionStorage.getItem('assineai-preparacao')) {
+      if (preparacaoAssineAi && sessionStorage.getItem('assineai-preparacao') !== identificadorPedidoCriacao) {
         sessionStorage.setItem('assineai-inicio-pendente', identificadorPedidoCriacao);
         const inicio = await fetch(apiPreparacao + '/iniciar?requisicao=' + encodeURIComponent(identificadorPedidoCriacao),
           { method: 'POST', cache: 'no-store', redirect: 'error' });
