@@ -88,6 +88,16 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
     const resposta = await fetch('/api/instalacao/' + url, {
       method: 'POST', headers: segredo ? { 'X-Guia': segredo } : {}, signal: AbortSignal.timeout(8000)
     });
+    if (resposta.status === 401 && url === 'reiniciar?acao=estado') {
+      // A recriação remove a sessão antiga. Reabrir o guia só para consultar a mesma operação.
+      const guia = await fetch('/instalacao', { cache: 'no-store', redirect: 'error',
+        signal: AbortSignal.timeout(8000) });
+      if (!guia.ok) throw new Error();
+      const consulta = await fetch('/api/instalacao/' + url, {
+        method: 'POST', headers: { 'X-Guia': segredo }, signal: AbortSignal.timeout(8000)
+      });
+      if (consulta.ok) return consulta.json();
+    }
     if (!resposta.ok) throw new Error();
     return resposta.json();
   }
@@ -112,7 +122,7 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
   }
 
   async function acompanhar(p, dados, retomada) {
-    let sequencia = 0, ultimo = dados.inicio;
+    let sequencia = 0, ultimo = dados.inicio, aguardando = false;
     while (p === atual && !p.finalizado && Date.now() - dados.inicio < p.limite * 1000) {
       try {
         if (dados.total) {
@@ -122,15 +132,18 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
             exibir(p, evento);
             sequencia = evento.sequencia;
           }
-          p.mostrar(eventos.at(-1).mensagem, eventos.at(-1).horario, 3000);
+          aguardando = false;
+          const recente = eventos.at(-1);
+          p.mostrar(recente.mensagem, Date.now(), 3000);
           if (estado === 'CONCLUIDO' || estado === 'FALHOU') {
             guardar(null);
             p.parar();
-            if (dados.encerrada) return;
             if (estado === 'CONCLUIDO') {
-              guardar({ ...dados, encerrada: true });
-              location.reload();
-            } else atualizar();
+              location.replace('/instalacao');
+            } else {
+              status.textContent = 'A recriação falhou. Confira o log antes de tentar outra vez.';
+              atualizar();
+            }
             return;
           }
         } else {
@@ -157,13 +170,21 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
           else p.mostrar(nome(fim.servico) + ' · ' + rotulos[fim.resultado] + ' · ' + fim.mensagem, ultimo, 1000);
         }
       } catch {
-        p.mostrar('Sem comunicação. O resultado ainda não foi confirmado.', null, 3000);
+        if (p !== atual || p.finalizado) return;
+        if (dados.total) {
+          const aviso = 'Aguardando o guia voltar. A exclusão não será reenviada.';
+          if (!aguardando) p.linha(aviso, Date.now(), 'executando');
+          aguardando = true;
+          p.mostrar(aviso, null, 3000);
+        } else p.mostrar('Sem comunicação. O resultado ainda não foi confirmado.', null, 3000);
         if (!dados.total) await aguardar(2000);
       }
       await aguardar(dados.total ? 3000 : 1000);
     }
     if (p !== atual || p.finalizado) return;
-    p.mostrar('Limite de espera atingido. Resultado não confirmado.');
+    const aviso = 'Tempo de espera esgotado. Verifique o resultado sem repetir a operação.';
+    p.mostrar(aviso);
+    p.linha(aviso, Date.now(), 'acao');
     p.parar(() => {
       dados.inicio = Date.now();
       guardar(dados);
@@ -275,6 +296,7 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
         guardar(null);
         return;
       }
+      if (dados.total && !dados.encerrada) dados.inicio = Date.now();
       acompanhar(criar(dados), dados, true);
     }
   };

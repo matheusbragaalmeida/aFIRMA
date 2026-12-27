@@ -25,6 +25,8 @@ Na cópia de 8181, enviar o cadastro sem as opções de pareamento e conferir a 
 
 Na #466, conferir o teste de conexão do Operaton em 8081. A consulta respondeu HTTP 200 em 239 ms. Ao fechar a janela, apenas Abrir log fica sob a tabela de Serviços. Com a resposta do cadastro simulada no navegador, o botão desapareceu em SMS e WhatsApp e reapareceu na volta ao passo 3.
 
+Em 8081, o ensaio da #466 configurou os dez serviços, pulou os aparelhos e voltou de Passkey a Serviços. Após conferir frase parcial e cancelamento, o botão disparou uma única exclusão. A consulta encontrou HTTP 502 e 401 durante a recriação, renovou a sessão pelo guia e recebeu HTTP 200. O controle confirmou 275 eventos nesta execução. O navegador voltou a Pessoal vazio, sem intervenção e sem log aberto. O total de eventos pode variar.
+
 ## Aba Engenharia
 
 Somente as linhas com identificador ENG seguido de hífen e número entram no pacote da aba. Use texto simples revisado, caminhos relativos e número da issue. Não inclua conteúdo privado, comandos, endereços de infraestrutura ou credenciais. O estado descreve a evidência da revisão indicada. Atualize a linha ao substituir a evidência. O catálogo é independente da listagem dos arquivos locais da #369.
