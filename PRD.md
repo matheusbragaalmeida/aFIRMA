@@ -34,7 +34,15 @@ Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode acessar, e
 
 ### Acompanhar e executar
 
-Na primeira fase, o diagrama publicado orienta o acompanhamento. As telas e os serviços existentes executam o fluxo de assinatura. Na fase seguinte, o motor de processos coordenará tarefas, condições e transições. Processos em andamento conservarão sua versão de origem.
+O plano mínimo inclui o Operaton. Sem vínculo verificado e definição executável da versão publicada, Nova Assinatura fica bloqueada. Não há execução alternativa. No AssineAi, Nova Assinatura inicia a instância e fixa a versão publicada da regra. O envelope nasce na gravação. A FIRMA conserva os dados de negócio, o histórico e os vínculos entre regra, versão, instância, comando e resultado. O Operaton coordena as transições pelas APIs oficiais.
+
+No Trator de Serviços, a pessoa escolhe Docker local, instalação existente ou conexão externa. Antes de liberar a execução, a FIRMA verifica a comunicação e a definição publicada. Se a credencial for recusada, a pessoa pode corrigir a configuração e retomar sem redefinir a senha.
+
+A FIRMA verifica a saúde do motor periodicamente e quando uma chamada falha. Um alerta por indisponibilidade reúne os itens afetados e abre os registros técnicos filtrados conforme as permissões. O bloqueio alcança somente a atividade, instância, versão ou motor afetado. Consultas independentes e rascunhos permitidos continuam disponíveis, inclusive durante falhas de conexão.
+
+Se a resposta se perder, a FIRMA mantém o comando pendente de conferência. A verificação de saúde nunca repete uma operação de negócio. A retomada automática exige correção confirmada e resultado reconciliado. Se houver dúvida sobre o efeito, a operação permanece bloqueada para conferência humana.
+
+No Docker local, a FIRMA e o Operaton usam bancos e contas separados no mesmo PostgreSQL. Por padrão, a restauração coordena os dois bancos, os objetos do MinIO, as configurações e o estado necessário do Redis. A manutenção individual mantém bloqueadas as operações dependentes até a validação das referências e da retomada.
 
 - **Visualizar** e **Histórico** alternam o conteúdo abaixo da linha do envelope. Apenas uma linha fica aberta. O diagrama pode ocupar a área do navegador e voltar à linha sem perder seleção ou zoom.
 - Ao passar o mouse ou focar uma etapa pelo teclado, a pessoa vê estado, responsável, horários e dados úteis. Ao selecionar, abre os detalhes permitidos. Senhas, tokens e códigos de verificação ficam fora das duas visualizações.
