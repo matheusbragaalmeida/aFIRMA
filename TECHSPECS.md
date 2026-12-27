@@ -2,6 +2,14 @@
 
 Comece pela [instalação local](README.md#instalação-local). Consulte o [PRD](PRD.md) para os requisitos e a [filosofia](FILOSOFIA.md) para as decisões de produto. Ao alterar uma tecnologia ou versão, atualize esta referência junto da configuração que a define.
 
+## Catálogo BPMN
+
+`GET /api/regras-negocio/{id}/catalogo` exige sessão e devolve a revisão, os recursos visíveis e suas confirmações. `AcessoEngenharia` restringe referências técnicas, autoria, sugestões e edição ao administrador local com Engenharia ativa. Os outros usuários veem as telas e o estado de seus vínculos. A API de rascunho omite os registros internos.
+
+`CatalogoBpmn` associa uma chave estável a um contrato versionado. Preserve a chave ao renomear. Incremente a versão nas mudanças incompatíveis. O catálogo confere os marcadores dos arquivos empacotados, métodos Java e serviços da instalação ao iniciar. A verificação das tabelas usa o DDL distribuído e não consulta linhas de produção. O recomendador local ordena até cinco candidatos pela similaridade de cosseno entre termos do elemento e das referências disponíveis. Não envia conteúdo a provedores externos.
+
+O PUT do rascunho aceita `vinculos` com etapa, recurso, versao e confirmar. O servidor verifica origem e revisão, bloqueia a linha, reconstitui as confirmações a partir do rascunho anterior e registra usuário e horário no atributo `firmaVinculos` do processo em `Rdn.RdnBpmn`. A versão publicada conserva essa lista. A publicação verifica novamente as chaves e as versões. Nenhuma mudança de esquema.
+
 ## Aba Engenharia do Trator
 
 Desativada por padrão. Na instalação local, defina `APP_ENGENHARIA_ATIVA=true` antes de subir o Compose com a nova imagem. Somente o administrador da instalação com sessão válida no perfil local-test pode consultar `/afirma/engenharia`. Nas três abas atuais o mesmo controle decide se o link aparece. Para retirar o acesso, desative a variável e recrie o serviço Java na janela de manutenção.

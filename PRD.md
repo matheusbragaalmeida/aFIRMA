@@ -30,6 +30,10 @@ No **Trator de Regras de Negócio**, a pessoa cria e publica a regra. No **Trato
 3. **Salvar rascunho** mantém a edição. Antes de publicar, o editor aponta etapas sem vínculo válido com uma tela, ação ou evento conhecido. Uma etapa válida sem evento no histórico pode ser publicada e aparece como **sem registro**.
 4. **Publicar** registra versão, data e autor. Cada envelope conserva uma cópia do diagrama vigente na criação. Até a primeira publicação, vale o modelo incluído na aplicação. Versões posteriores só afetam novos envelopes.
 
+O duplo clique em um elemento ou **Ver vínculos** abre o painel à direita. Em telas estreitas ele fica abaixo do diagrama. Em **Telas**, a pessoa localiza Signatários, Documentos e Campos. O administrador com Engenharia ativa pode navegar daí até **Dados** e **Código**, conferir sugestões em **Vínculos** e confirmar ou remover associações no rascunho. A consulta mostra referências, sem carregar documentos ou dados pessoais.
+
+Uma sugestão pendente é opcional. Ao confirmar, a pessoa torna o recurso necessário naquela etapa. Renomear a tela preserva a referência. Um recurso confirmado ausente ou incompatível impede publicar e identifica a etapa. Corrija o recurso ou remova a associação no rascunho. A publicação preserva as versões anteriores.
+
 Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode acessar, editar e publicar. A gestão futura de cargos e funcionários definirá as permissões por conta.
 
 ### Acompanhar e executar
