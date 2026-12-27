@@ -512,25 +512,25 @@
   const progresso = montarProgresso(nomes, status, () => {
     if (etapaAtual === passoServicos) avancar.click();
   }, () => executar('/estado', {}));
-  const grade = montarServicos(progresso, nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarN8n);
+  const grade = montarServicos(progresso, nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarOrigem);
 
-  async function salvarN8n(destino) {
+  async function salvarOrigem(destino) {
     servicos.disabled = avancar.disabled = voltar.disabled = true;
     try {
-      const resposta = await progresso.enviar('Salvar origem', ['n8n'], '/api/instalacao/destino?salvar=n8n', {
+      const resposta = await progresso.enviar('Salvar origem', [destino.servico], '/api/instalacao/destino?salvar=' + encodeURIComponent(destino.servico), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(destino)
       });
       const dados = await resposta.json();
-      if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível salvar a origem do n8n.');
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível salvar a origem do serviço.');
       apresentar(dados, false, false, true);
-      grade.destacar('n8n', 'Origem salva. A instância anterior foi preservada.');
+      grade.destacar(destino.servico, 'Origem salva. A instância anterior foi preservada.');
     } finally {
       servicos.disabled = avancar.disabled = voltar.disabled = false;
     }
   }
 
   function apresentar(dados, abertura, recuperacao = false, permanecer = false) {
-    if (dados.concluida && !abertura) {
+    if (dados.concluida && !abertura && !permanecer) {
       location.replace('/afirma/trator');
       return;
     }
@@ -539,7 +539,7 @@
     concluida = dados.concluida;
     limpeza.hidden = !cadastroGravado || concluida;
     navegacao.hidden = false;
-    grade.apresentar(dados.etapas, dados.catalogo, cadastroGravado && !concluida);
+    grade.apresentar(dados.etapas, dados.catalogo, cadastroGravado && !concluida, dados);
     const sms = dados.etapas.find(etapa => etapa.servico === 'sms');
     if (sms?.estado === 'DISPENSADO' || !enderecoSms) {
       pularAndroid = true;
@@ -559,7 +559,7 @@
     apenasMaily = cadastroGravado && pendentes.length === 1 && pendentes[0].servico === 'maily';
     const bloqueadas = pendentes.filter(e => e.estado === 'BLOQUEADO');
     resumoPendencias = bloqueadas.length ? 'Confira as pendências na tabela. Os serviços prontos serão mantidos.' : '';
-    const destino = abertura ? passoCadastro : permanecer || bloqueadas.length ? passoServicos
+    const destino = abertura && location.hash === '#operaton' && concluida ? passoServicos : abertura ? passoCadastro : permanecer || bloqueadas.length ? passoServicos
       : recuperacao ? passoSenhas : servicosProntos ? passoPasskey : passoServicos;
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
@@ -681,7 +681,7 @@
   executar('/estado', {}, true).then(progresso.retomar);
   formulario.addEventListener('submit', async evento => {
     evento.preventDefault();
-    if (etapaAtual === passoCadastro && concluida) {
+    if ((etapaAtual === passoCadastro || etapaAtual === passoServicos) && concluida) {
       location.replace('/afirma/trator');
       return;
     }

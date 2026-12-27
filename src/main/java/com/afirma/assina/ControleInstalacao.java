@@ -159,6 +159,8 @@ class ControleInstalacao {
     ResponseEntity<?> testarDestino(
             HttpServletRequest pedido,
             @RequestBody DestinosInstalacao.Escolha escolha) {
+        if ("operaton".equals(pedido.getParameter("salvar")))
+            return semCache(instalacao.alterarOperaton(escolha));
         if ("n8n".equals(pedido.getParameter("salvar"))) {
             var destino = destinos.resolver(escolha);
             if (destino.exigeVinculo() && !confirmado(pedido, "n8n", destino))

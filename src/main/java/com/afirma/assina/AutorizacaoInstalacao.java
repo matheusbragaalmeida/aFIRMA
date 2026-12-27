@@ -63,7 +63,7 @@ final class AutorizacaoInstalacao implements WebMvcConfigurer, HandlerIntercepto
             case "reiniciarChatwoot", "operarLocal" -> Grupo.CRITICA;
             case "opcoesPasskey", "cadastrarPasskey" -> Grupo.PASSKEY;
             case "testarN8n" -> Grupo.CONEXAO;
-            case "testarDestino" -> "n8n".equals(pedido.getParameter("salvar")) ? Grupo.CONTA : Grupo.CONEXAO;
+            case "testarDestino" -> pedido.getParameter("salvar") != null ? Grupo.CONTA : Grupo.CONEXAO;
             case "whatsapp" -> pedido.getParameter("consulta") != null ? Grupo.CONSULTA : Grupo.CONTA;
             case "executar", "vincular", "vincularChatwoot", "confirmarDestino", "testarSms" -> Grupo.CONTA;
             default -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);

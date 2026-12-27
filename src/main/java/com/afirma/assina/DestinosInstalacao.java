@@ -17,17 +17,19 @@ import tools.jackson.databind.ObjectMapper;
 final class DestinosInstalacao {
     private static final Map<String,String> ROTAS = Map.of(
         "docuseal", "/sign_in", "chatwoot", "/api", "mathesar", "/auth/login/", "maily", "/playground",
-        "n8n", "/healthz/readiness", "sms", "/health", "whatsapp", "/", "bpmn", "/", "mailpit", "/livez");
+        "operaton", "/engine-rest/engine", "n8n", "/healthz/readiness", "sms", "/health", "whatsapp", "/", "bpmn", "/", "mailpit", "/livez");
     private static final Map<String,String> DOCKER = Map.of(
         "docuseal", "http://docuseal:3000", "chatwoot", "http://chatwoot:3000",
-        "mathesar", "http://mathesar:8000", "maily", "http://maily:3000", "n8n", "http://n8n:5678",
+        "mathesar", "http://mathesar:8000", "maily", "http://maily:3000", "operaton", "http://operaton:8080", "n8n", "http://n8n:5678",
         "sms", "http://sms:3000", "whatsapp", "http://baileys:8091", "bpmn", "http://bpmn", "mailpit", "http://mailpit:8025");
+    private final ClienteOperaton operaton;
     private final Environment ambiente;
     private final ObjectMapper json;
 
     private final JdbcTemplate banco;
 
-    DestinosInstalacao(Environment ambiente, ObjectMapper json, JdbcTemplate banco) {
+    DestinosInstalacao(Environment ambiente, ObjectMapper json, JdbcTemplate banco, ClienteOperaton operaton) {
+        this.operaton = operaton;
         this.banco = banco;
         this.ambiente = ambiente;
         this.json = json;
@@ -50,7 +52,7 @@ final class DestinosInstalacao {
         }
         for (var item : destinos.entrySet()) {
             if (!List.of("DOCKER", "DEPOIS").contains(item.getValue().modo())
-                    || "DOCKER".equals(item.getValue().modo()) && List.of("bpmn","mailpit","n8n").contains(item.getKey()))
+                    || "DOCKER".equals(item.getValue().modo()) && List.of("bpmn","mailpit","n8n","operaton").contains(item.getKey()))
                 testar(item.getKey(), item.getValue());
         }
         return destinos;
@@ -114,6 +116,14 @@ final class DestinosInstalacao {
 
     private void testar(String servico, Destino destino) {
         ProgressoInstalacao.etapa(servico, "teste", "Testando a conexão.");
+        if ("operaton".equals(servico)) {
+            try {
+                operaton.testar(destino.base());
+                return;
+            } catch (java.io.IOException | RuntimeException falha) {
+                throw erro("Confira o endereço e a credencial técnica do Operaton.");
+            }
+        }
         var cliente = N8nInstalacao.cliente(!"EXTERNO".equals(destino.modo()));
         var pedido = new Request.Builder().url(destino.base() + ROTAS.get(servico)).build();
         try (var resposta = cliente.newCall(pedido).execute()) {

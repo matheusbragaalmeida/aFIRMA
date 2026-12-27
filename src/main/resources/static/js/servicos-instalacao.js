@@ -1,4 +1,4 @@
-function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8n) {
+function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOrigem) {
   const raiz = document.getElementById('servicos-guia');
   const etapasPorId = new Map();
   const expansao = FirmaTrator.criarExpansao();
@@ -11,6 +11,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
   const bloqueados = new Set();
   let editavel = false;
   let emInstalacao = false;
+  let situacao = {};
   let ids = [];
   let comSenha = [];
   const modo = id => escolhidos.get(id)?.modo || salvos.get(id)?.origem
@@ -61,6 +62,22 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
           celula.append(link);
         }
       }
+      if (id === 'estado' && item.id === 'operaton') {
+        if (situacao.operatonIndisponivel) celula.textContent = 'Operaton indisponível';
+        const falhas = situacao.pendenciasOperaton || [];
+        if (falhas.length) {
+          const registros = document.createElement('details');
+          const titulo = document.createElement('summary');
+          titulo.textContent = 'Comandos em conferência (' + falhas.length + ')';
+          registros.append(titulo);
+          for (const falha of falhas) {
+            const linha = document.createElement('p');
+            linha.textContent = 'Versão ' + falha.versao + ' · ' + falha.comando + ' · ' + falha.estado + ' · ' + falha.instancia;
+            registros.append(linha);
+          }
+          celula.append(registros);
+        }
+      }
       if (id === 'estado') {
         const resumo = document.createElement('small');
         resumo.dataset.progresso = item.id;
@@ -71,7 +88,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     larguraAcoes: 144, antesDeRenderizarLinhas: expansao.fechar,
     renderAcoes({ id }, celula) {
       const botao = FirmaTabela.botaoAcao('configurar', 'Configurar ' + nomes[id], () => configurar(id, botao));
-      const acoes = salvos.has(id) && !(id === 'n8n' && emInstalacao) ? [] : [expansao.preparar(botao)];
+      const acoes = salvos.has(id) && id !== 'operaton' && !(id === 'n8n' && emInstalacao) ? [] : [expansao.preparar(botao)];
       function adicionar(tipo, texto, executar) {
         const acao = FirmaTabela.botaoAcao(tipo, texto + ' · ' + nomes[id], () => {
           expansao.fechar();
@@ -169,7 +186,9 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
         }
         local = resposta.headers.get("X-Destino-Local");
         salvar.disabled = false;
-        aviso.textContent = 'Servidor acessível. O teste não confirma a conta.';
+        aviso.textContent = id === 'operaton'
+          ? 'Consulta à API concluída. A definição será conferida ao iniciar a regra.'
+          : 'Servidor acessível. O teste não confirma a conta.';
       } catch (erro) {
         if (atual === versao) aviso.textContent = erro.message;
       } finally {
@@ -179,11 +198,11 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     salvar.onclick = async () => {
       const destino = escolha();
       confirmados.delete(id);
-      if (id === 'n8n' && emInstalacao && !['LOCAL', 'EXTERNO'].includes(destino.modo)) {
+      if ((id === 'operaton' && situacao.cadastro) || (id === 'n8n' && emInstalacao && !['LOCAL', 'EXTERNO'].includes(destino.modo))) {
         for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = true;
-        aviso.textContent = 'Salvando a origem do n8n…';
+        aviso.textContent = 'Salvando a origem de ' + nomes[id] + '…';
         try {
-          await salvarN8n(destino);
+          await salvarOrigem(destino);
         } catch (erro) {
           for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = false;
           atualizarTeste();
@@ -206,7 +225,8 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
       raiz.toggleAttribute('data-somente-leitura', !permitir);
       for (const acao of raiz.querySelectorAll('[data-edicao-servico]')) acao.disabled = !permitir;
     },
-    apresentar(etapas, catalogo, emAndamento) {
+    apresentar(etapas, catalogo, emAndamento, dados) {
+      situacao = dados;
       emInstalacao = emAndamento;
       ids = catalogo.map(servico => servico.id);
       comSenha = catalogo.filter(servico => servico.senhaPadrao).map(servico => servico.id);
@@ -246,7 +266,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     },
     destinoVinculo: id => precisaVinculo(id) ? escolhidos.get(id) : null,
     async confirmar(id) {
-      if (id === 'n8n' && emInstalacao) await salvarN8n(escolhidos.get(id));
+      if (id === 'n8n' && emInstalacao) await salvarOrigem(escolhidos.get(id));
       else confirmados.add(id);
       atualizar();
     },

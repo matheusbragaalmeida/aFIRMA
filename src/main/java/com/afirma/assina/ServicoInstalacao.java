@@ -20,6 +20,7 @@ class ServicoInstalacao {
             new Servico("sms", "SMS Gateway", false),
             new Servico("whatsapp", "WhatsApp", false),
             new Servico("n8n", "n8n", true),
+            new Servico("operaton", "Operaton", false),
             new Servico("bpmn", "BPMN", false),
             new Servico("mailpit", "Mailpit", false));
     private static final List<String> SERVICOS = CATALOGO.stream().map(Servico::id).toList();
@@ -28,13 +29,15 @@ class ServicoInstalacao {
     private final AcessoGlobal acesso;
     private final WhatsappInstalacao whatsapp;
     private final N8nInstalacao n8n;
+    private final MonitorOperaton monitor;
     private final TransactionTemplate transacao;
     private final ContasServicosInstalacao contas;
     private final CofreCertificadoEmpresa cofre;
     private final ReinicioChatwootInstalacao reinicioChatwoot;
 
     ServicoInstalacao(JdbcTemplate banco, TransactionTemplate transacao,
-            ContasServicosInstalacao contas, CofreCertificadoEmpresa cofre, ReinicioChatwootInstalacao reinicioChatwoot, AcessoGlobal acesso, WhatsappInstalacao whatsapp, N8nInstalacao n8n, DestinosInstalacao destinos) {
+            ContasServicosInstalacao contas, CofreCertificadoEmpresa cofre, ReinicioChatwootInstalacao reinicioChatwoot, AcessoGlobal acesso, WhatsappInstalacao whatsapp, N8nInstalacao n8n, DestinosInstalacao destinos, MonitorOperaton monitor) {
+        this.monitor = monitor;
         this.destinos = destinos;
         this.n8n = n8n;
         this.banco = banco;
@@ -69,7 +72,7 @@ class ServicoInstalacao {
                 """, (linha, indice) -> new Etapa(servico, linha.getString("estado"),
                     linha.getString("identificador"), linha.getString("motivo"), linha.getString("origem")), servico,
                     dados == null ? null : dados.administrador());
-            if (gravadas.isEmpty() && List.of("n8n", "bpmn", "mailpit").contains(servico)) continue;
+            if (gravadas.isEmpty() && List.of("n8n", "operaton", "bpmn", "mailpit").contains(servico)) continue;
             var etapa = gravadas.isEmpty() ? new Etapa(servico, "PENDENTE", null, null) : gravadas.getFirst();
             if ("BLOQUEADO".equals(etapa.estado()) && contas.configurado(servico)
                     && ("O endereço de provisionamento deste serviço não está configurado.".equals(etapa.motivo())
@@ -80,7 +83,8 @@ class ServicoInstalacao {
         }
         return new Situacao(dados == null ? null : dados.cadastro(), etapas, CATALOGO,
                 etapas.stream().allMatch(Etapa::resolvida),
-                dados != null && etapas.stream().skip(1).allMatch(Etapa::resolvida));
+                dados != null && etapas.stream().skip(1).allMatch(Etapa::resolvida), monitor.indisponivel(),
+                exigeAcessoAdministrativo() ? pendenciasOperaton() : List.of());
     }
 
     ContasServicosInstalacao.Resultado testarSms(String usuarioSms, String senha) {
@@ -190,7 +194,7 @@ class ServicoInstalacao {
             for (var entrada : escolhas.entrySet()) {
                 String id = entrada.getKey();
                 var destino = entrada.getValue();
-                if ("DOCKER".equals(destino.modo()) && !List.of("bpmn", "mailpit", "n8n").contains(id)) continue;
+                if ("DOCKER".equals(destino.modo()) && !List.of("operaton", "bpmn", "mailpit", "n8n").contains(id)) continue;
                 separados.add(id);
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
                 if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
@@ -218,7 +222,7 @@ class ServicoInstalacao {
                 gravar(dados.administrador(), "whatsapp", whatsapp.confirmar(pedido.whatsappConectado()));
             }
             for (String servico : SERVICOS) {
-                if (separados.contains(servico) || List.of("n8n", "sms", "whatsapp", "bpmn", "mailpit").contains(servico)) continue;
+                if (separados.contains(servico) || List.of("n8n", "sms", "whatsapp", "operaton", "bpmn", "mailpit").contains(servico)) continue;
                 if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
                     ProgressoInstalacao.etapa(servico, "conta", "Configurando o serviço.");
                     var resultado = servico.equals("chatwoot") && whatsappPronto()
@@ -507,6 +511,33 @@ class ServicoInstalacao {
             return "PRONTO".equals(estado) || "ACESSIVEL".equals(estado) || "DISPENSADO".equals(estado);
         }
     }
-    record Situacao(Cadastro cadastro, List<Etapa> etapas, List<Servico> catalogo, boolean concluida, boolean servicosProntos) {}
+    record Situacao(Cadastro cadastro, List<Etapa> etapas, List<Servico> catalogo, boolean concluida,
+            boolean servicosProntos, boolean operatonIndisponivel, List<Pendencia> pendenciasOperaton) {}
+    record Pendencia(String instancia, String comando, String estado, int versao) {}
+
+    private List<Pendencia> pendenciasOperaton() {
+        return banco.query("""
+            SELECT i."RdnInstanciaId", c."Tipo", c."Estado", r."RdnVersao"
+            FROM "RdnComandos" c JOIN "RdnInstancias" i USING ("RdnInstanciaId")
+            JOIN "Rdn" r USING ("RdnId") WHERE c."Estado" IN ('PRONTO', 'INCERTO', 'ENVIANDO')
+            ORDER BY c."CriadoEm" DESC
+            """, (r, n) -> new Pendencia(r.getString(1), r.getString(2), r.getString(3), r.getInt(4)));
+    }
+
+    Situacao alterarOperaton(DestinosInstalacao.Escolha escolha) {
+        if (escolha == null || !"operaton".equals(escolha.servico()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confira o serviço.");
+        var destino = destinos.validar(List.of(escolha)).get("operaton");
+        return transacao.execute(estado -> {
+            bloquear();
+            var dados = carregar();
+            if (dados == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Conclua o cadastro.");
+            if (!destino.equals(destinos.atuais().get("operaton")) && Boolean.TRUE.equals(banco.queryForObject(
+                    "SELECT EXISTS (SELECT FROM \"RdnInstancias\")", Boolean.class)))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Preserve a origem das instâncias vinculadas.");
+            gravarDestino(dados.administrador(), "operaton", destino);
+            return situacao();
+        });
+    }
     private record Instalacao(int administrador, Cadastro cadastro) {}
 }
