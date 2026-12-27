@@ -21,7 +21,7 @@ final class ValidadorRegraBpmn {
 
   private ValidadorRegraBpmn() {}
 
-  static void validar(String xml, boolean publicar) {
+  static Element validar(String xml, boolean publicar) {
     if (xml == null || xml.isBlank() || xml.length() > 250_000) {
       throw invalido("Informe um BPMN de até 250 mil caracteres.");
     }
@@ -39,7 +39,9 @@ final class ValidadorRegraBpmn {
           || processos.getLength() != 1 || raiz.getElementsByTagNameNS(DIAGRAMA, "BPMNPlane").getLength() != 1) {
         throw invalido("O diagrama precisa conter um processo BPMN e seu plano visual.");
       }
-      if (publicar) validarPublicacao((Element) processos.item(0));
+      var processo = (Element) processos.item(0);
+      if (publicar) validarPublicacao(processo);
+      return processo;
     } catch (ParserConfigurationException erro) {
       throw new IllegalStateException("Não foi possível configurar o leitor de BPMN.", erro);
     } catch (SAXException | java.io.IOException erro) {

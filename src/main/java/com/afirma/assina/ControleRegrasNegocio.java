@@ -20,8 +20,13 @@ public class ControleRegrasNegocio {
     private final SessaoPasskey sessoes;
     private final ConfiguracaoPasskey.OrigemPasskey origem;
     private final RegrasNegocio regras;
+    private final CatalogoBpmn catalogo;
+    private final AcessoEngenharia engenharia;
 
-    public ControleRegrasNegocio(SessaoPasskey sessoes, ConfiguracaoPasskey.OrigemPasskey origem, RegrasNegocio regras) {
+    public ControleRegrasNegocio(SessaoPasskey sessoes, ConfiguracaoPasskey.OrigemPasskey origem, RegrasNegocio regras,
+                                 CatalogoBpmn catalogo, AcessoEngenharia engenharia) {
+        this.catalogo = catalogo;
+        this.engenharia = engenharia;
         this.sessoes = sessoes;
         this.origem = origem;
         this.regras = regras;
@@ -42,14 +47,38 @@ public class ControleRegrasNegocio {
     @GetMapping("/{id}")
     public RegrasNegocio.Rascunho obter(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id) {
         exigirAcesso(pedido, resposta, false);
-        return regras.obter(id);
+        return respostaVisivel(regras.obter(id));
     }
+
+    private RegrasNegocio.Rascunho respostaVisivel(RegrasNegocio.Rascunho regra) {
+        return new RegrasNegocio.Rascunho(regra.id(), regra.nome(), regra.chave(),
+                VinculosBpmn.semRegistros(regra.bpmn()), regra.revisao());
+    }
+
+    @GetMapping("/{id}/catalogo")
+    public Painel catalogo(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id) {
+        exigirAcesso(pedido, resposta, false);
+        var regra = regras.obter(id);
+        boolean permitido = engenharia.permitido();
+        var processo = ValidadorRegraBpmn.validar(regra.bpmn(), false);
+        var recursos = catalogo.visiveis(permitido);
+        var registros = VinculosBpmn.ler(processo).stream()
+                .filter(v -> permitido || recursos.stream().anyMatch(r -> r.id().equals(v.recurso())))
+                .map(v -> permitido ? v : new VinculosBpmn.Registro(v.etapa(), v.recurso(), v.versao(), 0, 0))
+                .toList();
+        return new Painel(recursos, registros, permitido, regra.revisao(),
+                permitido ? catalogo.sugerir(processo) : java.util.Map.of());
+    }
+
+    public record Painel(List<CatalogoBpmn.Recurso> recursos, List<VinculosBpmn.Registro> registros,
+                         boolean editar, long revisao, java.util.Map<String, List<String>> sugestoes) {}
 
     @PutMapping("/{id}")
     public RegrasNegocio.Rascunho salvar(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id,
             @RequestBody Edicao entrada) {
-        exigirAcesso(pedido, resposta, true);
-        return regras.salvar(id, entrada.revisao(), entrada.bpmn());
+        var acesso = exigirAcesso(pedido, resposta, true);
+        return respostaVisivel(regras.salvar(id, entrada.revisao(), entrada.bpmn(), entrada.vinculos(),
+                acesso.usuario(), engenharia.permitido()));
     }
 
     @PostMapping("/{id}/publicar")
@@ -68,5 +97,5 @@ public class ControleRegrasNegocio {
     }
 
     public record NovaRegra(String nome) {}
-    public record Edicao(long revisao, String bpmn) {}
+    public record Edicao(long revisao, String bpmn, List<VinculosBpmn.Alteracao> vinculos) {}
 }

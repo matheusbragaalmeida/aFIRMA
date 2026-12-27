@@ -17,8 +17,10 @@ public class RegrasNegocio {
     private static final String CHAVE_ASSINATURA = "assinatura";
     private final JdbcTemplate banco;
     private final String referencia;
+    private final CatalogoBpmn catalogo;
 
-    public RegrasNegocio(JdbcTemplate banco) throws IOException {
+    public RegrasNegocio(JdbcTemplate banco, CatalogoBpmn catalogo) throws IOException {
+        this.catalogo = catalogo;
         this.banco = banco;
         this.referencia = new ClassPathResource("static/js/processos/assinatura-referencia.bpmn")
                 .getContentAsString(StandardCharsets.UTF_8);
@@ -62,10 +64,13 @@ public class RegrasNegocio {
     }
 
     @Transactional
-    public Rascunho salvar(UUID id, long revisao, String bpmn) {
-        ValidadorRegraBpmn.validar(bpmn, false);
+    public Rascunho salvar(UUID id, long revisao, String bpmn, List<VinculosBpmn.Alteracao> pedidos,
+                           int autor, boolean engenharia) {
         Rascunho regra = rascunho(id, true);
         exigirRevisao(regra, revisao);
+        if ((pedidos == null || pedidos.isEmpty()) && VinculosBpmn.semRegistros(regra.bpmn()).equals(bpmn))
+            return regra;
+        bpmn = VinculosBpmn.aplicar(regra.bpmn(), bpmn, pedidos, autor, engenharia, catalogo);
         if (regra.bpmn().equals(bpmn)) return regra;
 
         banco.update("""
@@ -80,7 +85,7 @@ public class RegrasNegocio {
     public Publicacao publicar(UUID id, long revisao, int usuario) {
         Rascunho regra = rascunho(id, true);
         exigirRevisao(regra, revisao);
-        ValidadorRegraBpmn.validar(regra.bpmn(), true);
+        VinculosBpmn.validar(ValidadorRegraBpmn.validar(regra.bpmn(), true), catalogo);
         return banco.query("""
                 SELECT "RdnId", "RdnVersao", "RdnPublicadaEm"
                   FROM "Rdn" WHERE "RdnChave" = ? AND "RdnVersao" > 0 AND "RdnRevisao" = ?
