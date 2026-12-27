@@ -72,7 +72,7 @@ class ServicoInstalacao {
                 """, (linha, indice) -> new Etapa(servico, linha.getString("estado"),
                     linha.getString("identificador"), linha.getString("motivo"), linha.getString("origem")), servico,
                     dados == null ? null : dados.administrador());
-            if (gravadas.isEmpty() && List.of("n8n", "operaton", "bpmn", "mailpit").contains(servico)) continue;
+            if (!gravadas.isEmpty() && "DISPENSADO".equals(gravadas.getFirst().estado())) gravadas = List.of();
             var etapa = gravadas.isEmpty() ? new Etapa(servico, "PENDENTE", null, null) : gravadas.getFirst();
             if ("BLOQUEADO".equals(etapa.estado()) && contas.configurado(servico)
                     && ("O endereço de provisionamento deste serviço não está configurado.".equals(etapa.motivo())
@@ -115,7 +115,7 @@ class ServicoInstalacao {
 
     private void gravarDestino(int administrador, String id, DestinosInstalacao.Destino destino) {
         String estado = switch (destino.modo()) {
-            case "DEPOIS" -> "DISPENSADO";
+            case "DEPOIS" -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha uma origem obrigatória.");
             case "DOCKER" -> "n8n".equals(id) ? "PENDENTE" : "ACESSIVEL";
             default -> exigeConta(id) ? "PRONTO" : "ACESSIVEL";
         };
@@ -150,29 +150,23 @@ class ServicoInstalacao {
     }
 
     Situacao executar(Pedido pedido, java.util.function.BiPredicate<String, DestinosInstalacao.Destino> confirmado) {
-        if (pedido.destinos() != null && pedido.n8n() != null)
+        if (pedido.n8n() != null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha apenas uma origem para o n8n.");
         var escolhas = pedido.destinos() == null ? java.util.Map.<String, DestinosInstalacao.Destino>of()
                 : destinos.validar(pedido.destinos());
-        if (pedido.n8n() != null && !"DEPOIS".equals(pedido.n8n().modo()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha a origem do n8n em Serviços.");
         escolhas.forEach((id, destino) -> {
             if (exigeConta(id) && destino.exigeVinculo() && !confirmado.test(id, destino))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vincule a conta de " + id + " ou configure depois.");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vincule a conta de " + id + " antes de avançar.");
         });
-        var automacao = pedido.n8n() == null ? null : n8n.verificar(pedido.n8n());
         return transacao.execute(estado -> {
             bloquear();
             var atual = situacao();
             if (atual.concluida() || atual.servicosProntos()) return atual;
-            if (atual.cadastro() != null && pedido.senha() == null && automacao == null && escolhas.isEmpty()
-                    && atual.etapas().stream().allMatch(e -> e.resolvida()
-                        || "firma".equals(e.servico()) || "maily".equals(e.servico()))) {
-                ProgressoInstalacao.etapa("maily", "teste", "Verificando o editor.");
-                gravar(carregar().administrador(), "maily", contas.criar("maily", atual.cadastro(), null));
-                return situacao();
+            for (var etapa : atual.etapas()) {
+                if (!"firma".equals(etapa.servico()) && !etapa.resolvida() && !escolhas.containsKey(etapa.servico()))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Escolha a origem de " + etapa.servico() + " no passo Serviços.");
             }
-
             var pendentes = new java.util.HashSet<String>();
             for (var servico : CATALOGO) {
                 String id = servico.id();
@@ -183,52 +177,66 @@ class ServicoInstalacao {
             if (pedido.senhas() != null && !pendentes.containsAll(pedido.senhas().keySet()))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Personalize somente contas Docker pendentes.");
             for (String id : pendentes) validarSenha(pedido.senhaDe(id));
-            var smsAtual = atual.etapas().stream().filter(etapa -> "sms".equals(etapa.servico()))
-                    .findFirst().orElseThrow();
-            boolean configurarSms = !pedido.pularAndroid()
-                    && (!"PRONTO".equals(smsAtual.estado()) || (pedido.senhaSms() != null && !pedido.senhaSms().isEmpty()));
-            String usuarioSms = pedido.usuarioSms() == null ? "" : pedido.usuarioSms().strip();
             var dados = inicializar(pedido, atual);
-            if (automacao != null) gravar(dados.administrador(), "n8n", automacao);
-            var separados = new java.util.HashSet<String>();
             for (var entrada : escolhas.entrySet()) {
                 String id = entrada.getKey();
                 var destino = entrada.getValue();
-                if ("DOCKER".equals(destino.modo()) && !List.of("operaton", "bpmn", "mailpit", "n8n").contains(id)) continue;
-                separados.add(id);
                 if (atual.etapas().stream().anyMatch(e -> id.equals(e.servico()) && e.resolvida())) continue;
-                if ("n8n".equals(id) && "DOCKER".equals(destino.modo())) {
-                    ProgressoInstalacao.etapa(id, "conta", "Consultando o proprietário.");
-                    gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senhaDe(id), false));
-                    gravarOrigem(dados.administrador(), id, destino.modo());
-                } else {
-                    gravarDestino(dados.administrador(), id, destino);
+                ProgressoInstalacao.etapa(id, "conta", "Configurando o serviço.");
+                try {
+                    if (destino.exigeVinculo()) {
+                        gravarDestino(dados.administrador(), id, destino);
+                    } else if ("n8n".equals(id)) {
+                        destinos.testar(id, destino);
+                        gravar(dados.administrador(), id, n8n.configurarProprietario(dados.cadastro(), pedido.senhaDe(id), false));
+                        gravarOrigem(dados.administrador(), id, "DOCKER");
+                    } else if (List.of("sms", "whatsapp", "operaton", "bpmn", "mailpit").contains(id)) {
+                        if ("whatsapp".equals(id)) whatsapp.operar("ESTADO");
+                        else destinos.testar(id, destino);
+                        gravarDestino(dados.administrador(), id, destino);
+                    } else {
+                        var canal = escolhas.get("whatsapp");
+                        var resultado = "chatwoot".equals(id) && (whatsappPronto()
+                                || canal != null && "DOCKER".equals(canal.modo()))
+                                ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senhaDe(id), whatsapp)
+                                : contas.criar(id, dados.cadastro(), exigeConta(id) ? pedido.senhaDe(id) : null);
+                        gravar(dados.administrador(), id, resultado);
+                    }
+                } catch (ResponseStatusException erro) {
+                    gravar(dados.administrador(), id, ContasServicosInstalacao.bloqueado(
+                            erro.getReason() == null ? "Confira o servidor e o acesso." : erro.getReason()));
                 }
             }
-            if (!separados.contains("sms") && pedido.pularAndroid() && !smsAtual.resolvida()) {
-                gravar(dados.administrador(), "sms", new ContasServicosInstalacao.Resultado("DISPENSADO", null, null));
-            } else if (configurarSms && !separados.contains("sms") && !smsAtual.resolvida()) {
-                ProgressoInstalacao.etapa("sms", "teste", "Conferindo acesso.");
-                var sms = testarSms(usuarioSms, pedido.senhaSms());
-                if (!"PRONTO".equals(sms.estado()) && "PRONTO".equals(smsAtual.estado())) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, sms.motivo());
+            return situacao();
+        });
+    }
+
+    Situacao confirmarCanais(Pedido pedido) {
+        return transacao.execute(estado -> {
+            bloquear();
+            var atual = situacao();
+            if (atual.concluida()) return atual;
+            if (!atual.servicosProntos())
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Há serviços pendentes no passo 3.");
+            int administrador = carregar().administrador();
+            for (var etapa : atual.etapas()) {
+                if (!"DOCKER".equals(etapa.origem()) || "PRONTO".equals(etapa.estado())) continue;
+                if ("sms".equals(etapa.servico()) && !pedido.pularAndroid()) {
+                    ProgressoInstalacao.etapa("sms", "teste", "Conferindo o aparelho.");
+                    var sms = testarSms(pedido.usuarioSms(), pedido.senhaSms());
+                    if (!"PRONTO".equals(sms.estado()))
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "SMS · " + sms.motivo());
+                    cofre.guardarCredencialSms(administrador, pedido.usuarioSms().strip(), pedido.senhaSms());
+                    gravar(administrador, "sms", sms);
+                    gravarOrigem(administrador, "sms", "DOCKER");
                 }
-                gravar(dados.administrador(), "sms", sms);
-                if (!"PRONTO".equals(sms.estado())) return situacao();
-                cofre.guardarCredencialSms(dados.administrador(), usuarioSms, pedido.senhaSms());
-            }
-            if (!separados.contains("whatsapp") && atual.etapas().stream().noneMatch(etapa -> "whatsapp".equals(etapa.servico()) && etapa.resolvida())) {
-                ProgressoInstalacao.etapa("whatsapp", "teste", "Confirmando conexão.");
-                gravar(dados.administrador(), "whatsapp", whatsapp.confirmar(pedido.whatsappConectado()));
-            }
-            for (String servico : SERVICOS) {
-                if (separados.contains(servico) || List.of("n8n", "sms", "whatsapp", "operaton", "bpmn", "mailpit").contains(servico)) continue;
-                if (atual.etapas().stream().noneMatch(etapa -> servico.equals(etapa.servico()) && etapa.resolvida())) {
-                    ProgressoInstalacao.etapa(servico, "conta", "Configurando o serviço.");
-                    var resultado = servico.equals("chatwoot") && whatsappPronto()
-                            ? contas.criarChatwootComWhatsapp(dados.cadastro(), pedido.senhaDe(servico), whatsapp)
-                            : contas.criar(servico, dados.cadastro(), exigeConta(servico) ? pedido.senhaDe(servico) : null);
-                    gravar(dados.administrador(), servico, resultado);
+                if ("whatsapp".equals(etapa.servico()) && pedido.whatsappConectado()) {
+                    ProgressoInstalacao.etapa("whatsapp", "teste", "Confirmando conexão.");
+                    var canal = whatsapp.confirmar(true);
+                    if (!"PRONTO".equals(canal.estado()))
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, canal.motivo());
+                    gravar(administrador, "whatsapp", canal);
+                    gravarOrigem(administrador, "whatsapp", "DOCKER");
                 }
             }
             return situacao();
@@ -345,7 +353,8 @@ class ServicoInstalacao {
     }
 
     private boolean whatsappPronto() {
-        return situacao().etapas().stream().anyMatch(etapa -> etapa.servico().equals("whatsapp") && etapa.estado().equals("PRONTO"));
+        return situacao().etapas().stream().anyMatch(etapa -> etapa.servico().equals("whatsapp")
+                && ("PRONTO".equals(etapa.estado()) || "DOCKER".equals(etapa.origem()) && etapa.resolvida()));
     }
 
     boolean reinicioChatwootDisponivel() {
@@ -437,7 +446,7 @@ class ServicoInstalacao {
                     case "DISPENSADO" -> "Configuração adiada.";
                     case "PENDENTE" -> resultado.motivo() == null ? "Origem selecionada. Configure a conta."
                             : "Dados excluídos. Reinício solicitado.";
-                    default -> "Confira o acesso em Serviços.";
+                    default -> resultado.motivo() == null ? "Confira o acesso em Serviços." : resultado.motivo();
                 });
         banco.update("""
             UPDATE "GLOBAL" SET "GlobalServicosInstalacao" = jsonb_set("GlobalServicosInstalacao", ARRAY[CAST(? AS text)],
@@ -487,7 +496,7 @@ class ServicoInstalacao {
     }
 
     record Pedido(String nome, String sobrenome, String email, String usuarioLogin,
-                  String senha, boolean pularAndroid, boolean whatsappConectado, String usuarioSms, String senhaSms,
+                  String senha, Boolean pularAndroid, Boolean whatsappConectado, String usuarioSms, String senhaSms,
                   N8nInstalacao.Escolha n8n, List<DestinosInstalacao.Escolha> destinos,
                   java.util.Map<String, String> senhas) {
         Pedido(String nome, String sobrenome, String email, String usuarioLogin, String senha,
@@ -508,7 +517,7 @@ class ServicoInstalacao {
             this(servico, estado, identificador, motivo, null);
         }
         boolean resolvida() {
-            return "PRONTO".equals(estado) || "ACESSIVEL".equals(estado) || "DISPENSADO".equals(estado);
+            return "PRONTO".equals(estado) || "ACESSIVEL".equals(estado);
         }
     }
     record Situacao(Cadastro cadastro, List<Etapa> etapas, List<Servico> catalogo, boolean concluida,

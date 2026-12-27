@@ -47,12 +47,13 @@ final class DestinosInstalacao {
         if (lista == null) return destinos;
         if (lista.size() > ROTAS.size()) throw erro("Muitos destinos.");
         for (Escolha item : lista) {
+            if (item != null && item.servico() != null && ROTAS.containsKey(item.servico()))
+                ProgressoInstalacao.etapa(item.servico(), "teste", "Conferindo a origem.");
             var destino = resolver(item);
             if (destinos.putIfAbsent(item.servico(), destino) != null) throw erro("Serviço repetido.");
         }
         for (var item : destinos.entrySet()) {
-            if (!List.of("DOCKER", "DEPOIS").contains(item.getValue().modo())
-                    || "DOCKER".equals(item.getValue().modo()) && List.of("bpmn","mailpit","n8n","operaton").contains(item.getKey()))
+            if (item.getValue().exigeVinculo())
                 testar(item.getKey(), item.getValue());
         }
         return destinos;
@@ -69,10 +70,10 @@ final class DestinosInstalacao {
             throw erro("Serviço inválido.");
         String chave = item.servico();
         String base = switch (item.modo()) {
-            case "DEPOIS" -> null;
+            case "DEPOIS" -> throw erro("Todos os serviços são obrigatórios. Escolha uma origem para " + chave + ".");
             case "DOCKER" -> {
                 if ("n8n".equals(chave) && !ambiente.getProperty("app.n8n.local", Boolean.class, false))
-                    throw erro("Ative o complemento do n8n no Compose.");
+                    throw erro("O n8n não está ativo. Inicie o ambiente com compose.local.yaml e confira a conexão.");
                 yield DOCKER.get(chave);
             }
             case "LOCAL" -> {
@@ -114,7 +115,7 @@ final class DestinosInstalacao {
         return "AGUARDANDO";
     }
 
-    private void testar(String servico, Destino destino) {
+    void testar(String servico, Destino destino) {
         ProgressoInstalacao.etapa(servico, "teste", "Testando a conexão.");
         if ("operaton".equals(servico)) {
             try {

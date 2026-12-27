@@ -4,3 +4,4 @@ include:
   - path:
       - compose.dev.yaml
       - compose.gateway.yaml
+      - compose.n8n.yaml

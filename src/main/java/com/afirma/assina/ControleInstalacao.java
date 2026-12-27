@@ -129,6 +129,11 @@ class ControleInstalacao {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastro inválido.");
         }
         if (entrada == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastro inválido.");
+        if (pedido.getParameter("canais") != null) {
+            if (entrada.pularAndroid() == null || entrada.whatsappConectado() == null)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme as opções de SMS e WhatsApp.");
+            return semCache(instalacao.confirmarCanais(entrada));
+        }
         return semCache(instalacao.executar(entrada, (id, destino) -> confirmado(pedido, id, destino)));
     }
 
