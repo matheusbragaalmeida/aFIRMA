@@ -12,7 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 class ServicoInstalacao {
     record Servico(String id, String nome, boolean senhaPadrao) {}
-    private static final List<Servico> CATALOGO = List.of(
+    static final List<Servico> CATALOGO = List.of(
             new Servico("docuseal", "DocuSeal", true),
             new Servico("chatwoot", "Chatwoot", true),
             new Servico("mathesar", "Mathesar", true),
