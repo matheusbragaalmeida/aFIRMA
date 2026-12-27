@@ -109,9 +109,6 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
       item.textContent = texto;
       item.dataset.resultado = resultado;
     }
-    const celula = document.querySelector('[data-progresso="' + servico + '"]');
-    if (celula && !celula.parentNode.querySelector('.guia-progresso'))
-      celula.textContent = mensagem + ' · ' + hora(horario);
   }
 
   async function acompanhar(p, dados, retomada) {

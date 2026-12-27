@@ -122,7 +122,16 @@ final class DestinosInstalacao {
                 operaton.testar(destino.base());
                 return;
             } catch (java.io.IOException | RuntimeException falha) {
-                throw erro("Confira o endereço e a credencial técnica do Operaton.");
+                String motivo = String.valueOf(falha.getMessage());
+                if (motivo.matches("Operaton HTTP (401|403)"))
+                    throw erro("O Operaton recusou o acesso (" + motivo + "). Confira usuário, senha técnica e permissões.");
+                if (motivo.matches("Operaton HTTP [0-9]{3}"))
+                    throw erro(motivo + ". Confira o serviço e a rota da API.");
+                if (motivo.equals("Destino diferente do autorizado.") || motivo.equals("Credencial técnica incompleta.")
+                        || motivo.equals("Resposta inválida do motor.")) throw erro(motivo);
+                if (falha instanceof java.io.InterruptedIOException)
+                    throw erro("O Operaton não respondeu a tempo. Teste a conexão novamente.");
+                throw erro("Falha de comunicação com o Operaton. Confira se o serviço está ativo e teste a conexão novamente.");
             }
         }
         var cliente = N8nInstalacao.cliente(!"EXTERNO".equals(destino.modo()));

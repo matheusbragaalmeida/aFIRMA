@@ -60,7 +60,11 @@ final class ClienteOperaton {
                 public void writeTo(okio.BufferedSink saida) throws IOException { saida.write(bytes); }
             });
         }
-        try (var resposta = http.newCall(pedido.build()).execute()) {
+        // O teste do guia usa uma conexão nova, sem repetir comandos do processo.
+        var cliente = dados == null && "1".equals(url.build().queryParameter("maxResults"))
+                ? http.newBuilder().connectionPool(new okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS)).build()
+                : http;
+        try (var resposta = cliente.newCall(pedido.build()).execute()) {
             if (resposta.code() == 204 && dados != null && url.build().encodedPath().endsWith("/complete"))
                 return json.createObjectNode();
             if (resposta.code() != 200) throw new IOException("Operaton HTTP " + resposta.code());

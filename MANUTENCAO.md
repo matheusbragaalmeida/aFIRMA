@@ -23,6 +23,8 @@ No projeto de QA o n8n estava ausente e o erro HTTP 400 perdia o motivo no últi
 
 Na cópia de 8181, enviar o cadastro sem as opções de pareamento e conferir a retomada apenas dos serviços pendentes. A API aceitou o cadastro, retomou Chatwoot e Operaton, manteve uma caixa e aceitou pular os aparelhos. A janela de 8081 mostrou método, resposta e duração. A compilação Maven usou -DskipTests. O ensaio do controle Docker executou apenas docker compose version, sem remoção de volumes. Verificar também o início pelo lançador e a sequência de limpeza em instalação descartável.
 
+Na #466, conferir o teste de conexão do Operaton em 8081. A consulta respondeu HTTP 200 em 239 ms. Ao fechar e reabrir a janela, a mesma lista manteve os seis eventos sem painel duplicado e sem borda lateral no rodapé.
+
 ## Aba Engenharia
 
 Somente as linhas com identificador ENG seguido de hífen e número entram no pacote da aba. Use texto simples revisado, caminhos relativos e número da issue. Não inclua conteúdo privado, comandos, endereços de infraestrutura ou credenciais. O estado descreve a evidência da revisão indicada. Atualize a linha ao substituir a evidência. O catálogo é independente da listagem dos arquivos locais da #369.

@@ -553,7 +553,7 @@
     const pendentes = dados.etapas.filter(e => e.servico !== 'firma'
       && (e.estado === 'BLOQUEADO' || e.estado === 'PENDENTE'));
     const bloqueadas = pendentes.filter(e => e.estado === 'BLOQUEADO');
-    resumoPendencias = bloqueadas.map(e => nomes[e.servico] + ' · ' + (e.motivo || 'Confira o acesso.')).join(' ');
+    resumoPendencias = bloqueadas.length ? 'Confira as pendências na tabela de serviços.' : '';
     const destino = abertura ? (location.hash === '#operaton' && concluida ? passoServicos : passoCadastro)
       : permanecer || !servicosProntos ? passoServicos
       : etapaAtual === passoWhatsapp ? passoPasskey : passoSms;

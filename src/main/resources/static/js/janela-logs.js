@@ -86,7 +86,8 @@ function montarJanelaLogs() {
   }
   const aplicar = posicionarLogs(janela, barra);
   let origem, fonte, leitura = 0, novos = 0, seguir = true;
-  const ativa = () => !janela.hidden && !janela.classList.contains('minimizada');
+  eventos.classList.add('historico-instalacao');
+  const ativa = () => eventos.parentNode !== janela || !janela.hidden && !janela.classList.contains('minimizada');
   function mostrarLeitura() {
     if (!ativa()) return;
     eventos.scrollTop = seguir ? eventos.scrollHeight : leitura;
@@ -119,6 +120,7 @@ function montarJanelaLogs() {
   restaurar.onclick = () => { recolher(false); minimizar.focus({ preventScroll: true }); };
   janela.querySelector('[data-fechar]').onclick = () => {
     janela.hidden = true;
+    hospedar();
     const voltar = [origem, atalho, fonte].find(b => b?.getClientRects().length && (!janela.closest('dialog') || b.closest('dialog[open]')));
     voltar?.focus({ preventScroll: true });
   };
@@ -133,11 +135,17 @@ function montarJanelaLogs() {
   function hospedar() {
     const dialogo = document.querySelector('dialog:modal');
     const destino = dialogo || document.body;
-    if (fonte && dialogo && !dialogo.querySelector('[data-ver-logs]')) {
-      if (atalho.parentNode !== dialogo) dialogo.append(atalho);
-    } else if (fonte && !dialogo && ![...document.querySelectorAll('[data-ver-logs]')].some(b => b.getClientRects().length)) {
-      document.getElementById('instalacao-estado').before(atalho);
-    } else atalho.remove();
+    if (janela.hidden && fonte) {
+      const rodape = dialogo || document.getElementById('instalacao-estado').parentNode;
+      if (atalho.parentNode !== rodape) {
+        if (dialogo) dialogo.append(eventos, atalho);
+        else document.getElementById('instalacao-estado').before(eventos, atalho);
+        eventos.scrollTop = eventos.scrollHeight;
+      }
+    } else {
+      atalho.remove();
+      if (eventos.parentNode !== janela) recentes.before(eventos);
+    }
     if (destino !== janela.parentNode) {
       destino.append(janela);
       aplicar();
@@ -148,8 +156,8 @@ function montarJanelaLogs() {
   observador.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   function abrir(botao) {
     origem = botao;
-    hospedar();
     janela.hidden = false;
+    hospedar();
     recolher(false);
     barra.focus({ preventScroll: true });
   }

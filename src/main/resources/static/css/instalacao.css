@@ -146,21 +146,16 @@
 #servicos-guia .acoes-padrao .botao-carteira { margin-block: 6px; padding: 6px; font-size: 13px; }
 #recuperar-mathesar .campo { margin-top: 12px; }
 
-.guia-progresso {
+.guia-progresso { grid-column: 1 / -1; }
+.guia-progresso:not(:has([data-acao]:not([hidden]))),
+.guia-progresso > :not([data-acao]) { display: none !important; }
+.historico-instalacao:not(.janela-logs ol) {
   grid-column: 1 / -1;
+  max-height: 14rem;
   min-width: 0;
-  margin-block: 12px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-inline-start: 3px solid var(--accent);
-  text-align: left;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  scroll-margin: 80px;
+  border: none;
 }
-.guia-progresso small { display: block; margin-block: 4px; font-variant-numeric: tabular-nums; }
-.guia-progresso ul { list-style: none; margin: 6px 0; padding: 0; }
-.janela-logs ol {
+.historico-instalacao {
   background: #091c15;
   color: #dcfbe8;
   padding: 12px;
