@@ -84,7 +84,7 @@ final class N8nInstalacao {
                 }
                 return ContasServicosInstalacao.bloqueado(criar
                         ? "O n8n não confirmou a criação do proprietário. Confira os dados e tente novamente."
-                        : "O n8n já tem proprietário. Confira o e-mail e a senha existentes ou adie o serviço.");
+                        : "O n8n já tem proprietário. Confira o e-mail e a senha e use Vincular conta.");
             }
         } catch (IOException | tools.jackson.core.JacksonException erro) {
             return ContasServicosInstalacao.bloqueado("Não foi possível confirmar o proprietário do n8n. Tente novamente.");
@@ -93,6 +93,7 @@ final class N8nInstalacao {
 
     static OkHttpClient cliente(boolean interno) {
         var cliente = new OkHttpClient.Builder().proxy(Proxy.NO_PROXY)
+                .addInterceptor(ProgressoInstalacao.HTTP)
                 .followRedirects(false).callTimeout(Duration.ofSeconds(6));
         // Filtrar os endereços usados pela própria conexão, sem segunda resolução.
         if (!interno) cliente.dns(host -> {

@@ -94,6 +94,10 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
 
   function exibir(p, evento) {
     const { servico, horario, resultado, mensagem } = evento;
+    if (evento.etapa === 'comando') {
+      p.linha(nome(servico) + ' · ' + mensagem, horario, resultado);
+      return;
+    }
     const texto = nome(servico) + ' · ' + rotulos[resultado] + ' · ' + mensagem;
     const etapas = { inicio: 'Início', criacao: 'Criação', vinculo: 'Vínculo', recuperacao: 'Recuperação',
       conta: 'Conta', login: 'Login', banco: 'Banco', teste: 'Teste', limpeza: 'Limpeza', fim: 'Fim', resultado: 'Resultado' };
@@ -179,7 +183,7 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
     opcoes.headers = { ...opcoes.headers, 'X-Guia': segredo };
     const pedido = fetch(url, opcoes);
     if (!total) setTimeout(() => acompanhar(p, dados, false), 400);
-    return pedido.then(resposta => {
+    return pedido.then(async resposta => {
       if (p === atual && !p.finalizado) {
         if (resposta.status >= 500 && resposta.headers.get('content-type')?.includes('text/html')) {
           dados.perdeuContato = true;
@@ -187,8 +191,12 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
           if (total) acompanhar(p, dados, true);
         } else if (total && resposta.ok) acompanhar(p, dados, false);
         else if (!resposta.ok && (total || [401, 403, 429].includes(resposta.status))) {
+          const erro = await resposta.clone().json().catch(() => ({}));
+          if (p !== atual || p.finalizado) return resposta;
           guardar(null);
-          p.mostrar('Pedido recusado. Confira o acesso e tente novamente.', Date.now());
+          const motivo = erro.mensagem || 'HTTP ' + resposta.status + ' · Confira a sessão e tente novamente.';
+          p.linha(motivo, Date.now(), 'falha');
+          p.mostrar(motivo, Date.now());
           p.parar();
         }
       }
@@ -219,7 +227,7 @@ function montarProgresso(nomes, status, avancarParaSenha, atualizar) {
           p.parar(criar ? () => {
             p.raiz.closest('dialog')?.close();
             avancarParaSenha();
-          } : null, 'Avançar para Senha');
+          } : null, 'Voltar para Senha');
           return;
         }
       } catch {

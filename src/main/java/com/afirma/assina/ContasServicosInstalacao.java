@@ -414,6 +414,19 @@ class ContasServicosInstalacao {
         private final HttpClient cliente = HttpClient.newBuilder().cookieHandler(cookies)
                 .connectTimeout(Duration.ofSeconds(4)).build();
 
+        private <T> HttpResponse<T> enviar(HttpRequest pedido, HttpResponse.BodyHandler<T> corpo)
+                throws IOException, InterruptedException {
+            long inicio = ProgressoInstalacao.iniciarHttp(pedido.method(), pedido.uri().getPath());
+            try {
+                var resposta = cliente.send(pedido, corpo);
+                ProgressoInstalacao.respostaHttp(inicio, "HTTP " + resposta.statusCode());
+                return resposta;
+            } catch (IOException | InterruptedException erro) {
+                ProgressoInstalacao.respostaHttp(inicio, erro.getClass().getSimpleName());
+                throw erro;
+            }
+        }
+
         private Sessao(String origem) {
             this.origem = URI.create(origem);
         }
@@ -421,11 +434,11 @@ class ContasServicosInstalacao {
         HttpResponse<String> consultar(URI uri, String autorizacao) throws IOException, InterruptedException {
             var consulta = pedido(uri);
             if (autorizacao != null) consulta.header("Authorization", autorizacao);
-            return cliente.send(consulta.GET().build(), HttpResponse.BodyHandlers.ofString());
+            return enviar(consulta.GET().build(), HttpResponse.BodyHandlers.ofString());
         }
 
         Formulario formulario(String caminho, String campo) throws IOException, InterruptedException {
-            var resposta = cliente.send(pedido(origem.resolve(caminho)).GET().build(),
+            var resposta = enviar(pedido(origem.resolve(caminho)).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             if (resposta.statusCode() != 200) return null;
             var pagina = Jsoup.parse(resposta.body(), resposta.uri().toString());
@@ -450,12 +463,12 @@ class ContasServicosInstalacao {
             var requisicao = pedido(formulario.endereco()).header("Content-Type", "application/x-www-form-urlencoded")
                     .header("Origin", origem.getScheme() + "://" + origem.getAuthority())
                     .header("Referer", formulario.endereco().toString());
-            return cliente.send(requisicao.POST(HttpRequest.BodyPublishers.ofString(corpo)).build(),
+            return enviar(requisicao.POST(HttpRequest.BodyPublishers.ofString(corpo)).build(),
                     HttpResponse.BodyHandlers.ofString());
         }
 
         HttpResponse<String> enviarJson(String caminho, String corpo) throws IOException, InterruptedException {
-            return cliente.send(pedido(origem.resolve(caminho)).header("Content-Type", "application/json")
+            return enviar(pedido(origem.resolve(caminho)).header("Content-Type", "application/json")
                     .header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(corpo)).build(), HttpResponse.BodyHandlers.ofString());
         }
@@ -482,7 +495,7 @@ class ContasServicosInstalacao {
                     .header("Origin", origem.getScheme() + "://" + origem.getAuthority());
             cookies.getCookieStore().getCookies().stream().filter(cookie -> "csrftoken".equals(cookie.getName()))
                     .findFirst().ifPresent(cookie -> requisicao.header("X-CSRFToken", cookie.getValue()));
-            return cliente.send(requisicao.POST(HttpRequest.BodyPublishers.ofString(corpo)).build(),
+            return enviar(requisicao.POST(HttpRequest.BodyPublishers.ofString(corpo)).build(),
                     HttpResponse.BodyHandlers.ofString());
         }
 
@@ -493,7 +506,7 @@ class ContasServicosInstalacao {
                 acesso.headers().firstValue(cabecalho).ifPresent(valor -> requisicao.header(cabecalho, valor));
             }
             if (corpo != null) requisicao.header("Content-Type", "application/json");
-            var retorno = cliente.send(requisicao.method(metodo, corpo == null
+            var retorno = enviar(requisicao.method(metodo, corpo == null
                     ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(corpo)).build(),
                     HttpResponse.BodyHandlers.ofString());
             if (retorno.statusCode() < 200 || retorno.statusCode() >= 300) throw chatwootIndisponivel();
@@ -508,7 +521,7 @@ class ContasServicosInstalacao {
                 requisicao.header(cabecalho, valor.get());
             }
             try {
-                cliente.send(requisicao.build(), HttpResponse.BodyHandlers.discarding());
+                enviar(requisicao.build(), HttpResponse.BodyHandlers.discarding());
             } catch (InterruptedException erro) {
                 Thread.currentThread().interrupt();
             } catch (IOException erro) {
@@ -524,7 +537,7 @@ class ContasServicosInstalacao {
         boolean autenticado(HttpResponse<String> resposta, String login, String instalacao)
                 throws IOException, InterruptedException {
             if (resposta.statusCode() < 300 || resposta.statusCode() >= 400) return false;
-            var pagina = cliente.send(pedido(origem.resolve("/")).GET().build(), HttpResponse.BodyHandlers.ofString());
+            var pagina = enviar(pedido(origem.resolve("/")).GET().build(), HttpResponse.BodyHandlers.ofString());
             var redirecionamento = pagina.headers().firstValue("location").orElse("");
             return pagina.statusCode() == 200 || (!redirecionamento.isBlank()
                     && !redirecionamento.contains(login) && !redirecionamento.contains(instalacao));

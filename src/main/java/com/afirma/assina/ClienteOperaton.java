@@ -28,7 +28,7 @@ final class ClienteOperaton {
     ClienteOperaton(Environment ambiente, ObjectMapper json, OkHttpClient base) {
         this.ambiente = ambiente;
         this.json = json;
-        this.http = base.newBuilder()
+        this.http = base.newBuilder().addInterceptor(ProgressoInstalacao.HTTP)
             .callTimeout(10, TimeUnit.SECONDS).retryOnConnectionFailure(false)
             .followRedirects(false).followSslRedirects(false).build();
     }

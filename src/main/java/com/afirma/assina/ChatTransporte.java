@@ -57,8 +57,15 @@ public class ChatTransporte {
         pedido
             .header("Content-Type", "application/json")
             .method(metodo, HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corpo)));
-      HttpResponse<String> resposta =
-          cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofString());
+      long inicio = ProgressoInstalacao.iniciarHttp(metodo, caminho);
+      HttpResponse<String> resposta;
+      try {
+        resposta = cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofString());
+        ProgressoInstalacao.respostaHttp(inicio, "HTTP " + resposta.statusCode());
+      } catch (java.io.IOException | InterruptedException falha) {
+        ProgressoInstalacao.respostaHttp(inicio, falha.getClass().getSimpleName());
+        throw falha;
+      }
       if (resposta.statusCode() < 200 || resposta.statusCode() >= 300)
         throw new ResponseStatusException(
             HttpStatus.BAD_GATEWAY, "Ponte WhatsApp recusou a operação");

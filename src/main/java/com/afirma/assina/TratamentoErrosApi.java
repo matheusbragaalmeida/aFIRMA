@@ -98,6 +98,7 @@ public class TratamentoErrosApi {
 	}
 
 	private ResponseEntity<ErroApi> resposta(HttpStatus situacao, String mensagem) {
+		ProgressoInstalacao.informarFalha(mensagem);
 		return ResponseEntity.status(situacao)
             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
 				.header("Cache-Control", "no-store")
