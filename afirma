@@ -127,13 +127,46 @@ if [[ ! "$portaJava" =~ ^[1-9][0-9]{0,4}$ ]] || ((portaJava > 65535)); then
   falhar 'Informe uma porta entre 1 e 65535.'
 fi
 
+# O guia pode ser aberto depois da preparação. Só publicar linhas de formato conhecido.
+AFIRMA_LOG_INICIO=$(mktemp "$estado/inicio.XXXXXXXX")
+export AFIRMA_LOG_INICIO
+if [[ "$modo" == --dev ]]; then ambiente+=("AFIRMA_LOG_INICIO=$AFIRMA_LOG_INICIO"); fi
+
+registrar_inicio() {
+  printf '%s %s\n' "$(date +%s%3N)" "$1" >> "$AFIRMA_LOG_INICIO"
+}
+
+filtrar_inicio() {
+  local linha
+  while IFS= read -r linha; do
+    if [[ "$linha" =~ ^[[:space:]]*(Container|Volume|Network|Image)[[:space:]][a-zA-Z0-9_.-]+[[:space:]](Creating|Created|Starting|Started|Healthy|Running|Pulling|Pulled|Waiting|Error)[[:space:]]*$ ]] ||
+       [[ "$linha" =~ ^\[INFO\]\ (BUILD\ (SUCCESS|FAILURE)|Nothing\ to\ compile.*|Compiling\ [0-9]+\ source\ files.*)$ ]]; then
+      if [[ "$linha" == *"Compiling "* ]]; then linha=$(printf '%s' "$linha" | cut -d' ' -f1-5); fi
+      if [[ "$linha" == *"Nothing to compile"* ]]; then linha='[INFO] Nothing to compile'; fi
+      registrar_inicio "$linha"
+    fi
+  done
+}
+
+acompanhar() {
+  local codigo=0
+  if [[ "$1" == ./mvnw ]]; then
+    registrar_inicio "$ $*"
+  else
+    registrar_inicio "$ docker compose up -d --no-recreate ${servicos[*]}"
+  fi
+  "$@" 2>&1 | tee >(filtrar_inicio) || codigo=$?
+  registrar_inicio "$1 · saída $codigo"
+  return "$codigo"
+}
+
 if [[ "$modo" == --prod ]]; then
   printf '%s\n' 'Empacotando a aplicação Java.'
-  ./mvnw -q -DskipTests package || falhar 'O Maven não conseguiu empacotar a aplicação.'
+  acompanhar ./mvnw -DskipTests package || falhar 'O Maven não conseguiu empacotar a aplicação.'
 fi
 
 printf '%s\n' 'Subindo os serviços do Docker.'
-"${compose[@]}" up -d --no-recreate "${servicos[@]}" || falhar 'O Docker não conseguiu subir os serviços.'
+acompanhar "${compose[@]}" up -d --no-recreate "${servicos[@]}" || falhar 'O Docker não conseguiu subir os serviços.'
 
 aguardar() {
   local servico=$1
@@ -173,7 +206,12 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 printf 'Iniciando aFIRMA na porta %s.\n' "$portaJava"
-setsid "${ambiente[@]}" "${comandoJava[@]}" &
+if [[ "$modo" == --dev ]]; then
+  registrar_inicio '$ ./mvnw spring-boot:run'
+else
+  registrar_inicio '$ java -jar target/afirma.jar --spring.profiles.active=prod'
+fi
+setsid "${ambiente[@]}" "${comandoJava[@]}" > >(tee >(filtrar_inicio)) 2>&1 &
 processos+=("$!")
 
 resultado=0

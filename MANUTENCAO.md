@@ -17,6 +17,12 @@ O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os da
 
 No PostgreSQL 18 descartável, o bootstrap de GLOBAL e Rdn executado duas vezes preservou as duas novas tabelas. O banco rejeitou referência inexistente e chave de idempotência duplicada. Com HTTP simulado e PostgreSQL real, a recusa, a resposta perdida, o histórico vazio e a reconciliação produziram um único envio de início. Com Operaton 2.2.3, o ensaio isolado descartou a resposta, consultou uma instância e concluiu a tarefa pela API. A restauração dos quatro volumes recuperou o esquema, o histórico, o marcador Redis e uma tarefa ativa concluída após a retomada. O guia em 8081 confirmou a conexão Docker. A segunda restauração recuperou o conteúdo de prova.txt no MinIO. O navegador confirmou a linha do Operaton e o teste da origem Docker. Com várias instâncias o filtro inicial devolveu registros alheios. Após a correção, o ensaio Java com motor real e PostgreSQL descartou duas respostas bem-sucedidas e confirmou seis efeitos com seis envios em dois fluxos, conclusão e recusa. Pendentes o percurso autenticado completo e a comparação em larguras diferentes.
 
+### Retomada da instalação na #466
+
+No projeto de QA o n8n estava ausente e o erro HTTP 400 perdia o motivo no último evento. Conferir a ordem dos seis passos, a tentativa no terceiro, uma falha identificada por serviço, a retomada e o avanço até Passkey sem reenviar as contas. A criação de contas fictícias exige projeto isolado com volumes próprios para não ocupar o cadastro do administrador em 8081.
+
+Na cópia de 8181, enviar o cadastro sem as opções de pareamento e conferir a retomada apenas dos serviços pendentes. A API aceitou o cadastro, retomou Chatwoot e Operaton, manteve uma caixa e aceitou pular os aparelhos. A janela de 8081 mostrou método, resposta e duração. A compilação Maven usou -DskipTests. O ensaio do controle Docker executou apenas docker compose version, sem remoção de volumes. Verificar também o início pelo lançador e a sequência de limpeza em instalação descartável.
+
 ## Aba Engenharia
 
 Somente as linhas com identificador ENG seguido de hífen e número entram no pacote da aba. Use texto simples revisado, caminhos relativos e número da issue. Não inclua conteúdo privado, comandos, endereços de infraestrutura ou credenciais. O estado descreve a evidência da revisão indicada. Atualize a linha ao substituir a evidência. O catálogo é independente da listagem dos arquivos locais da #369.

@@ -48,9 +48,33 @@ def registrar(etapa):
                           servico="firma", etapa=etapa, resultado=resultado, mensagem=mensagens[etapa]))
 
 
+def detalhe(texto):
+    with bloqueio:
+        if len(historico) < 400:
+            historico.append(dict(operacao=operacao, sequencia=len(historico) + 1,
+                                  horario=time.time_ns() // 1000000, servico="firma",
+                                  etapa="comando", resultado="executando", mensagem=texto))
+
+
+def executar(*argumentos):
+    detalhe("$ docker compose " + " ".join(argumentos))
+    with subprocess.Popen([*compose, *argumentos], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, errors="replace") as processo:
+        for linha in processo.stdout:
+            linha = linha.strip()
+            # Só estados de recursos do Compose. Configuração e erros livres podem trazer segredos.
+            if re.fullmatch(r"(Container|Network|Volume|Image) [a-zA-Z0-9_.-]{1,100} (Creating|Created|Running|Stopping|Stopped|Removing|Removed|Starting|Started|Waiting|Healthy|Pulling|Pulled|Error|Exited)", linha):
+                detalhe(linha)
+        codigo = processo.wait()
+        detalhe(f"docker compose {argumentos[0]} · saída {codigo}")
+        if codigo:
+            raise subprocess.CalledProcessError(codigo, ["docker", "compose", argumentos[0]])
+
+
 def reiniciar():
     resultado = "FALHOU"
     try:
+        detalhe("$ docker compose config --format json")
         configuracao = json.loads(subprocess.check_output(
             [*compose, "config", "--format", "json"], text=True
         ))
@@ -59,10 +83,10 @@ def reiniciar():
                 raise ValueError("O Compose contém um volume fora do projeto de teste.")
         with bloqueio:
             registrar("REMOVENDO")
-        subprocess.run([*compose, "down", "--volumes", "--remove-orphans"], check=True)
+        executar("down", "--volumes", "--remove-orphans")
         with bloqueio:
             registrar("RECRIANDO")
-        subprocess.run([*compose, "up", "-d", "--no-build"], check=True)
+        executar("up", "-d", "--no-build")
         resultado = "CONCLUIDO"
     except (OSError, ValueError, subprocess.CalledProcessError) as erro:
         print(f"Falha ao recriar instalação: {erro}", flush=True)

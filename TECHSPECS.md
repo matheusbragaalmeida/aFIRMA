@@ -60,7 +60,7 @@ O guia testa cada escolha em `POST /api/instalacao/destino`. O gateway exige ace
 
 Para autorizar um serviço local, defina por exemplo `APP_INSTALACAO_LOCAL_MAILPIT=http://mailpit:8025` no ambiente do Java. O endereço do navegador é opcional e separado, por exemplo `APP_INSTALACAO_LOCAL_MAILPIT_PUBLICO=http://localhost:8025/`. Recrie o Java ao mudar essas variáveis. O navegador não escolhe um IP interno. Docker usa serviços já iniciados no Compose. O guia não inicia contêineres.
 
-A tabela usa o template compartilhado `#configurar-servico` e as ações `configurar` e `vincular` de `FirmaTabela.botaoAcao`. As capacidades de cada integração determinam quando as ações estão disponíveis. O rascunho fica na memória da página. Após o cadastro inicial, a troca de origem do n8n usa `POST /api/instalacao/destino?salvar=n8n` e revalida o destino antes de salvar. A origem local existente precisa estar autorizada em `APP_INSTALACAO_LOCAL_N8N`. Um endereço externo exige HTTPS e confirmação. O teste verifica prontidão sem enviar credenciais. Configurar contas revalida os destinos selecionados e grava as escolhas por serviço em `GlobalServicosInstalacao`. Configurar depois dispensa a etapa. O Maily pode receber o conteúdo das prévias no destino confirmado. Para usar chaves de DocuSeal, SMS ou da ponte WhatsApp, a origem precisa coincidir com o endereço já configurado para a credencial. A seleção do Mailpit se refere à interface web e não altera o transporte SMTP. A configuração individual de credenciais faz parte da #414.
+A tabela usa o template compartilhado `#configurar-servico` e as ações `configurar` e `vincular` de `FirmaTabela.botaoAcao`. As capacidades de cada integração determinam quando as ações estão disponíveis. O rascunho fica na memória da página. Após o cadastro inicial, a troca de origem do n8n usa `POST /api/instalacao/destino?salvar=n8n` e revalida o destino antes de salvar. A origem local existente precisa estar autorizada em `APP_INSTALACAO_LOCAL_N8N`. Um endereço externo exige HTTPS e confirmação. O teste verifica prontidão sem enviar credenciais. Configurar serviços revalida os destinos selecionados e grava as escolhas por serviço em `GlobalServicosInstalacao`. O servidor exige todas as origens. O passo 3 provisiona os serviços. POST `/api/instalacao?canais` confirma os aparelhos sem receber as senhas das contas Docker. O Maily pode receber o conteúdo das prévias no destino confirmado. Para usar chaves de DocuSeal, SMS ou da ponte WhatsApp, a origem precisa coincidir com o endereço já configurado para a credencial. A seleção do Mailpit se refere à interface web e não altera o transporte SMTP. A configuração individual de credenciais faz parte da #414.
 
 ### Inicialização e diagnóstico
 
@@ -115,9 +115,9 @@ docker compose -f compose.local.yaml up -d --build
 
 O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.gateway.yaml). O QA do produto usa o ambiente existente em `http://localhost:8081`, com seus registros e volumes. Use `compose.dev.yaml` em outro ambiente apenas quando o isolamento for indispensável. O perfil Spring dos dois ambientes é `local-test`. Nginx faz o proxy local. Para o login por passkey, abra a origem configurada em `APP_PASSKEY_ORIGEM`, por padrão `http://localhost:8081`. Use `localhost` também ao acessar links que dependem dessa origem. A porta padrão do Mailpit é 8025, com SMTP interno na 1025.
 
-### n8n local opcional
+### n8n local
 
-Para uso interno ou pessoal, confira a [licença do n8n](https://github.com/n8n-io/n8n/blob/master/LICENSE.md). O complemento baixa a imagem oficial diretamente do fornecedor. O projeto não inclui o binário. A configuração padrão continua sem n8n.
+Para uso interno ou pessoal, confira a [licença do n8n](https://github.com/n8n-io/n8n/blob/master/LICENSE.md). O complemento baixa a imagem oficial diretamente do fornecedor. O projeto não inclui o binário. O arquivo `compose.local.yaml` inclui o n8n.
 
 Em uma instalação local nova, na raiz, combine os serviços nesta ordem. Em ambiente existente, confirme o projeto e as opções em uso antes de recriar o Java.
 
