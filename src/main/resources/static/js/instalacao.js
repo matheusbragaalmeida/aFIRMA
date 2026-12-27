@@ -459,6 +459,7 @@
     paineis[passoServicos].hidden = passo < passoServicos;
     servicos.disabled = false;
     grade.permitirEdicao(passo === passoServicos);
+    document.getElementById("acesso-log-servicos").toggleAttribute("data-inativo", passo !== passoServicos);
     reiniciar.disabled = !permiteLimpeza || passo !== passoServicos;
     senhas.disabled = passo !== passoSenhas;
     if (passo === passoSenhas) montarSenhas();

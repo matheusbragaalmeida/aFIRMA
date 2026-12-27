@@ -149,12 +149,8 @@
 .guia-progresso { grid-column: 1 / -1; }
 .guia-progresso:not(:has([data-acao]:not([hidden]))),
 .guia-progresso > :not([data-acao]) { display: none !important; }
-.historico-instalacao:not(.janela-logs ol) {
-  grid-column: 1 / -1;
-  max-height: 14rem;
-  min-width: 0;
-  border: none;
-}
+#acesso-log-servicos[hidden], #acesso-log-servicos[data-inativo] { display: none !important; }
+#acesso-log-servicos:not([hidden]) { display: flex; justify-content: flex-end; margin-block: 12px; }
 .historico-instalacao {
   background: #091c15;
   color: #dcfbe8;

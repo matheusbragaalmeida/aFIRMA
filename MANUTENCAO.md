@@ -23,7 +23,7 @@ No projeto de QA o n8n estava ausente e o erro HTTP 400 perdia o motivo no últi
 
 Na cópia de 8181, enviar o cadastro sem as opções de pareamento e conferir a retomada apenas dos serviços pendentes. A API aceitou o cadastro, retomou Chatwoot e Operaton, manteve uma caixa e aceitou pular os aparelhos. A janela de 8081 mostrou método, resposta e duração. A compilação Maven usou -DskipTests. O ensaio do controle Docker executou apenas docker compose version, sem remoção de volumes. Verificar também o início pelo lançador e a sequência de limpeza em instalação descartável.
 
-Na #466, conferir o teste de conexão do Operaton em 8081. A consulta respondeu HTTP 200 em 239 ms. Ao fechar e reabrir a janela, a mesma lista manteve os seis eventos sem painel duplicado e sem borda lateral no rodapé.
+Na #466, conferir o teste de conexão do Operaton em 8081. A consulta respondeu HTTP 200 em 239 ms. Ao fechar a janela, apenas Abrir log fica sob a tabela de Serviços. Com a resposta do cadastro simulada no navegador, o botão desapareceu em SMS e WhatsApp e reapareceu na volta ao passo 3.
 
 ## Aba Engenharia
 
