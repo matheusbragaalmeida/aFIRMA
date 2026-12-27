@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:operaton="http://operaton.org/schema/1.0/bpmn"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="https://afirma/processos">
+  <process id="assinatura" isExecutable="true" operaton:versionTag="PUBLICACAO_RDN" operaton:historyTimeToLive="30">
+    <startEvent id="inicio"/>
+    <sequenceFlow id="abrir" sourceRef="inicio" targetRef="preparar"/>
+    <userTask id="preparar" name="Preparar e gravar o envelope"/>
+    <sequenceFlow id="coletar" sourceRef="preparar" targetRef="assinar"/>
+    <userTask id="assinar" name="Aguardar as assinaturas obrigatórias"/>
+    <sequenceFlow id="avaliar" sourceRef="assinar" targetRef="resultado"/>
+    <exclusiveGateway id="resultado"/>
+    <sequenceFlow id="concluir" sourceRef="resultado" targetRef="fim">
+      <conditionExpression xsi:type="tFormalExpression">${desfecho == 'FINALIZADO'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="recusar" sourceRef="resultado" targetRef="recusado">
+      <conditionExpression xsi:type="tFormalExpression">${desfecho == 'RECUSADO'}</conditionExpression>
+    </sequenceFlow>
+    <endEvent id="fim" name="Assinatura concluída"/>
+    <endEvent id="recusado" name="Assinatura recusada"/>
+  </process>
+</definitions>
