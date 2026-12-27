@@ -44,6 +44,30 @@
   const formatador = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
   const horario = data => data ? formatador.format(new Date(data)) : '';
   const rotulo = valor => (valor || '').toLowerCase().replaceAll('_', ' ').replace(/^./, letra => letra.toUpperCase());
+  const nova = document.querySelector('a[href="/preparar-assinaturas"]');
+  let iniciando = false;
+  nova?.addEventListener('click', async evento => {
+    evento.preventDefault();
+    if (iniciando) return;
+    iniciando = true;
+    try {
+      const chave = 'assineai-inicio-pendente';
+      const id = sessionStorage.getItem(chave) || crypto.randomUUID();
+      sessionStorage.setItem(chave, id);
+      const resposta = await fetch('/api/preparacao-assineai/iniciar?requisicao=' + encodeURIComponent(id),
+        { method: 'POST', cache: 'no-store', redirect: 'error' });
+      if (resposta.status !== 204) throw new Error();
+      sessionStorage.setItem('assineai-preparacao', id);
+      sessionStorage.removeItem(chave);
+      location.assign(nova.href);
+    } catch {
+      avisar('Início sem confirmação. Confira a sessão, a regra publicada e o Operaton antes de tentar novamente.');
+      const registros = adicionar(toast, 'a', ' Consultar pendências como administrador');
+      registros.href = '/instalacao#operaton';
+      iniciando = false;
+    }
+  });
+
   const avisar = mensagem => {
     toast.textContent = mensagem;
     toast.hidden = !mensagem;

@@ -350,7 +350,9 @@ function mostrarRevisao() {
 }
 let criacaoConcluida = false;
 let assinaturaEmpresaRegistrada = false;
-let identificadorPedidoCriacao = crypto.randomUUID();
+let identificadorPedidoCriacao = preparacaoAssineAi
+  ? sessionStorage.getItem('assineai-preparacao') || sessionStorage.getItem('assineai-inicio-pendente') || crypto.randomUUID()
+  : crypto.randomUUID();
 let formularioCriacaoPendente = null;
 
 if (new URLSearchParams(location.search).get("origem") === "advai") {
@@ -1099,6 +1101,14 @@ document
     try {
       await verificarCanais();
       validarPreparacao();
+      if (preparacaoAssineAi && !sessionStorage.getItem('assineai-preparacao')) {
+        sessionStorage.setItem('assineai-inicio-pendente', identificadorPedidoCriacao);
+        const inicio = await fetch(apiPreparacao + '/iniciar?requisicao=' + encodeURIComponent(identificadorPedidoCriacao),
+          { method: 'POST', cache: 'no-store', redirect: 'error' });
+        if (inicio.status !== 204) throw new Error('O Operaton não confirmou o início da assinatura.');
+        sessionStorage.setItem('assineai-preparacao', identificadorPedidoCriacao);
+        sessionStorage.removeItem('assineai-inicio-pendente');
+      }
       if (documentos.some(documento => !documento.paginas))
         throw new Error("Avance pela etapa Documentos para verificar os PDFs adicionados.");
       if (signatarios.some(pessoa => !pessoa.campos.length))
@@ -1183,13 +1193,15 @@ document
       // Em timeout ou limitação temporária o servidor pode já ter criado a assinatura.
       if ([400, 413, 415, 422].includes(resposta.status)) {
         formularioCriacaoPendente = null;
-        identificadorPedidoCriacao = crypto.randomUUID();
+        if (!preparacaoAssineAi) identificadorPedidoCriacao = crypto.randomUUID();
       }
       await verificarResposta(resposta);
       const criado = await resposta.json();
       formularioCriacaoPendente = null;
       identificadorEnvelope = criado.identificador;
       convitesGerados = criado.convites;
+      if (preparacaoAssineAi && sessionStorage.getItem('assineai-preparacao') === identificadorPedidoCriacao)
+        sessionStorage.removeItem('assineai-preparacao');
       criacaoConcluida = true;
       atualizarNavegacaoWizard();
       mostrarConvites(criado.convites);

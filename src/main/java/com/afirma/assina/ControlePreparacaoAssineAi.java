@@ -35,6 +35,12 @@ class ControlePreparacaoAssineAi {
         this.preparacao = preparacao;
     }
 
+    @PostMapping("/iniciar")
+    ResponseEntity<Void> iniciar(HttpServletRequest pedido, @RequestParam java.util.UUID requisicao) {
+        preparacao.iniciar(requisicao, exigirOrigem(pedido));
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/recursos")
     ResponseEntity<Map<String, Object>> recursos(HttpServletRequest pedido) {
         var acesso = exigirSessao(pedido);
