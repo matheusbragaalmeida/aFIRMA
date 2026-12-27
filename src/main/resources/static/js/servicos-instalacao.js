@@ -2,7 +2,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOr
   const raiz = document.getElementById('servicos-guia');
   const etapasPorId = new Map();
   const expansao = FirmaTrator.criarExpansao();
-  const origens = { DOCKER: 'Docker', LOCAL: 'Local autorizado', EXTERNO: 'Externo', DEPOIS: 'Configurar depois' };
+  const origens = { DOCKER: 'Docker', LOCAL: 'Local autorizado', EXTERNO: 'Externo' };
   const estados = { PRONTO: 'Pronto', DISPENSADO: 'Adiado', ACESSIVEL: 'Servidor acessível', BLOQUEADO: 'A confirmar' };
   const escolhidos = new Map();
   const confirmados = new Set();
@@ -15,7 +15,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOr
   let ids = [];
   let comSenha = [];
   const modo = id => escolhidos.get(id)?.modo || salvos.get(id)?.origem
-    || (salvos.get(id)?.estado === 'DISPENSADO' ? 'DEPOIS' : 'DOCKER');
+    || 'DOCKER';
   const tabela = FirmaTrator.montar({
     elemento: '#servicos-guia', rotulo: 'Serviços da instalação', storageId: 'instalacao-servicos',
     colunas: [{ id: 'nome', nome: 'Serviço' }, { id: 'origem', nome: 'Origem' }, { id: 'estado', nome: 'Estado' }],
@@ -129,8 +129,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOr
     tabela.definirDados(ids.map(id => ({
       id, nome: nomes[id], origem: origens[modo(id)],
       estado: precisaVinculo(id) ? (confirmados.has(id) ? 'Pronto' : 'Aguardando vínculo')
-        : bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (modo(id) === 'DEPOIS' ? 'Adiado'
-        : escolhidos.has(id) ? 'Servidor acessível' : 'Pendente')
+        : bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (escolhidos.has(id) ? 'Origem escolhida' : 'Pendente')
     })));
   }
 
@@ -159,7 +158,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOr
       aceite.parentElement.hidden = !dominio;
       painel.querySelector('span').textContent = 'Autorizo testar ' + dominio + ' e usar esse destino para ' + nomes[id]
         + (id === 'maily' ? ', incluindo o conteúdo das prévias de e-mail.' : '.');
-      testar.hidden = seletor.value === 'DEPOIS';
+      testar.hidden = false;
       testar.disabled = externo && (!dominio || !aceite.checked);
       salvar.disabled = !testar.hidden;
       aviso.textContent = testar.hidden ? 'Nenhuma conta será criada.'
@@ -238,7 +237,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOr
         if (e.estado !== 'PENDENTE') progresso.limpar(e.servico);
         etapasPorId.set(e.servico, e);
         if (e.estado === 'BLOQUEADO') bloqueados.add(e.servico);
-        if (['PRONTO', 'DISPENSADO', 'ACESSIVEL'].includes(e.estado)) {
+        if (['PRONTO', 'ACESSIVEL'].includes(e.estado)) {
           if (e.servico === 'n8n' && !e.origem && e.estado === 'PRONTO') {
             e.origem = e.identificador === 'LOCAL' ? 'DOCKER' : 'EXTERNO';
           }
@@ -281,7 +280,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOr
     validar() {
       const pendente = ids.find(id => precisaVinculo(id) && !confirmados.has(id));
       if (pendente && !document.querySelector('#servicos-guia .origem-servico')) {
-        this.destacar(pendente, 'Vincule a conta ou escolha Configurar depois.');
+        this.destacar(pendente, 'Vincule a conta antes de configurar os serviços.');
         return false;
       }
       const aviso = document.querySelector('#servicos-guia .origem-servico p');

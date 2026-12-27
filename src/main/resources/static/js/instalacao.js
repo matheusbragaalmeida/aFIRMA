@@ -29,12 +29,10 @@
   const painelPasskey = document.getElementById('instalacao-passkey');
   const botaoPasskey = document.getElementById('instalacao-cadastrar-passkey');
   let servicosProntos = false;
-  let retomarContas = false;
-  let apenasMaily = false;
   let resumoPendencias = '';
 
   let concluida = false;
-  const [passoCadastro, passoServicos, passoSenhas, passoSms, passoWhatsapp, passoPasskey] = [0, 1, 2, 3, 4, 5];
+  const [passoCadastro, passoSenhas, passoServicos, passoSms, passoWhatsapp, passoPasskey] = [0, 1, 2, 3, 4, 5];
   let etapaAtual = passoCadastro;
   let pularAndroid = false;
   const pular = document.getElementById('instalacao-pular-android');
@@ -379,15 +377,18 @@
     consultarWhatsapp('CONECTAR', ++geracaoWhatsapp);
   });
 
-  whatsappPular.addEventListener('click', () => {
+  whatsappPular.addEventListener('click', async () => {
     pararConsultaWhatsapp();
     whatsappConectado = false;
     whatsappEstado.textContent = 'WhatsApp não configurado.';
-    if (tentouConectar) solicitarWhatsapp('PULAR').catch(() => {});
-    avancar.focus();
+    if (tentouConectar) {
+      try { await solicitarWhatsapp('PULAR'); }
+      catch (erro) { whatsappEstado.textContent = erro.message; return; }
+    }
+    if (etapaAtual === passoWhatsapp) formulario.requestSubmit();
   });
 
-  const paineis = [cadastro.closest('section'), servicos.closest('section'), senhas.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
+  const paineis = [cadastro.closest('section'), senhas.closest('section'), servicos.closest('section'), android.closest('section'), whatsapp.closest('section'), painelPasskey];
 
   const personalizar = document.getElementById('personalizar-senhas');
   const individuais = personalizar.querySelector('.campos');
@@ -440,7 +441,7 @@
       ocultarSenha();
       individuais.querySelectorAll('button').forEach(ocultarSenha);
     }
-    if (passo <= passoServicos) {
+    if (passo === passoCadastro) {
       formulario.elements.senha.value = '';
       individuais.replaceChildren();
       personalizar.open = false;
@@ -470,11 +471,9 @@
     avancar.hidden = passo === passoPasskey;
     botaoPasskey.hidden = passo !== passoPasskey;
     voltar.disabled = passo === passoCadastro;
-    avancar.textContent = concluida ? 'ABRIR TRATOR →' : passo < passoWhatsapp ? 'AVANÇAR →' : 'CONFIGURAR CONTAS →';
-    if (retomarContas || apenasMaily) {
-      if (passo === passoCadastro) avancar.textContent = 'RETOMAR →';
-      if (passo === passoSenhas) avancar.textContent = 'TENTAR NOVAMENTE →';
-    }
+    avancar.textContent = concluida ? 'ABRIR TRATOR →'
+      : passo === passoServicos && !servicosProntos ? 'CONFIGURAR SERVIÇOS →'
+      : passo === passoWhatsapp ? 'CONTINUAR PARA PASSKEY →' : 'AVANÇAR →';
     passos.forEach((modulo, indice) => {
       modulo.classList.toggle('ativo', indice === passo);
       modulo.classList.toggle('inativo', indice !== passo);
@@ -505,12 +504,11 @@
 
   voltar.addEventListener('click', () => {
     ocultarSenha();
-    const anterior = etapaAtual === passoSenhas ? passoServicos : paineis.findLastIndex((painel, indice) => indice < etapaAtual && !painel.hidden);
-    mostrarPasso(anterior);
+    if (etapaAtual > passoCadastro) mostrarPasso(etapaAtual - 1);
   });
   const nomes = { firma: 'aFIRMA' };
   const progresso = montarProgresso(nomes, status, () => {
-    if (etapaAtual === passoServicos) avancar.click();
+    if (etapaAtual === passoServicos) mostrarPasso(passoSenhas);
   }, () => executar('/estado', {}));
   const grade = montarServicos(progresso, nomes, abrirVinculo, abrirLimpeza, abrirRecuperacao, salvarOrigem);
 
@@ -554,13 +552,11 @@
 
     const pendentes = dados.etapas.filter(e => e.servico !== 'firma'
       && (e.estado === 'BLOQUEADO' || e.estado === 'PENDENTE'));
-    retomarContas = cadastroGravado && !servicosProntos
-      && !pendentes.some(e => ['sms', 'whatsapp'].includes(e.servico));
-    apenasMaily = cadastroGravado && pendentes.length === 1 && pendentes[0].servico === 'maily';
     const bloqueadas = pendentes.filter(e => e.estado === 'BLOQUEADO');
-    resumoPendencias = bloqueadas.length ? 'Confira as pendências na tabela. Os serviços prontos serão mantidos.' : '';
-    const destino = abertura && location.hash === '#operaton' && concluida ? passoServicos : abertura ? passoCadastro : permanecer || bloqueadas.length ? passoServicos
-      : recuperacao ? passoSenhas : servicosProntos ? passoPasskey : passoServicos;
+    resumoPendencias = bloqueadas.map(e => nomes[e.servico] + ' · ' + (e.motivo || 'Confira o acesso.')).join(' ');
+    const destino = abertura ? (location.hash === '#operaton' && concluida ? passoServicos : passoCadastro)
+      : permanecer || !servicosProntos ? passoServicos
+      : etapaAtual === passoWhatsapp ? passoPasskey : passoSms;
     if (dados.cadastro) {
       for (const [nome, valor] of Object.entries(dados.cadastro)) {
         const campo = formulario.elements[nome];
@@ -582,10 +578,13 @@
   async function executar(caminho, dados, abertura = false) {
     const voltarDesativado = voltar.disabled;
     avancar.disabled = voltar.disabled = reiniciar.disabled = true;
-    status.textContent = caminho ? 'Consultando a instalação...' : 'Confirmando os serviços pendentes…';
+    const canais = caminho === '?canais';
+    const configurar = !caminho || canais;
+    if (configurar) servicos.disabled = true;
+    status.textContent = canais ? 'Confirmando os canais…' : caminho ? 'Consultando a instalação...' : 'Configurando os serviços…';
     try {
-      const requisitar = caminho ? fetch : progresso.enviar.bind(null, 'Configurar contas',
-        dados.destinos?.map(item => item.servico) || ['maily']);
+      const requisitar = !configurar ? fetch : progresso.enviar.bind(null, canais ? 'Confirmar canais' : 'Configurar serviços',
+        canais ? ['sms', 'whatsapp'] : dados.destinos.map(item => item.servico));
       const resposta = await requisitar('/api/instalacao' + caminho, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -598,8 +597,8 @@
         status.textContent = 'Reabra o guia. Se já houver uma passkey, entre como administrador.';
         return;
       }
-      const retorno = await resposta.json();
-      if (!resposta.ok) {
+      const retorno = await resposta.json().catch(() => ({ mensagem: 'O servidor não confirmou a operação. HTTP ' + resposta.status + '.' }));
+      if (!resposta.ok || !retorno.etapas) {
         if (!caminho) grade.expirarVinculos();
         throw new Error(retorno.mensagem || retorno.detail || retorno.message || 'A FIRMA recusou a operação.');
       }
@@ -607,15 +606,18 @@
       apresentar(retorno, abertura);
     } catch (erro) {
       if (abertura) mostrarPasso(passoCadastro, false);
-      else if (etapaAtual === passoWhatsapp || etapaAtual === passoSenhas) mostrarPasso(passoServicos);
+      else if (canais && erro.message.includes('SMS')) mostrarPasso(passoSms);
       voltar.disabled = voltarDesativado;
       status.textContent = erro.message;
     } finally {
       avancar.disabled = false;
       reiniciar.disabled = !permiteLimpeza || etapaAtual !== passoServicos;
+      servicos.disabled = false;
       ocultarSenha();
-      formulario.elements.senha.value = '';
-      individuais.replaceChildren();
+      if (servicosProntos) {
+        formulario.elements.senha.value = '';
+        individuais.replaceChildren();
+      }
     }
   }
 
@@ -685,46 +687,37 @@
       location.replace('/afirma/trator');
       return;
     }
-    if (etapaAtual === passoCadastro && servicosProntos) {
-      mostrarPasso(passoServicos);
-      return;
-    }
-    if (etapaAtual === passoSenhas && apenasMaily && grade.docker('maily') && !grade.contasLocais().length) {
-      executar('', { pularAndroid, whatsappConectado });
-      return;
-    }
-    if (etapaAtual === passoSenhas && servicosProntos) {
-      mostrarPasso(passoPasskey);
-      return;
-    }
-    if (etapaAtual === passoServicos && !grade.validar()) return;
-    if (etapaAtual === passoServicos && servicosProntos) {
-      mostrarPasso(passoPasskey);
-      return;
-    }
-    if (etapaAtual < passoWhatsapp && !(etapaAtual === passoSenhas && retomarContas)) {
+    if (etapaAtual === passoCadastro || etapaAtual === passoSenhas || etapaAtual === passoSms) {
       mostrarPasso(etapaAtual + 1);
       return;
     }
+    if (etapaAtual === passoWhatsapp) {
+      const dados = { pularAndroid: pularAndroid || !grade.docker('sms'), whatsappConectado };
+      if (!dados.pularAndroid && usuarioSms) {
+        dados.usuarioSms = usuarioSms.value;
+        dados.senhaSms = senhaSms.value;
+      }
+      await executar('?canais', dados);
+      return;
+    }
+    if (etapaAtual !== passoServicos || !grade.validar()) return;
+    if (servicosProntos) {
+      mostrarPasso(passoSms);
+      return;
+    }
+    montarSenhas();
     if (formulario.elements.senha.required && !formulario.elements.senha.value) {
-      mostrarPasso(passoSenhas);
-      formulario.elements.senha.focus();
+      status.textContent = 'Volte ao passo Senha e informe a senha das contas Docker pendentes.';
       return;
     }
     const dados = {
       usuarioLogin: formulario.elements.usuarioLogin.value,
       senhas: Object.fromEntries(camposIndividuais().filter(campo => campo.value)
         .map(campo => [campo.dataset.servico, campo.value])),
-      senha: formulario.elements.senha.required ? formulario.elements.senha.value : null
+      senha: formulario.elements.senha.required ? formulario.elements.senha.value : null,
+      destinos: grade.escolhas()
     };
     for (const campo of cadastro.querySelectorAll('input')) dados[campo.name] = campo.value;
-    dados.destinos = grade.escolhas();
-    dados.pularAndroid = pularAndroid || !grade.docker('sms');
-    if (!dados.pularAndroid && usuarioSms) {
-      dados.usuarioSms = usuarioSms.value;
-      dados.senhaSms = senhaSms.value;
-    }
-    dados.whatsappConectado = whatsappConectado;
     executar('', dados);
   });
 })();
