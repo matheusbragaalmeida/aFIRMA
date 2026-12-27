@@ -14,6 +14,36 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+  preparar-operaton:
+    image: postgres:18
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: afirma_dev
+      PGPASSWORD: afirma-dev-postgres
+      OPERATON_DB_SENHA: ${OPERATON_DB_SENHA:-afirma-dev-operaton-db}
+    volumes:
+      - ./docker/operaton-banco.sh:/preparar.sh:ro
+    entrypoint: ["sh", "/preparar.sh"]
+  operaton:
+    image: operaton/operaton:2.2.3@sha256:e5f060c75782ee0efd4e7bc49b6b90f8b960d69dc2ef9c7af9dfaf14b5a689f5
+    depends_on:
+      preparar-operaton:
+        condition: service_completed_successfully
+    command: ["./operaton.sh", "--rest"]
+    environment:
+      DB_DRIVER: org.postgresql.Driver
+      DB_URL: jdbc:postgresql://postgres:5432/operaton
+      DB_USERNAME: operaton
+      DB_PASSWORD: ${OPERATON_DB_SENHA:-afirma-dev-operaton-db}
+      OPERATON_BPM_ADMINUSER_ID: firma
+      OPERATON_BPM_ADMINUSER_PASSWORD: ${OPERATON_SENHA_LOCAL:-afirma-dev-motor}
+      OPERATON_BPM_RUN_AUTH_ENABLED: "true"
+      OPERATON_BPM_AUTHORIZATION_ENABLED: "true"
+      OPERATON_BPM_RUN_CORS_ENABLED: "false"
+      OPERATON_BPM_RUN_EXAMPLE_ENABLED: "false"
   redis:
     image: redis:8
     volumes:
@@ -55,6 +85,12 @@ services:
     ports:
       - "127.0.0.1:${AFIRMA_DEV_PORTA:-8081}:8080"
     environment:
+      OPERATON_URL: ${OPERATON_URL:-http://operaton:8080/engine-rest/}
+      OPERATON_USUARIO: ${OPERATON_USUARIO:-firma}
+      OPERATON_SENHA: ${OPERATON_SENHA:-}
+      OPERATON_SENHA_LOCAL: ${OPERATON_SENHA_LOCAL:-afirma-dev-motor}
+      APP_INSTALACAO_LOCAL_OPERATON: ${APP_INSTALACAO_LOCAL_OPERATON:-}
+      OPERATON_DEFINICAO_ASSINATURA: ${OPERATON_DEFINICAO_ASSINATURA:-}
       SPRING_PROFILES_ACTIVE: local-test
       APP_ENGENHARIA_ATIVA: "${APP_ENGENHARIA_ATIVA:-false}"
       APP_PASSKEY_ORIGEM: ${APP_PASSKEY_ORIGEM:-http://localhost:${AFIRMA_DEV_PORTA:-8081}}
