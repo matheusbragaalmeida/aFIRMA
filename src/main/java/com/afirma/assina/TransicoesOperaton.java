@@ -85,9 +85,15 @@ class TransicoesOperaton {
                     cliente.concluir(c.tarefa(), c.resultado());
                 } else if (!cliente.concluida(c.tarefa(), c.instancia(), c.resultado())) continue;
                 banco.update("""
-                    UPDATE "RdnComandos" SET "Estado"='CONFIRMADO',"Erro"=NULL,
-                        "ReconciliadoEm"=CASE WHEN ? THEN now() END
-                    WHERE "RdnComandoId"=? AND "Estado" IN ('ENVIANDO','INCERTO')
+                    WITH confirmado AS (
+                        UPDATE "RdnComandos" SET "Estado"='CONFIRMADO',"Erro"=NULL,
+                            "ReconciliadoEm"=CASE WHEN ? THEN now() END
+                        WHERE "RdnComandoId"=? AND "Estado" IN ('ENVIANDO','INCERTO')
+                        RETURNING "RdnInstanciaId","Tipo"
+                    )
+                    UPDATE "RdnInstancias" i SET "AtualizadaEm"=now(),
+                        "Estado"=CASE WHEN c."Tipo"='GRAVADO' THEN 'INICIADA' ELSE c."Tipo" END
+                    FROM confirmado c WHERE i."RdnInstanciaId"=c."RdnInstanciaId"
                     """, !novo, c.id());
             } catch (IOException | RuntimeException falha) {
                 banco.update("""
