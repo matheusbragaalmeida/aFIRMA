@@ -24,19 +24,23 @@ class ServicoPreparacaoAssineAi {
     private static final long LIMITE_LOTE = 20L * 1024 * 1024;
     private final FilaConvites fila;
     private final JdbcTemplate banco;
+    private final TransicoesOperaton transicoes;
     private final ValidadorPedidoAssinatura validador;
     private final ServicoCamposPdf pdfs;
     private final ArmazenamentoMinio arquivos;
     private final ObjectMapper json;
     private final HistoricoAssineAi historico;
     private final RegrasNegocio regras;
+    private final ExecucaoOperaton motor;
     private final RepositorioPreparacaoAssineAi repositorio;
 
-    ServicoPreparacaoAssineAi(JdbcTemplate banco, ValidadorPedidoAssinatura validador, ServicoCamposPdf pdfs,
+    ServicoPreparacaoAssineAi(JdbcTemplate banco, TransicoesOperaton transicoes, ValidadorPedidoAssinatura validador, ServicoCamposPdf pdfs,
             ArmazenamentoMinio arquivos, ObjectMapper json, HistoricoAssineAi historico, RegrasNegocio regras,
-            RepositorioPreparacaoAssineAi repositorio, FilaConvites fila) {
+            RepositorioPreparacaoAssineAi repositorio, FilaConvites fila, ExecucaoOperaton motor) {
+        this.motor = motor;
         this.fila = fila;
         this.banco = banco;
+        this.transicoes = transicoes;
         this.validador = validador;
         this.pdfs = pdfs;
         this.arquivos = arquivos;
@@ -44,6 +48,10 @@ class ServicoPreparacaoAssineAi {
         this.historico = historico;
         this.regras = regras;
         this.repositorio = repositorio;
+    }
+
+    void iniciar(UUID id, SessaoPasskey.Acesso acesso) {
+        motor.abrir(id, acesso.usuario(), regras.modeloAssinatura().id());
     }
 
     Map<String, Object> recursos(SessaoPasskey.Acesso acesso) {
@@ -86,7 +94,7 @@ class ServicoPreparacaoAssineAi {
         String resumo = SegredosAssinatura.resumo(json.writeValueAsBytes(List.of(pedido, originais, convitesRecebidos)));
         var agora = OffsetDateTime.now(ZoneOffset.UTC);
         var expira = agora.plusDays(7);
-        var regra = regras.modeloAssinatura();
+        var regra = motor.vincular(id, acesso.usuario());
         int incluido = banco.update("""
             INSERT INTO "AssineAi" ("AssineAiId", "AssineAiNome", "AssineAiNomeEmpresa", "AssineAiNomeDocumento",
                 "AssineAiCriador", "AssineAiCriadaEm", "AssineAiExpiraEm", "AssineAiStatus",
@@ -177,6 +185,7 @@ class ServicoPreparacaoAssineAi {
                     documento.inicio(), documento.fim(), original, json.writeValueAsString(documento.campos()),
                     originais.get(i), agora);
         }
+        transicoes.registrar(id, "preparar", "GRAVADO");
         return convites(id, criador, chaves);
     }
 

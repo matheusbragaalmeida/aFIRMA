@@ -59,46 +59,6 @@
         </div>
       </section>
 
-      <section class="area-trabalho" aria-labelledby="titulo-servicos" tabindex="-1" hidden>
-        <div class="cabecalho-area"><h2 id="titulo-servicos">Serviços</h2></div>
-        <div class="etapa">
-          <fieldset class="campos instalacao-campos" id="escolha-servicos" disabled>
-            <p class="campo-largo">Todos os serviços começam com Docker. O guia usa os contêineres já iniciados. Você pode mudar a origem ou adiar cada serviço antes de clicar em Configurar contas.</p>
-            <div class="campo-largo" id="servicos-guia" th:data-docuseal="${docusealPublico}"
-                 th:data-chatwoot="${chatwootPublico}" th:data-mathesar="${mathesarPublico}"
-                 th:data-controle="${controleLocal}" th:data-recuperar="${recuperarMathesar}"
-                 th:data-reinicio-chatwoot="${reinicioChatwootDisponivel}"></div>
-            <div class="campo-largo" id="limpeza-ambiente" hidden>
-              <button class="botao-carteira" id="instalacao-reiniciar" type="button"
-                      th:data-disponivel="${reinicioAmbienteDisponivel}">Excluir todos os dados da instalação local</button>
-              <small id="limpeza-indisponivel" hidden>O controle de limpeza completa está desativado neste ambiente.</small>
-            </div>
-            <template id="configurar-servico">
-              <div class="origem-servico">
-                <label>Origem
-                  <select class="seletor-posicionamento">
-                    <option value="DOCKER">Docker</option>
-                    <option value="LOCAL">Local autorizado</option>
-                    <option value="EXTERNO">Externo</option>
-                    <option value="DEPOIS">Configurar depois</option>
-                  </select>
-                </label>
-                <label hidden>Domínio HTTPS público
-                  <input type="url" maxlength="267" autocomplete="off" placeholder="https://servico.exemplo.org">
-                </label>
-                <label hidden><input type="checkbox"> <span></span></label>
-                <p role="status"></p>
-                <div>
-                  <button class="botao-carteira" type="button">Testar conexão</button>
-                  <button class="botao-carteira" type="button">Salvar escolha</button>
-                  <button class="botao-carteira" type="button">Cancelar</button>
-                </div>
-              </div>
-            </template>
-          </fieldset>
-        </div>
-      </section>
-
       <section class="area-trabalho" aria-labelledby="titulo-senhas" tabindex="-1" hidden>
         <div class="cabecalho-area"><h2 id="titulo-senhas">Usuário e senha</h2></div>
         <div class="etapa">
@@ -144,6 +104,48 @@
           <a id="instalacao-entrar" class="botao-carteira" href="/entrar" hidden>Entrar com passkey</a>
         </div>
       </section>
+      <section class="area-trabalho" aria-labelledby="titulo-servicos" tabindex="-1" hidden>
+        <div class="cabecalho-area"><h2 id="titulo-servicos">Serviços</h2></div>
+        <div class="etapa">
+          <fieldset class="campos instalacao-campos" id="escolha-servicos" disabled>
+            <p class="campo-largo">Todos os serviços são obrigatórios. Confira as origens e clique em Configurar serviços. O vínculo dos aparelhos de SMS e WhatsApp vem depois.</p>
+            <div class="campo-largo" id="servicos-guia" th:data-docuseal="${docusealPublico}"
+                 th:data-chatwoot="${chatwootPublico}" th:data-mathesar="${mathesarPublico}"
+                 th:data-controle="${controleLocal}" th:data-recuperar="${recuperarMathesar}"
+                 th:data-reinicio-chatwoot="${reinicioChatwootDisponivel}"></div>
+            <div class="campo-largo" id="limpeza-ambiente" hidden>
+              <button class="botao-carteira" id="instalacao-reiniciar" type="button"
+                      th:data-disponivel="${reinicioAmbienteDisponivel}">Excluir todos os dados da instalação local</button>
+              <small id="limpeza-indisponivel" hidden>O controle de limpeza completa está desativado neste ambiente.</small>
+            </div>
+            <template id="configurar-servico">
+              <div class="origem-servico">
+                <label>Origem
+                  <select class="seletor-posicionamento">
+                    <option value="DOCKER">Docker</option>
+                    <option value="LOCAL">Local autorizado</option>
+                    <option value="EXTERNO">Externo</option>
+                  </select>
+                </label>
+                <label hidden>Domínio HTTPS público
+                  <input type="url" maxlength="267" autocomplete="off" placeholder="https://servico.exemplo.org">
+                </label>
+                <label hidden><input type="checkbox"> <span></span></label>
+                <p role="status"></p>
+                <div>
+                  <button class="botao-carteira" type="button">Testar conexão</button>
+                  <button class="botao-carteira" type="button">Salvar escolha</button>
+                  <button class="botao-carteira" type="button">Cancelar</button>
+                </div>
+              </div>
+            </template>
+          </fieldset>
+          <div id="acesso-log-servicos" class="campo-largo" hidden>
+            <button type="button" class="botao-carteira acesso-logs" aria-controls="janela-logs">Abrir log</button>
+          </div>
+        </div>
+      </section>
+
       <section class="area-trabalho" aria-labelledby="titulo-sms" tabindex="-1" hidden>
         <div class="cabecalho-area"><h2 id="titulo-sms">Configurar SMS</h2></div>
         <div class="etapa">
@@ -311,11 +313,11 @@
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">2</span>
-          <span class="modulo-texto"><strong>SERVIÇOS</strong></span>
+          <span class="modulo-texto"><strong>SENHA</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">3</span>
-          <span class="modulo-texto"><strong>SENHA</strong></span>
+          <span class="modulo-texto"><strong>SERVIÇOS</strong></span>
         </div>
         <div class="modulo-wizard inativo">
           <span class="modulo-icone" aria-hidden="true">4</span>

@@ -86,6 +86,7 @@ function montarJanelaLogs() {
   }
   const aplicar = posicionarLogs(janela, barra);
   let origem, fonte, leitura = 0, novos = 0, seguir = true;
+  eventos.classList.add('historico-instalacao');
   const ativa = () => !janela.hidden && !janela.classList.contains('minimizada');
   function mostrarLeitura() {
     if (!ativa()) return;
@@ -119,25 +120,19 @@ function montarJanelaLogs() {
   restaurar.onclick = () => { recolher(false); minimizar.focus({ preventScroll: true }); };
   janela.querySelector('[data-fechar]').onclick = () => {
     janela.hidden = true;
+    hospedar();
     const voltar = [origem, atalho, fonte].find(b => b?.getClientRects().length && (!janela.closest('dialog') || b.closest('dialog[open]')));
     voltar?.focus({ preventScroll: true });
   };
 
-  // O diálogo modal torna o restante da página inerte. Leve a janela e o acesso
-  // para dentro dele até o fechamento, sem desbloquear o formulário.
-  const atalho = document.createElement('button');
-  atalho.type = 'button';
-  atalho.className = 'botao-carteira acesso-logs';
-  atalho.textContent = 'Ver logs';
+  // Apenas a janela acompanha os diálogos. O acesso permanece no passo Serviços.
+  const acessoServicos = document.getElementById('acesso-log-servicos');
+  const atalho = acessoServicos.querySelector('button');
   atalho.onclick = () => abrir(atalho);
   function hospedar() {
     const dialogo = document.querySelector('dialog:modal');
     const destino = dialogo || document.body;
-    if (fonte && dialogo && !dialogo.querySelector('[data-ver-logs]')) {
-      if (atalho.parentNode !== dialogo) dialogo.append(atalho);
-    } else if (fonte && !dialogo && ![...document.querySelectorAll('[data-ver-logs]')].some(b => b.getClientRects().length)) {
-      document.getElementById('instalacao-estado').before(atalho);
-    } else atalho.remove();
+    acessoServicos.hidden = !janela.hidden || !fonte;
     if (destino !== janela.parentNode) {
       destino.append(janela);
       aplicar();
@@ -148,8 +143,8 @@ function montarJanelaLogs() {
   observador.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   function abrir(botao) {
     origem = botao;
-    hospedar();
     janela.hidden = false;
+    hospedar();
     recolher(false);
     barra.focus({ preventScroll: true });
   }
@@ -162,7 +157,7 @@ function montarJanelaLogs() {
         eventos.replaceChildren();
         leitura = novos = 0;
         seguir = true;
-        atalho.textContent = 'Ver logs';
+        atalho.removeAttribute('title');
       }
       if (nova || !fonte) {
         origem = acesso;
@@ -185,7 +180,7 @@ function montarJanelaLogs() {
       item.textContent = texto;
       if (resultado) item.dataset.resultado = resultado;
       eventos.append(item);
-      if (resultado === 'acao' || resultado === 'falha') atalho.textContent = 'Ver logs · Atenção';
+      if (resultado === 'acao' || resultado === 'falha') atalho.title = 'Há pendências no log';
       if (!ativa() || !seguir) pendentes.textContent = '+' + (++novos);
       mostrarLeitura();
     }

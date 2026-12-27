@@ -1,8 +1,8 @@
-function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8n) {
+function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarOrigem) {
   const raiz = document.getElementById('servicos-guia');
   const etapasPorId = new Map();
   const expansao = FirmaTrator.criarExpansao();
-  const origens = { DOCKER: 'Docker', LOCAL: 'Local autorizado', EXTERNO: 'Externo', DEPOIS: 'Configurar depois' };
+  const origens = { DOCKER: 'Docker', LOCAL: 'Local autorizado', EXTERNO: 'Externo' };
   const estados = { PRONTO: 'Pronto', DISPENSADO: 'Adiado', ACESSIVEL: 'Servidor acessível', BLOQUEADO: 'A confirmar' };
   const escolhidos = new Map();
   const confirmados = new Set();
@@ -11,10 +11,11 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
   const bloqueados = new Set();
   let editavel = false;
   let emInstalacao = false;
+  let situacao = {};
   let ids = [];
   let comSenha = [];
   const modo = id => escolhidos.get(id)?.modo || salvos.get(id)?.origem
-    || (salvos.get(id)?.estado === 'DISPENSADO' ? 'DEPOIS' : 'DOCKER');
+    || 'DOCKER';
   const tabela = FirmaTrator.montar({
     elemento: '#servicos-guia', rotulo: 'Serviços da instalação', storageId: 'instalacao-servicos',
     colunas: [{ id: 'nome', nome: 'Serviço' }, { id: 'origem', nome: 'Origem' }, { id: 'estado', nome: 'Estado' }],
@@ -61,6 +62,22 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
           celula.append(link);
         }
       }
+      if (id === 'estado' && item.id === 'operaton') {
+        if (situacao.operatonIndisponivel) celula.textContent = 'Operaton indisponível';
+        const falhas = situacao.pendenciasOperaton || [];
+        if (falhas.length) {
+          const registros = document.createElement('details');
+          const titulo = document.createElement('summary');
+          titulo.textContent = 'Comandos em conferência (' + falhas.length + ')';
+          registros.append(titulo);
+          for (const falha of falhas) {
+            const linha = document.createElement('p');
+            linha.textContent = 'Versão ' + falha.versao + ' · ' + falha.comando + ' · ' + falha.estado + ' · ' + falha.instancia;
+            registros.append(linha);
+          }
+          celula.append(registros);
+        }
+      }
       if (id === 'estado') {
         const resumo = document.createElement('small');
         resumo.dataset.progresso = item.id;
@@ -71,7 +88,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     larguraAcoes: 144, antesDeRenderizarLinhas: expansao.fechar,
     renderAcoes({ id }, celula) {
       const botao = FirmaTabela.botaoAcao('configurar', 'Configurar ' + nomes[id], () => configurar(id, botao));
-      const acoes = salvos.has(id) && !(id === 'n8n' && emInstalacao) ? [] : [expansao.preparar(botao)];
+      const acoes = salvos.has(id) && id !== 'operaton' && !(id === 'n8n' && emInstalacao) ? [] : [expansao.preparar(botao)];
       function adicionar(tipo, texto, executar) {
         const acao = FirmaTabela.botaoAcao(tipo, texto + ' · ' + nomes[id], () => {
           expansao.fechar();
@@ -112,8 +129,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     tabela.definirDados(ids.map(id => ({
       id, nome: nomes[id], origem: origens[modo(id)],
       estado: precisaVinculo(id) ? (confirmados.has(id) ? 'Pronto' : 'Aguardando vínculo')
-        : bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (modo(id) === 'DEPOIS' ? 'Adiado'
-        : escolhidos.has(id) ? 'Servidor acessível' : 'Pendente')
+        : bloqueados.has(id) ? estados.BLOQUEADO : estados[salvos.get(id)?.estado] || (escolhidos.has(id) ? 'Origem escolhida' : 'Pendente')
     })));
   }
 
@@ -142,7 +158,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
       aceite.parentElement.hidden = !dominio;
       painel.querySelector('span').textContent = 'Autorizo testar ' + dominio + ' e usar esse destino para ' + nomes[id]
         + (id === 'maily' ? ', incluindo o conteúdo das prévias de e-mail.' : '.');
-      testar.hidden = seletor.value === 'DEPOIS';
+      testar.hidden = false;
       testar.disabled = externo && (!dominio || !aceite.checked);
       salvar.disabled = !testar.hidden;
       aviso.textContent = testar.hidden ? 'Nenhuma conta será criada.'
@@ -169,7 +185,9 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
         }
         local = resposta.headers.get("X-Destino-Local");
         salvar.disabled = false;
-        aviso.textContent = 'Servidor acessível. O teste não confirma a conta.';
+        aviso.textContent = id === 'operaton'
+          ? 'Consulta à API concluída. A definição será conferida ao iniciar a regra.'
+          : 'Servidor acessível. O teste não confirma a conta.';
       } catch (erro) {
         if (atual === versao) aviso.textContent = erro.message;
       } finally {
@@ -179,11 +197,11 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     salvar.onclick = async () => {
       const destino = escolha();
       confirmados.delete(id);
-      if (id === 'n8n' && emInstalacao && !['LOCAL', 'EXTERNO'].includes(destino.modo)) {
+      if ((id === 'operaton' && situacao.cadastro) || (id === 'n8n' && emInstalacao && !['LOCAL', 'EXTERNO'].includes(destino.modo))) {
         for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = true;
-        aviso.textContent = 'Salvando a origem do n8n…';
+        aviso.textContent = 'Salvando a origem de ' + nomes[id] + '…';
         try {
-          await salvarN8n(destino);
+          await salvarOrigem(destino);
         } catch (erro) {
           for (const campo of painel.querySelectorAll('button, input, select')) campo.disabled = false;
           atualizarTeste();
@@ -206,7 +224,8 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
       raiz.toggleAttribute('data-somente-leitura', !permitir);
       for (const acao of raiz.querySelectorAll('[data-edicao-servico]')) acao.disabled = !permitir;
     },
-    apresentar(etapas, catalogo, emAndamento) {
+    apresentar(etapas, catalogo, emAndamento, dados) {
+      situacao = dados;
       emInstalacao = emAndamento;
       ids = catalogo.map(servico => servico.id);
       comSenha = catalogo.filter(servico => servico.senhaPadrao).map(servico => servico.id);
@@ -218,7 +237,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
         if (e.estado !== 'PENDENTE') progresso.limpar(e.servico);
         etapasPorId.set(e.servico, e);
         if (e.estado === 'BLOQUEADO') bloqueados.add(e.servico);
-        if (['PRONTO', 'DISPENSADO', 'ACESSIVEL'].includes(e.estado)) {
+        if (['PRONTO', 'ACESSIVEL'].includes(e.estado)) {
           if (e.servico === 'n8n' && !e.origem && e.estado === 'PRONTO') {
             e.origem = e.identificador === 'LOCAL' ? 'DOCKER' : 'EXTERNO';
           }
@@ -246,7 +265,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     },
     destinoVinculo: id => precisaVinculo(id) ? escolhidos.get(id) : null,
     async confirmar(id) {
-      if (id === 'n8n' && emInstalacao) await salvarN8n(escolhidos.get(id));
+      if (id === 'n8n' && emInstalacao) await salvarOrigem(escolhidos.get(id));
       else confirmados.add(id);
       atualizar();
     },
@@ -261,7 +280,7 @@ function montarServicos(progresso, nomes, vincular, excluir, recuperar, salvarN8
     validar() {
       const pendente = ids.find(id => precisaVinculo(id) && !confirmados.has(id));
       if (pendente && !document.querySelector('#servicos-guia .origem-servico')) {
-        this.destacar(pendente, 'Vincule a conta ou escolha Configurar depois.');
+        this.destacar(pendente, 'Vincule a conta antes de configurar os serviços.');
         return false;
       }
       const aviso = document.querySelector('#servicos-guia .origem-servico p');

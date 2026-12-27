@@ -430,7 +430,7 @@ servidorHttp.createServer(async (requisicao, resposta) => {
     } else if (partes[3] === 'chatwoot' && partes.length === 4 && requisicao.method === 'GET') {
       respostaJson(resposta, 200, { callback: chatwootInstalacao.endereco(id) });
     } else if (partes[3] === 'chatwoot' && partes.length === 4 && requisicao.method === 'POST') {
-      if (sessoes.get(id)?.estado !== 'CONECTADO') throw new Error('Reconecte o WhatsApp');
+      // O cadastro autenticado da caixa antecede o pareamento. O envio exige conexão.
       await chatwootInstalacao.configurar(id, await corpoJson(requisicao));
       respostaJson(resposta, 200, {});
     } else if (partes[3] === 'historico' && ['GET', 'POST'].includes(requisicao.method)) {
@@ -533,7 +533,12 @@ servidorHttp.createServer(async (requisicao, resposta) => {
     arquivosEmDisco.readdir(diretorio).then(async pastas => {
       for (const id of pastas.filter(pasta => /^[0-9a-f-]{36}$/.test(pasta))) {
         await chatwootInstalacao.ler(id);
-        if (chatwootInstalacao.caixas.has(id)) await conectar(id);
+        if (chatwootInstalacao.caixas.has(id)) {
+          const arquivo = caminhos.join(diretorio, id, 'creds.json');
+          const pareada = await arquivosEmDisco.readFile(arquivo, 'utf8')
+            .then(texto => Boolean(JSON.parse(texto).me?.id)).catch(() => false);
+          if (pareada) await conectar(id);
+        }
       }
     }).catch(erro => console.error('Retomada do WhatsApp:', erro.message));
   }

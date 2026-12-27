@@ -24,6 +24,7 @@ class ServicoColetaAssineAi {
     static final String ACEITE = "Li os documentos apresentados e concordo em assiná-los eletronicamente.";
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ServicoColetaAssineAi.class);
     private final JdbcTemplate banco;
+    private final TransicoesOperaton transicoes;
     private final ArmazenamentoMinio arquivos;
     private final ServicoCamposPdf pdfs;
     private final HistoricoAssineAi historico;
@@ -31,9 +32,10 @@ class ServicoColetaAssineAi {
     private final CofreCertificadoEmpresa cofre;
     private final ServicoAssinaturaPdf assinador;
 
-    ServicoColetaAssineAi(JdbcTemplate banco, ArmazenamentoMinio arquivos, ServicoCamposPdf pdfs,
+    ServicoColetaAssineAi(JdbcTemplate banco, TransicoesOperaton transicoes, ArmazenamentoMinio arquivos, ServicoCamposPdf pdfs,
             HistoricoAssineAi historico, ObjectMapper json, CofreCertificadoEmpresa cofre, ServicoAssinaturaPdf assinador) {
         this.banco = banco;
+        this.transicoes = transicoes;
         this.arquivos = arquivos;
         this.pdfs = pdfs;
         this.historico = historico;
@@ -69,6 +71,7 @@ class ServicoColetaAssineAi {
                 linha.getBoolean(3), linha.getObject(4, Integer.class)), SegredosAssinatura.resumo(token))
                 .stream().findFirst().orElseThrow(ServicoColetaAssineAi::indisponivel);
         if (acesso.assinado()) return;
+        transicoes.registrar(acesso.assinatura(), "assinar", null);
 
         var documentos = banco.query("""
             SELECT "DocumentoId", COALESCE("DocumentoAtualChaveMinio", "DocumentoOriginalChaveMinio"),
@@ -142,6 +145,7 @@ class ServicoColetaAssineAi {
                 WHERE "AssineAiId" = ? AND "SignatarioAssinadoEm" IS NULL)
             """, Boolean.class, acesso.assinatura()));
         if (!pendente) {
+            transicoes.registrar(acesso.assinatura(), "assinar", "FINALIZADO");
             concluirDocumentos(acesso, gravados);
             banco.update("""
                 UPDATE "AssineAi"
@@ -200,6 +204,7 @@ class ServicoColetaAssineAi {
                     AND s."AssineAiId" = a."AssineAiId" AND s."SignatarioAssinadoEm" IS NULL)
             """, assinatura, signatario);
         if (fechadas == 0) throw indisponivel();
+        transicoes.registrar(assinatura, "assinar", "RECUSADO");
         int recusadas = banco.update("""
             UPDATE "AssineAiSignatarios" SET "SignatarioRecusadoEm" = now(), "SignatarioMotivoRecusa" = ?,
                 "SignatarioStatus" = 'RECUSADO' WHERE "SignatarioId" = ? AND "SignatarioAssinadoEm" IS NULL

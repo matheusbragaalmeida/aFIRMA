@@ -107,7 +107,8 @@ public class RegrasNegocio {
                  WHERE "RdnChave" = ? AND "RdnVersao" > 0 ORDER BY "RdnVersao" DESC LIMIT 1
                 """, (linha, indice) -> new ModeloAssinatura(linha.getObject(1, UUID.class),
                 Integer.toString(linha.getInt(2)), linha.getString(3)), CHAVE_ASSINATURA)
-                .stream().findFirst().orElseGet(() -> new ModeloAssinatura(null, "1", referencia));
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Publique a regra e vincule a definição do Operaton antes de iniciar."));
     }
 
     private Rascunho rascunho(UUID id, boolean bloquear) {

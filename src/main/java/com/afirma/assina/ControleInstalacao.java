@@ -129,6 +129,11 @@ class ControleInstalacao {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastro inválido.");
         }
         if (entrada == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastro inválido.");
+        if (pedido.getParameter("canais") != null) {
+            if (entrada.pularAndroid() == null || entrada.whatsappConectado() == null)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme as opções de SMS e WhatsApp.");
+            return semCache(instalacao.confirmarCanais(entrada));
+        }
         return semCache(instalacao.executar(entrada, (id, destino) -> confirmado(pedido, id, destino)));
     }
 
@@ -159,6 +164,8 @@ class ControleInstalacao {
     ResponseEntity<?> testarDestino(
             HttpServletRequest pedido,
             @RequestBody DestinosInstalacao.Escolha escolha) {
+        if ("operaton".equals(pedido.getParameter("salvar")))
+            return semCache(instalacao.alterarOperaton(escolha));
         if ("n8n".equals(pedido.getParameter("salvar"))) {
             var destino = destinos.resolver(escolha);
             if (destino.exigeVinculo() && !confirmado(pedido, "n8n", destino))

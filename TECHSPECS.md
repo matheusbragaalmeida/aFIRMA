@@ -60,7 +60,7 @@ O guia testa cada escolha em `POST /api/instalacao/destino`. O gateway exige ace
 
 Para autorizar um serviço local, defina por exemplo `APP_INSTALACAO_LOCAL_MAILPIT=http://mailpit:8025` no ambiente do Java. O endereço do navegador é opcional e separado, por exemplo `APP_INSTALACAO_LOCAL_MAILPIT_PUBLICO=http://localhost:8025/`. Recrie o Java ao mudar essas variáveis. O navegador não escolhe um IP interno. Docker usa serviços já iniciados no Compose. O guia não inicia contêineres.
 
-A tabela usa o template compartilhado `#configurar-servico` e as ações `configurar` e `vincular` de `FirmaTabela.botaoAcao`. As capacidades de cada integração determinam quando as ações estão disponíveis. O rascunho fica na memória da página. Após o cadastro inicial, a troca de origem do n8n usa `POST /api/instalacao/destino?salvar=n8n` e revalida o destino antes de salvar. A origem local existente precisa estar autorizada em `APP_INSTALACAO_LOCAL_N8N`. Um endereço externo exige HTTPS e confirmação. O teste verifica prontidão sem enviar credenciais. Configurar contas revalida os destinos selecionados e grava as escolhas por serviço em `GlobalServicosInstalacao`. Configurar depois dispensa a etapa. O Maily pode receber o conteúdo das prévias no destino confirmado. Para usar chaves de DocuSeal, SMS ou da ponte WhatsApp, a origem precisa coincidir com o endereço já configurado para a credencial. A seleção do Mailpit se refere à interface web e não altera o transporte SMTP. A configuração individual de credenciais faz parte da #414.
+A tabela usa o template compartilhado `#configurar-servico` e as ações `configurar` e `vincular` de `FirmaTabela.botaoAcao`. As capacidades de cada integração determinam quando as ações estão disponíveis. O rascunho fica na memória da página. Após o cadastro inicial, a troca de origem do n8n usa `POST /api/instalacao/destino?salvar=n8n` e revalida o destino antes de salvar. A origem local existente precisa estar autorizada em `APP_INSTALACAO_LOCAL_N8N`. Um endereço externo exige HTTPS e confirmação. O teste verifica prontidão sem enviar credenciais. Configurar serviços revalida os destinos selecionados e grava as escolhas por serviço em `GlobalServicosInstalacao`. O servidor exige todas as origens. O passo 3 provisiona os serviços. POST `/api/instalacao?canais` confirma os aparelhos sem receber as senhas das contas Docker. O Maily pode receber o conteúdo das prévias no destino confirmado. Para usar chaves de DocuSeal, SMS ou da ponte WhatsApp, a origem precisa coincidir com o endereço já configurado para a credencial. A seleção do Mailpit se refere à interface web e não altera o transporte SMTP. A configuração individual de credenciais faz parte da #414.
 
 ### Inicialização e diagnóstico
 
@@ -115,9 +115,9 @@ docker compose -f compose.local.yaml up -d --build
 
 O Compose local combina [desenvolvimento](compose.dev.yaml) e [gateway](compose.gateway.yaml). O QA do produto usa o ambiente existente em `http://localhost:8081`, com seus registros e volumes. Use `compose.dev.yaml` em outro ambiente apenas quando o isolamento for indispensável. O perfil Spring dos dois ambientes é `local-test`. Nginx faz o proxy local. Para o login por passkey, abra a origem configurada em `APP_PASSKEY_ORIGEM`, por padrão `http://localhost:8081`. Use `localhost` também ao acessar links que dependem dessa origem. A porta padrão do Mailpit é 8025, com SMTP interno na 1025.
 
-### n8n local opcional
+### n8n local
 
-Para uso interno ou pessoal, confira a [licença do n8n](https://github.com/n8n-io/n8n/blob/master/LICENSE.md). O complemento baixa a imagem oficial diretamente do fornecedor. O projeto não inclui o binário. A configuração padrão continua sem n8n.
+Para uso interno ou pessoal, confira a [licença do n8n](https://github.com/n8n-io/n8n/blob/master/LICENSE.md). O complemento baixa a imagem oficial diretamente do fornecedor. O projeto não inclui o binário. O arquivo `compose.local.yaml` inclui o n8n.
 
 Em uma instalação local nova, na raiz, combine os serviços nesta ordem. Em ambiente existente, confirme o projeto e as opções em uso antes de recriar o Java.
 
@@ -253,3 +253,13 @@ O assistente mantém o identificador, as chaves e os arquivos da tentativa na ab
 A chave primária de AssineAi arbitra criações concorrentes. O evento ASSINATURA_CRIADA guarda resumoPedidoV1 em HistoricoDados. A comparação inclui o pedido, os PDFs originais na ordem informada e os resumos das chaves. O criador precisa coincidir. Alterações geram conflito sem gravar novos objetos ou envios. Não há migração. Em registros anteriores, a comparação usa apenas dados preservados de pessoas, documentos, canais e campos. Sem evento de criação ou com dados insuficientes, consulte o Trator.
 
 Nos serviços anteriores de assinatura direta e envelopes, a ordem dos mapas é estável para novas gravações. Durante a janela original de 24 horas, pedidos anteriores ainda podem usar a ordem de iteração de Map.of do JDK da aplicação. A compatibilidade não altera dados persistidos nem estende o prazo.
+
+## Execução pelo Operaton na #466
+
+O [guia de instalação](CONTRIBUTING.md#operaton-no-guia-de-instalação) descreve as origens e a recuperação. O [contrato REST](https://docs.operaton.org/docs/get-started/quick-start/deploy/) usa uma definição identificada por ID, sem seleção implícita da última versão. O campo `definitionId` da resposta de início corresponde a `processDefinitionId` no histórico.
+
+O servidor deriva uma chave do usuário autenticado e do UUID do pedido. Uma transação independente grava a instância e a intenção antes da chamada. A chave única local também segue como `businessKey`. O cliente envia o corpo uma vez, sem redirecionamentos. Um comando pendente ou incerto exige consulta ao histórico por chave. A confirmação exige uma única ocorrência, a mesma definição e um identificador externo. A transação do envelope grava o vínculo de negócio e lê a publicação fixada na instância. A sondagem periódica consulta somente definições e o alerta técnico não inclui segredos.
+
+O [quadro de banco](DATABASE.md) registra as declarações autorizadas. O usuário de provisionamento do PostgreSQL de desenvolvimento tem privilégios administrativos. As contas distintas não substituem uma revisão de privilégios antes de uso em produção.
+
+O piloto executável espera pelas tarefas `preparar` e `assinar`. A gravação do envelope e a conclusão ou recusa registram o comando dentro da transação de negócio. A cada três segundos o expedidor reserva comandos prontos por atualização condicional. Só o vencedor envia a transição. Após perda de resposta, consulta o histórico pelo identificador da tarefa e confere a variável de resultado. O histórico de início usa o filtro `processInstanceBusinessKey`. Uma atividade incerta impede a seguinte na mesma instância. O processamento do PDF e as notificações permanecem nos serviços de domínio. A #472 detalha as quatro telas e as demais atividades do molde.
