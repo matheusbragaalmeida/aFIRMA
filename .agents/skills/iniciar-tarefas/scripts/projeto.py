@@ -4,11 +4,11 @@ import argparse
 import json
 import re
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-REPO = 'matheusbragaalmeida/aFIRMA'
+from repositorio import REPO
+
 OWNER = 'matheusbragaalmeida'
 NUMBER = '6'
 PROJECT_TITLE = 'aFIRMA | Engenharia de Software'
@@ -16,7 +16,7 @@ STATUSES = {'A FAZER', 'EM ANDAMENTO', 'EM REVISÃO', 'INVALIDADO PELO QA', 'EM 
 
 
 def gh(*args, json_out=False):
-    p = subprocess.run(['gh', *args], text=True, capture_output=True)
+    p = subprocess.run(['gh', *args], encoding='utf-8', capture_output=True)
     if p.returncode:
         raise SystemExit(f'gh falhou ({p.returncode}): {p.stderr.strip()}')
     return json.loads(p.stdout) if json_out else p.stdout.strip()
@@ -31,14 +31,21 @@ def project():
 
 def field():
     fields = gh('project', 'field-list', NUMBER, '--owner', OWNER, '--format', 'json', json_out=True)['fields']
-    status = next((f for f in fields if f['name'] == 'Status'), None)
-    if not status or not STATUSES <= {o['name'] for o in status['options']}:
+    candidatos = [f for f in fields if f['name'] == 'Status']
+    if len(candidatos) != 1:
+        raise SystemExit('Campo Status ausente ou ambíguo')
+    status = candidatos[0]
+    nomes = [o['name'] for o in status.get('options', [])]
+    if any(nomes.count(nome) != 1 for nome in STATUSES):
         raise SystemExit('Campo Status mudou; conferir Project antes de escrever')
     return status
 
 
 def items():
-    return gh('project', 'item-list', NUMBER, '--owner', OWNER, '--format', 'json', '--limit', '1000', json_out=True)['items']
+    quadro = gh('project', 'item-list', NUMBER, '--owner', OWNER, '--format', 'json', '--limit', '1000', json_out=True)
+    if quadro.get('totalCount', len(quadro['items'])) > len(quadro['items']) or len(quadro['items']) >= 1000:
+        raise SystemExit('Quadro possivelmente truncado. Confira o Project antes de escolher.')
+    return quadro['items']
 
 
 def itens_da_url(url):
@@ -112,7 +119,7 @@ def do_scan(args):
     project()
     for i in items():
         c = i.get('content', {})
-        if c.get('repository') == REPO:
+        if c.get('repository') == REPO and c.get('type') == 'Issue':
             print(f"{c.get('number','?')}\t{i.get('status','?')}\t{i.get('title','?')}\t{c.get('url','')}")
 
 
@@ -132,6 +139,10 @@ def do_move(args):
     if item.get('status') == args.to:
         print('Já está no status pedido; nenhuma escrita')
         return
+    if item.get('status') not in STATUSES:
+        raise SystemExit('Status atual ausente ou desconhecido. Confira o Project.')
+    if args.to == 'EM PRODUÇÂO' and (i['state'] != 'CLOSED' or item['status'] != 'EM TESTES'):
+        raise SystemExit('Confira o merge, o encerramento e o QA antes da produção.')
     option = next(o for o in f['options'] if o['name'] == args.to)
     cmd = ['project', 'item-edit', '--id', item['id'], '--project-id', p['id'], '--field-id', f['id'], '--single-select-option-id', option['id']]
     if args.dry_run:
@@ -162,7 +173,7 @@ def do_edit(args):
         raise SystemExit('Informe --title ou --body-file')
     if args.title is not None and not args.title.strip():
         raise SystemExit('Título vazio')
-    novo_corpo = Path(args.body_file).read_text() if args.body_file else None
+    novo_corpo = Path(args.body_file).read_text(encoding='utf-8') if args.body_file else None
     if novo_corpo is not None and not novo_corpo.strip():
         raise SystemExit('Corpo vazio')
     atual = issue(args.number)
@@ -185,7 +196,7 @@ def do_edit(args):
 
 
 def do_create(args):
-    body = Path(args.body_file).read_text()
+    body = Path(args.body_file).read_text(encoding='utf-8')
     if not body.strip():
         raise SystemExit('Corpo vazio')
     title = args.title.strip()
@@ -198,6 +209,9 @@ def do_create(args):
     if args.label not in labels or args.milestone not in milestones:
         raise SystemExit('Label ou milestone inexistente; escolha/crie antes de abrir a issue')
     existing = gh('issue', 'list', '--repo', REPO, '--state', 'all', '--limit', '1000', '--json', 'number,title,url', json_out=True)
+    if len(existing) >= 1000:
+        raise SystemExit('Histórico possivelmente truncado. Confira duplicatas antes de criar.')
+    responsavel = gh('api', 'user', '--jq', '.login') if args.assignee == '@me' else args.assignee
     duplicates = [i for i in existing if i['title'].casefold() == title.casefold()]
     if duplicates:
         raise SystemExit('Título já existe: ' + ', '.join(i['url'] for i in duplicates))
@@ -208,15 +222,15 @@ def do_create(args):
              '--assignee', args.assignee, '--label', args.label, '--milestone', args.milestone, '--project', PROJECT_TITLE)
     if not re.fullmatch(r'https://github\.com/matheusbragaalmeida/aFIRMA/issues/\d+', url):
         raise SystemExit(f'Criação inconclusiva: {url}; consulte issues antes de repetir')
-    for attempt in range(4):
+    for attempt in range(3):
         try:
             item_for(url)
             break
         except SystemExit:
-            if attempt == 3: raise
+            if attempt == 2: raise
             time.sleep(1)
     created = issue(int(url.rsplit('/', 1)[-1]))
-    if not created['assignees'] or args.label not in {x['name'] for x in created['labels']} or (created.get('milestone') or {}).get('title') != args.milestone:
+    if responsavel not in {x['login'] for x in created['assignees']} or args.label not in {x['name'] for x in created['labels']} or (created.get('milestone') or {}).get('title') != args.milestone:
         raise SystemExit('Issue criada com metadados incompletos; releia e use metadados.py claim antes de trabalhar')
     print(url)
 

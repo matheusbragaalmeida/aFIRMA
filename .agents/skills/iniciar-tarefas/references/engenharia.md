@@ -35,6 +35,6 @@ Evolua por funcionalidade no monólito Spring. Mantenha instalação, acesso e a
 
 ## Lote da skill ativa
 
-Use `lote.py task <arquivo> <n>` com `--claim`, `--base-sha`, `--worktree` e `--status`. Atualize `--gate`, `--browser-proof`, `--review-rounds`, `--review-caught`, `--qa-rounds`, `--ci-attempts`, `--ci`, `--worker-respawns`, `--pr` e `--note` conforme ocorrerem. Contadores são totais, não incrementos. Registre interrupção com `relay <arquivo> --why <motivo>` e referência usada com `cite <arquivo> <nome>`.
+Use `python3 "$S/lote.py" task <arquivo> <n>` com `--claim`, `--base-sha`, `--worktree` e `--status`. Atualize `--gate`, `--browser-proof`, `--review-rounds`, `--review-caught`, `--qa-rounds`, `--ci-attempts`, `--ci`, `--worker-respawns`, `--pr` e `--note` conforme ocorrerem. Contadores são totais, não incrementos. Registre interrupção com `python3 "$S/lote.py" relay <arquivo> --why <motivo>` e referência usada com `python3 "$S/lote.py" cite <arquivo> <nome>`.
 
-Para retomar, confira `lote.py show <arquivo>`, SHA e estado atual. Use `--retomar-sessao` apenas após conferir a origem. Registre o próximo passo em `--note`. Dados faltantes ficam desconhecidos. Nunca copie modelo ou esforço do exemplo de commit.
+Para retomar, confira `python3 "$S/lote.py" show <arquivo>`, SHA e estado atual. Use `--retomar-sessao` apenas após conferir a origem. Registre o próximo passo em `--note`. Cada `--note` mantém o histórico com horário e sessão. Registre a origem do aceite, a etapa e o SHA, sem dados pessoais ou segredos. Só um lote aberto por issue. Se a issue reabrir após o fechamento do lote, crie outro e referencie o anterior. Dados faltantes ficam desconhecidos. Nunca copie modelo ou esforço do exemplo de commit.

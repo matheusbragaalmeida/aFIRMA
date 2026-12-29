@@ -4,6 +4,8 @@ import argparse
 import json
 import re
 import subprocess
+import sys
+from repositorio import validar
 from pathlib import Path
 from projeto import REPO, gh, issue, item_for
 from metadados import PROJECT_TITLE, sync_pr
@@ -20,29 +22,32 @@ a = p.parse_args()
 if a.execute and not (a.teste_aprovado and a.texto_aprovado):
     p.error('A abertura exige aceite do teste manual e aprovação posterior do título e da descrição.')
 wt = Path(a.worktree).resolve()
+clone = validar(wt)
+if clone != Path.cwd().resolve() or clone == wt:
+    raise SystemExit('Execute na raiz do clone e use um worktree da issue vinculado a ele.')
 branch = subprocess.run(['git', '-C', str(wt), 'branch', '--show-current'], text=True, capture_output=True, check=True).stdout.strip()
 if not branch.startswith(f'{a.number}-'):
     raise SystemExit('Branch não corresponde à issue')
-body = Path(a.body_file).read_text()
-if not re.search(rf'(?m)^Refs #{a.number}\s*$', body):
+body = Path(a.body_file).read_text(encoding='utf-8')
+if re.findall(r'(?m)^Refs #(\d+)[ \t]*$', body) != [str(a.number)]:
     raise SystemExit('Corpo precisa de Refs #<issue>')
 if not re.match(r'^(feat|fix|docs|refactor|test|chore|perf|build|ci)(\([^)]+\))?: .+', a.title):
     raise SystemExit('Título precisa seguir tipo(escopo): ação')
 guard = Path(__file__).with_name('voz-guard.sh')
 subprocess.run(['bash', str(guard), a.body_file], check=True, capture_output=True)
 subprocess.run(['bash', str(guard), '-'], input=a.title, text=True, check=True, capture_output=True)
-subprocess.run(['python3', str(Path(__file__).with_name('receita-guard.py')), a.body_file], check=True)
+subprocess.run([sys.executable, str(Path(__file__).with_name('receita-guard.py')), a.body_file], check=True)
 i = issue(a.number)
-if not i['assignees'] or not i['labels'] or not i.get('milestone'):
+if i['state'] != 'OPEN' or not i['assignees'] or not i['labels'] or not i.get('milestone'):
     raise SystemExit('Issue sem assignee, label ou milestone; rode metadados.py claim ao pegar a tarefa')
 item_for(i['url'])
-campos = 'number,url,state,baseRefName,title,body,headRefOid'
+campos = 'number,url,state,isDraft,isCrossRepository,baseRefName,title,body,headRefOid'
 existing = gh('pr', 'list', '--repo', REPO, '--head', branch, '--state', 'all', '--json', campos, json_out=True)
 if len(existing) > 1: raise SystemExit('Mais de um PR na branch; investigar')
-if existing and (existing[0]['state'] != 'OPEN' or existing[0]['baseRefName'] != 'main'):
-    raise SystemExit('PR existente não está aberto para main. Confira a triagem.')
+if existing and (not existing[0]['isDraft'] or existing[0]['isCrossRepository'] or existing[0]['state'] != 'OPEN' or existing[0]['baseRefName'] != 'main'):
+    raise SystemExit('Exige rascunho interno aberto para main. Confira antes de qualquer push.')
 if not a.execute:
-    print(f'DRY RUN: PR {branch} -> main para {i["url"]}\n{a.title}\n{body}')
+    print(f'DRY RUN: rascunho de PR {branch} -> main para {i["url"]}\n{a.title}\n{body}')
     print(json.dumps({'responsáveis': [x['login'] for x in i['assignees']],
                       'labels': [x['name'] for x in i['labels']],
                       'Project': PROJECT_TITLE, 'milestone': i['milestone']['title']}, ensure_ascii=False))
@@ -68,13 +73,13 @@ if existing:
     sync_pr(argparse.Namespace(issue=a.number, pr=pr['number'], execute=a.execute))
     print(pr['url'])
     raise SystemExit(0)
-cmd = ['gh', 'pr', 'create', '--repo', REPO, '--base', 'main', '--head', branch, '--title', a.title, '--body-file', a.body_file,
+cmd = ['gh', 'pr', 'create', '--draft', '--repo', REPO, '--base', 'main', '--head', branch, '--title', a.title, '--body-file', a.body_file,
        '--milestone', i['milestone']['title'], '--project', PROJECT_TITLE]
 for assignee in i['assignees']: cmd += ['--assignee', assignee['login']]
 for label in i['labels']: cmd += ['--label', label['name']]
 proc = subprocess.run(cmd, cwd=wt, text=True, capture_output=True)
 after = gh('pr', 'list', '--repo', REPO, '--head', branch, '--state', 'all', '--json', campos, json_out=True)
-if (len(after) != 1 or after[0]['baseRefName'] != 'main' or after[0]['state'] != 'OPEN'
+if (len(after) != 1 or not after[0]['isDraft'] or after[0]['isCrossRepository'] or after[0]['baseRefName'] != 'main' or after[0]['state'] != 'OPEN'
         or after[0]['headRefOid'] != sha or not conferir_texto(after[0])):
     raise SystemExit(f'PR inconclusivo: {proc.stderr.strip()}; leia o GitHub antes de tentar de novo')
 sync_pr(argparse.Namespace(issue=a.number, pr=after[0]['number'], execute=True))
