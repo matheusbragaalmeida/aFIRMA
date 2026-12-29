@@ -497,9 +497,10 @@
         <bpmn:outgoing>F_PorPessoa_CanaisEnvio</bpmn:outgoing>
       </bpmn:startEvent>
       <bpmn:inclusiveGateway id="CanaisEnvio" name="Quais canais?" gatewayDirection="Diverging">
-        <bpmn:documentation>Proposta para este recorte. Usar e-mail, WhatsApp ou ambos conforme a seleção de cada signatário. Exigir pelo menos um canal válido neste fluxo. O sistema atual também permite só copiar o link, fora deste recorte.</bpmn:documentation>
+        <bpmn:documentation>Escolher o canal por signatário. O link manual segue direto para o convite. WhatsApp depende de integração.</bpmn:documentation>
         <bpmn:incoming>F_PorPessoa_CanaisEnvio</bpmn:incoming>
         <bpmn:incoming>F_Reenviar_CanaisEnvio</bpmn:incoming>
+        <bpmn:outgoing>F_Manual</bpmn:outgoing>
         <bpmn:outgoing>F_CanaisEnvio_Email</bpmn:outgoing>
         <bpmn:outgoing>F_CanaisEnvio_WhatsApp</bpmn:outgoing>
       </bpmn:inclusiveGateway>
@@ -515,18 +516,19 @@
       </bpmn:sendTask>
       <bpmn:inclusiveGateway id="Juntar" gatewayDirection="Converging">
         <bpmn:documentation>Aguardar o resultado dos canais selecionados para esta pessoa. Dois canais continuam correspondendo a apenas um convite e um aceite.</bpmn:documentation>
+        <bpmn:incoming>F_Manual</bpmn:incoming>
         <bpmn:incoming>F_Email_Juntar</bpmn:incoming>
         <bpmn:incoming>F_WhatsApp_Juntar</bpmn:incoming>
         <bpmn:outgoing>F_Juntar_EnvioOK</bpmn:outgoing>
       </bpmn:inclusiveGateway>
-      <bpmn:exclusiveGateway id="EnvioOK" name="Algum envio aceito?" gatewayDirection="Diverging">
+      <bpmn:exclusiveGateway id="EnvioOK" name="Convite disponível?" gatewayDirection="Diverging">
         <bpmn:documentation>Tratamento proposto. Considerar o retorno dos canais escolhidos. O aceite do provedor não é uma confirmação de recebimento.</bpmn:documentation>
         <bpmn:incoming>F_Juntar_EnvioOK</bpmn:incoming>
         <bpmn:outgoing>F_EnvioOK_Reenviar</bpmn:outgoing>
         <bpmn:outgoing>F_EnvioOK_Acessar</bpmn:outgoing>
       </bpmn:exclusiveGateway>
-      <bpmn:userTask id="Reenviar" name="Corrigir o canal e repetir o envio">
-        <bpmn:documentation>Proposta. Tratar falhas após as tentativas automáticas, sem recriar o pedido. Reenviar apenas nos canais necessários e evitar duplicidade.</bpmn:documentation>
+      <bpmn:userTask id="Reenviar" name="Conferir tentativa de envio">
+        <bpmn:documentation>Aguardar aceite pelo provedor ou acesso com o link individual. Preservar o destinatário e os demais convites.</bpmn:documentation>
         <bpmn:incoming>F_EnvioOK_Reenviar</bpmn:incoming>
         <bpmn:outgoing>F_Reenviar_CanaisEnvio</bpmn:outgoing>
       </bpmn:userTask>
@@ -607,6 +609,9 @@
         <bpmn:incoming>F_Aceitar_Aceite</bpmn:incoming>
       </bpmn:endEvent>
       <bpmn:sequenceFlow id="F_PorPessoa_CanaisEnvio" sourceRef="PorPessoa" targetRef="CanaisEnvio"/>
+      <bpmn:sequenceFlow id="F_Manual" sourceRef="CanaisEnvio" targetRef="Juntar" name="Link manual">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Link manual</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
       <bpmn:sequenceFlow id="F_CanaisEnvio_Email" sourceRef="CanaisEnvio" targetRef="Email" name="E-mail">
         <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Canal selecionado = E-mail</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
@@ -617,11 +622,11 @@
       <bpmn:sequenceFlow id="F_WhatsApp_Juntar" sourceRef="WhatsApp" targetRef="Juntar"/>
       <bpmn:sequenceFlow id="F_Juntar_EnvioOK" sourceRef="Juntar" targetRef="EnvioOK"/>
       <bpmn:sequenceFlow id="F_EnvioOK_Reenviar" sourceRef="EnvioOK" targetRef="Reenviar" name="Não">
-        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Algum envio aceito? Não</bpmn:conditionExpression>
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Convite disponível? Não</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
       <bpmn:sequenceFlow id="F_Reenviar_CanaisEnvio" sourceRef="Reenviar" targetRef="CanaisEnvio"/>
       <bpmn:sequenceFlow id="F_EnvioOK_Acessar" sourceRef="EnvioOK" targetRef="Acessar" name="Sim">
-        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Algum envio aceito? Sim</bpmn:conditionExpression>
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Convite disponível? Sim</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
       <bpmn:sequenceFlow id="F_Acessar_Codigo" sourceRef="Acessar" targetRef="Codigo"/>
       <bpmn:sequenceFlow id="F_Codigo_Informar" sourceRef="Codigo" targetRef="Informar"/>
@@ -1332,6 +1337,13 @@ O WhatsApp precisa de integração. O descarte confirmado e o tratamento de falh
       <bpmndi:BPMNEdge id="F_PorPessoa_CanaisEnvio_di" bpmnElement="F_PorPessoa_CanaisEnvio" bioc:stroke="#435066">
         <di:waypoint x="344" y="1605"/>
         <di:waypoint x="447" y="1605"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Manual_di" bpmnElement="F_Manual" bioc:stroke="#17634d">
+        <di:waypoint x="497" y="1605"/>
+        <di:waypoint x="879" y="1605"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="642" y="1580" width="96" height="16"/>
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_CanaisEnvio_Email_di" bpmnElement="F_CanaisEnvio_Email" bioc:stroke="#2d567a">
         <di:waypoint x="472" y="1580"/>
