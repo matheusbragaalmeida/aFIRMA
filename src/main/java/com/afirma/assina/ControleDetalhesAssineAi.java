@@ -26,9 +26,11 @@ class ControleDetalhesAssineAi {
     private final ArmazenamentoMinio arquivos;
     private final ConfiguracaoPasskey.OrigemPasskey origem;
     private final HistoricoAssineAi historico;
+    private final TransicoesOperaton transicoes;
 
     ControleDetalhesAssineAi(SessaoPasskey sessoes, JdbcTemplate banco, ArmazenamentoMinio arquivos,
-            ConfiguracaoPasskey.OrigemPasskey origem, HistoricoAssineAi historico) {
+            ConfiguracaoPasskey.OrigemPasskey origem, HistoricoAssineAi historico, TransicoesOperaton transicoes) {
+        this.transicoes = transicoes;
         this.sessoes = sessoes;
         this.banco = banco;
         this.arquivos = arquivos;
@@ -115,6 +117,21 @@ class ControleDetalhesAssineAi {
             """, titulo, id);
         if (alteradas == 0) throw naoEncontrada();
         historico.registrar(id, null, "TITULO_EDITADO", null, acesso.identidade(), Map.of("titulo", titulo));
+        return ResponseEntity.noContent().build();
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/assineai/assinaturas/{id}/cancelar")
+    @Transactional
+    ResponseEntity<Void> cancelar(@PathVariable UUID id, HttpServletRequest pedido) {
+        var acesso = exigirOrigem(pedido);
+        int alteradas = banco.update("""
+            UPDATE "AssineAi" SET "AssineAiStatus"='CANCELADO', "AssineAiCanceladaEm"=now()
+            WHERE "AssineAiId"=? AND "AssineAiCriador"=? AND "AssineAiExcluidaEm" IS NULL
+                AND "AssineAiCanceladaEm" IS NULL AND "AssineAiFinalizadaEm" IS NULL AND "AssineAiExpiraEm">now()
+            """, id, acesso.identidade());
+        if (alteradas != 1) throw naoEncontrada();
+        transicoes.registrar(id, "Cancelamento", "CANCELADO", null);
+        historico.registrar(id, null, "ASSINATURA_CANCELADA", "CANCELADO", acesso.identidade(), null);
         return ResponseEntity.noContent().build();
     }
 

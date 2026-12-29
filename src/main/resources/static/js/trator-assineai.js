@@ -155,9 +155,10 @@
       return;
     }
     const vinculos = {
-      ASSINATURA_CRIADA: ['inicio', 'preparar'], CONVITE_GERADO: ['notificar'],
-      CODIGO_EMAIL_ENVIADO: ['assinar'], CONVITE_ABERTO: ['assinar'], ASSINATURA_REGISTRADA: ['assinar'], ASSINATURA_RECUSADA: ['assinar', 'recusado'],
-      ASSINATURA_FINALIZADA: ['finalizar', 'fim']
+      ASSINATURA_CRIADA: ['inicio', 'Preparar', 'Criar'], CONVITE_GERADO: ['Coletar'],
+      CODIGO_EMAIL_ENVIADO: ['Acessar', 'Codigo'], CONVITE_ABERTO: ['Informar', 'ConferirCodigo'], ASSINATURA_REGISTRADA: ['Ler', 'AssinarTela', 'Aceitar'], ASSINATURA_RECUSADA: ['Recusar', 'FimRecusa'],
+      ASSINATURA_CANCELADA: ['Cancelamento', 'FimCancelado'],
+      ASSINATURA_FINALIZADA: ['Concluir', 'fim']
     };
     const etapas = {};
     for (const evento of dados.eventos) {
@@ -234,6 +235,17 @@
         () => alternar(registro, instancia, visualizar, 'detalhes', {
           'Editar título': () => editar.click(),
           'Ver histórico': () => historico.click(),
+          ...(registro.AssineAiStatus === 'AGUARDANDO_ASSINATURA' ? {
+            'Cancelar assinatura': async () => {
+              if (!window.confirm('Cancelar a assinatura e invalidar todos os convites pendentes?')) return;
+              try {
+                await instancia.requisitar(endereco(registro) + '/cancelar', { method: 'POST' });
+                location.reload();
+              } catch (erro) {
+                avisar(erro.message);
+              }
+            }
+          } : {}),
           Excluir: () => excluir.click()
         }));
       FirmaTrator.preencherAcoes(celula, expansao.preparar(visualizar), editar, expansao.preparar(historico), excluir);
