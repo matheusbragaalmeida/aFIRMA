@@ -157,7 +157,8 @@
             d04: 'Persistência · DocumentoId (UUID), DocumentoTitulo (texto), DocumentoOrdem (inteiro), DocumentoPaginaInicio e DocumentoPaginaFim (inteiros)',
             d05: 'Persistência · SignatarioId (UUID), SignatarioNome (texto), SignatarioEmail (texto), SignatarioCPF (texto)',
             d06: 'Saída · Convite · nome, e-mail e canal de notificação',
-            d07: 'Saída · signatarios[].campos[] · tipo, pagina, posicaoX, posicaoY, largura, altura e rotacao'
+            d07: 'Persistência · AssineAiDocumentos.DocumentoColecaoDeDivArrastavel',
+            d08: 'Memória · signatarios[].campos[] · tipo, pagina, posicaoX, posicaoY, largura, altura e rotacao'
           };
           texto(linha, 'small', campos[item.id] || item.tipo);
           texto(linha, 'small', 'Nós relacionados · ' + item.etapas.filter(no => no !== id).join(', '));

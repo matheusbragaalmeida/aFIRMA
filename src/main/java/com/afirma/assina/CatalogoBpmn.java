@@ -34,6 +34,7 @@ final class CatalogoBpmn {
         tela("t05", "Componente", "Posição dos campos", "camada-campos");
         script("d01", "Dados", "Coleção", "Signatários", "const signatarios");
         script("d02", "Dados", "Coleção", "Documentos", "const documentos");
+        script("d08", "Dados", "Coleção", "Campos por signatário", "signatario.campos.push");
         script("d03", "Dados", "Armazenamento", "sessionStorage", "assineai-preparacao");
         recursos.add(new Recurso("d07", 1, "Dados", "Coluna", "Campos",
                 "AssineAiDocumentos.DocumentoColecaoDeDivArrastavel", "Engenharia",
@@ -67,6 +68,7 @@ final class CatalogoBpmn {
             case "t02", "c03" -> List.of("Signatarios", "ChecarPessoas", "ExibirErros");
             case "d02" -> List.of("Documentos", "ChecarPdf", "Campos", "Finalizar");
             case "t03", "c02" -> List.of("Documentos", "ChecarPdf", "IndicarPdf");
+            case "d08" -> List.of("Campos", "ChecarCampos", "Finalizar");
             case "d07" -> List.of("Campos", "ChecarCampos", "Finalizar", "Criar");
             case "t04", "t05", "c01" -> List.of("Campos", "ChecarCampos", "IndicarCampo");
             case "t06", "c08", "d03" -> List.of("Finalizar", "Revisar", "IndicarRevisao");
@@ -76,6 +78,16 @@ final class CatalogoBpmn {
             case "c05" -> List.of("Email", "Reenviar");
             case "c06" -> List.of("Acessar", "ConferirCodigo");
             case "c07" -> List.of("Concluir", "ChecarPdf", "Aceitar");
+            default -> List.of();
+        });
+        todos.addAll(switch (id) {
+            case "d01", "c03" -> List.of("Lista", "ListaParaCampos", "ListaParaFinalizar");
+            case "d02", "c02" -> List.of("ListaDocumentos", "ListaDocumentosParaCampos",
+                    "ListaDocumentosParaFinalizar");
+            case "d08", "c01" -> List.of("ListaCampos", "ListaCamposParaFinalizar");
+            case "d03", "c08" -> List.of("Solicitacao", "PedidoRevisado");
+            case "d04", "d05", "d07", "d06", "c05" -> List.of("Banco");
+            case "c04" -> List.of("PedidoRevisado", "Banco");
             default -> List.of();
         });
         return todos.stream().distinct().toList();

@@ -33,6 +33,7 @@ class FontesBpmn implements WebMvcConfigurer {
             Map.entry("d04", new Entrada(SQL, "AssineAiDocumentos")),
             Map.entry("d05", new Entrada(SQL, "AssineAiSignatarios")),
             Map.entry("d06", new Entrada(SERVICO, "Criado convites(")),
+            Map.entry("d08", new Entrada(WIZARD, "signatario.campos.push")),
             Map.entry("d07", new Entrada(SQL, "DocumentoColecaoDeDivArrastavel")));
 
     @Override

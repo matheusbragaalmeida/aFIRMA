@@ -17,7 +17,9 @@ final class ValidadorRegraBpmn {
   static final Set<String> VINCULOS = Set.of("inicio", "Preparar", "Signatarios", "ChecarPessoas",
       "Documentos", "ChecarPdf", "Campos", "ChecarCampos", "Finalizar", "Revisar", "Criar", "Coletar",
       "Email", "WhatsApp", "Acessar", "Codigo", "Informar", "Ler", "AssinarTela", "Aceitar", "Recusar",
-      "Concluir", "fim");
+      "Concluir", "fim", "Lista", "ListaParaCampos", "ListaParaFinalizar",
+      "ListaDocumentos", "ListaDocumentosParaCampos", "ListaDocumentosParaFinalizar",
+      "ListaCampos", "ListaCamposParaFinalizar", "Solicitacao", "PedidoRevisado", "Banco");
 
   private ValidadorRegraBpmn() {}
 
