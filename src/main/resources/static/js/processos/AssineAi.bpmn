@@ -1,0 +1,1607 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Def_AssineAi" targetNamespace="https://afirma/processos" exporter="aFIRMA | AssineAi">
+  <bpmn:error id="Erro_Recusa" name="Recusa registrada" errorCode="Recusa"/>
+  <bpmn:error id="Erro_Inconsistencia" name="Criação rejeitada" errorCode="Inconsistencia"/>
+  <bpmn:error id="Erro_SemRetorno" name="Confirmação indisponível" errorCode="SemRetorno"/>
+  <bpmn:message id="Msg_Cancelar" name="Cancelamento da solicitação"/>
+  <bpmn:message id="Msg_Desistir" name="Descarte confirmado"/>
+  <bpmn:collaboration id="Colaboracao">
+    <bpmn:participant id="Firma" name="aFIRMA   /   AssineAi     •     Assinatura digital" processRef="AssineAi"/>
+  </bpmn:collaboration>
+  <bpmn:process id="AssineAi" name="Preparar e coletar assinaturas digitais" isExecutable="false">
+    <bpmn:documentation>Modelo funcional do AssineAi. Base local d1a354f, rota /preparar-assinaturas. Em âmbar, possibilidades propostas e ainda não confirmadas no produto. O código de e-mail precede a leitura e a assinatura na tela. O envio do convite por WhatsApp é uma extensão. Este modelo descreve o processo e não executa envios.</bpmn:documentation>
+    <bpmn:startEvent id="inicio" name="Nova assinatura">
+      <bpmn:outgoing>F_inicio_Preparar</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="Preparar" name="01    •    Preparar a solicitação de assinatura">
+      <bpmn:documentation>O solicitante preenche quatro etapas. Os dados permanecem em memória enquanto a página estiver aberta. A prévia de PDF usa o servidor e não cria um convite. Voltar mantém os valores. Se a empresa estiver incompleta, regularize o cadastro antes do preenchimento. Ao concluir, o subprocesso fornece a solicitação revisada para a gravação.</bpmn:documentation>
+      <bpmn:incoming>F_inicio_Preparar</bpmn:incoming>
+      <bpmn:incoming>F_Corrigir_Preparar</bpmn:incoming>
+      <bpmn:outgoing>F_Preparar_Criar</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataOutput id="Out_Preparar_PedidoRevisado" name="Solicitação" isCollection="false"/>
+        <bpmn:inputSet id="Inputs_Preparar"/>
+        <bpmn:outputSet id="Outputs_Preparar">
+          <bpmn:dataOutputRefs>Out_Preparar_PedidoRevisado</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataOutputAssociation id="Da_Out_Preparar_PedidoRevisado">
+        <bpmn:sourceRef>Out_Preparar_PedidoRevisado</bpmn:sourceRef>
+        <bpmn:targetRef>PedidoRevisado</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:laneSet id="Raias_Preparar">
+        <bpmn:lane id="Usuario" name="Solicitante">
+          <bpmn:flowNodeRef>Abrir</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Signatarios</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Documentos</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Campos</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Finalizar</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="Sistema" name="AssineAi">
+          <bpmn:flowNodeRef>ChecarPessoas</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>PessoasOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>ExibirErros</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>ChecarPdf</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>PdfOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>IndicarPdf</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>ChecarCampos</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>CamposOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>IndicarCampo</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Revisar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>PedidoOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>IndicarRevisao</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Pronto</bpmn:flowNodeRef>
+        </bpmn:lane>
+      </bpmn:laneSet>
+      <bpmn:startEvent id="Abrir">
+        <bpmn:outgoing>F_Abrir_Signatarios</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="Signatarios" name="1. Configurar signatários">
+        <bpmn:documentation>Adicionar, remover ou editar pessoas antes de avançar. Nome e e-mail são obrigatórios. A configuração inicial é assinatura na tela. O convite por e-mail depende da disponibilidade. Para a proposta de WhatsApp, exigir celular com DDD e canal ativo. O código por e-mail será pedido ao abrir o convite.</bpmn:documentation>
+        <bpmn:incoming>F_ExibirErros_Signatarios</bpmn:incoming>
+        <bpmn:incoming>F_Documentos_Signatarios</bpmn:incoming>
+        <bpmn:incoming>F_Abrir_Signatarios</bpmn:incoming>
+        <bpmn:outgoing>F_Signatarios_ChecarPessoas</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataOutput id="Out_Signatarios_Lista" name="Signatários" isCollection="true"/>
+          <bpmn:inputSet id="Inputs_Signatarios"/>
+          <bpmn:outputSet id="Outputs_Signatarios">
+            <bpmn:dataOutputRefs>Out_Signatarios_Lista</bpmn:dataOutputRefs>
+          </bpmn:outputSet>
+        </bpmn:ioSpecification>
+        <bpmn:dataOutputAssociation id="Da_Out_Signatarios_Lista">
+          <bpmn:sourceRef>Out_Signatarios_Lista</bpmn:sourceRef>
+          <bpmn:targetRef>Lista</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="ChecarPessoas" name="Validar dados dos signatários">
+        <bpmn:documentation>A tela verifica os dados pessoais fornecidos, nome, e-mail, celular quando necessário e disponibilidade dos canais. A API limita a 100 pessoas. Não foi presumido que e-mails iguais sejam rejeitados.</bpmn:documentation>
+        <bpmn:incoming>F_Signatarios_ChecarPessoas</bpmn:incoming>
+        <bpmn:outgoing>F_ChecarPessoas_PessoasOK</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataInput id="In_ChecarPessoas_Lista" name="Signatários" isCollection="true"/>
+          <bpmn:inputSet id="Inputs_ChecarPessoas">
+            <bpmn:dataInputRefs>In_ChecarPessoas_Lista</bpmn:dataInputRefs>
+          </bpmn:inputSet>
+          <bpmn:outputSet id="Outputs_ChecarPessoas"/>
+        </bpmn:ioSpecification>
+        <bpmn:dataInputAssociation id="Da_In_ChecarPessoas_Lista">
+          <bpmn:sourceRef>Lista</bpmn:sourceRef>
+          <bpmn:targetRef>In_ChecarPessoas_Lista</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="PessoasOK" name="Signatários válidos?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_ChecarPessoas_PessoasOK</bpmn:incoming>
+        <bpmn:outgoing>F_PessoasOK_ExibirErros</bpmn:outgoing>
+        <bpmn:outgoing>F_PessoasOK_Documentos</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="ExibirErros" name="Exibir erros de cadastro">
+        <bpmn:documentation>Apresentar a inconsistência e manter os valores já informados. Corrigir antes de repetir a validação.</bpmn:documentation>
+        <bpmn:incoming>F_PessoasOK_ExibirErros</bpmn:incoming>
+        <bpmn:outgoing>F_ExibirErros_Signatarios</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:userTask id="Documentos" name="2. Adicionar e nomear PDFs">
+        <bpmn:documentation>Selecionar de 1 a 10 PDFs. Ao retirar um documento, rever os campos vinculados. Um arquivo novo precisa ter suas páginas verificadas antes da revisão final.</bpmn:documentation>
+        <bpmn:incoming>F_PessoasOK_Documentos</bpmn:incoming>
+        <bpmn:incoming>F_IndicarPdf_Documentos</bpmn:incoming>
+        <bpmn:incoming>F_Campos_Documentos</bpmn:incoming>
+        <bpmn:outgoing>F_Documentos_Signatarios</bpmn:outgoing>
+        <bpmn:outgoing>F_Documentos_ChecarPdf</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataOutput id="Out_Documentos_ListaDocumentos" name="Documentos" isCollection="true"/>
+          <bpmn:inputSet id="Inputs_Documentos"/>
+          <bpmn:outputSet id="Outputs_Documentos">
+            <bpmn:dataOutputRefs>Out_Documentos_ListaDocumentos</bpmn:dataOutputRefs>
+          </bpmn:outputSet>
+        </bpmn:ioSpecification>
+        <bpmn:dataOutputAssociation id="Da_Out_Documentos_ListaDocumentos">
+          <bpmn:sourceRef>Out_Documentos_ListaDocumentos</bpmn:sourceRef>
+          <bpmn:targetRef>ListaDocumentos</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="ChecarPdf" name="Verificar PDFs e contar páginas">
+        <bpmn:documentation>O servidor conta as páginas na preparação. A criação controla o lote de até 10 documentos, 20 MB e 100 páginas no total. Um erro identifica o PDF que precisa ser corrigido.</bpmn:documentation>
+        <bpmn:incoming>F_Documentos_ChecarPdf</bpmn:incoming>
+        <bpmn:outgoing>F_ChecarPdf_PdfOK</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataInput id="In_ChecarPdf_ListaDocumentos" name="Documentos" isCollection="true"/>
+          <bpmn:inputSet id="Inputs_ChecarPdf">
+            <bpmn:dataInputRefs>In_ChecarPdf_ListaDocumentos</bpmn:dataInputRefs>
+          </bpmn:inputSet>
+          <bpmn:outputSet id="Outputs_ChecarPdf"/>
+        </bpmn:ioSpecification>
+        <bpmn:dataInputAssociation id="Da_In_ChecarPdf_ListaDocumentos">
+          <bpmn:sourceRef>ListaDocumentos</bpmn:sourceRef>
+          <bpmn:targetRef>In_ChecarPdf_ListaDocumentos</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="PdfOK" name="PDFs válidos?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_ChecarPdf_PdfOK</bpmn:incoming>
+        <bpmn:outgoing>F_PdfOK_IndicarPdf</bpmn:outgoing>
+        <bpmn:outgoing>F_PdfOK_Campos</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="IndicarPdf" name="Indicar PDF com problema">
+        <bpmn:documentation>Apresentar a inconsistência e manter os valores já informados. Corrigir antes de repetir a validação.</bpmn:documentation>
+        <bpmn:incoming>F_PdfOK_IndicarPdf</bpmn:incoming>
+        <bpmn:outgoing>F_IndicarPdf_Documentos</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:userTask id="Campos" name="3. Posicionar campos na tela">
+        <bpmn:documentation>Escolher pessoa, PDF e página. Posicionar e ajustar o campo de assinatura dentro da página. Se o participante mudar, conferir os vínculos antes de avançar.</bpmn:documentation>
+        <bpmn:incoming>F_PdfOK_Campos</bpmn:incoming>
+        <bpmn:incoming>F_IndicarCampo_Campos</bpmn:incoming>
+        <bpmn:incoming>F_Finalizar_Campos</bpmn:incoming>
+        <bpmn:outgoing>F_Campos_Documentos</bpmn:outgoing>
+        <bpmn:outgoing>F_Campos_ChecarCampos</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataInput id="In_Campos_ListaParaCampos" name="Signatários" isCollection="true"/>
+          <bpmn:dataInput id="In_Campos_ListaDocumentosParaCampos" name="Documentos" isCollection="true"/>
+          <bpmn:dataOutput id="Out_Campos_ListaCampos" name="Campos dos documentos" isCollection="true"/>
+          <bpmn:inputSet id="Inputs_Campos">
+            <bpmn:dataInputRefs>In_Campos_ListaParaCampos</bpmn:dataInputRefs>
+            <bpmn:dataInputRefs>In_Campos_ListaDocumentosParaCampos</bpmn:dataInputRefs>
+          </bpmn:inputSet>
+          <bpmn:outputSet id="Outputs_Campos">
+            <bpmn:dataOutputRefs>Out_Campos_ListaCampos</bpmn:dataOutputRefs>
+          </bpmn:outputSet>
+        </bpmn:ioSpecification>
+        <bpmn:dataInputAssociation id="Da_In_Campos_ListaParaCampos">
+          <bpmn:sourceRef>ListaParaCampos</bpmn:sourceRef>
+          <bpmn:targetRef>In_Campos_ListaParaCampos</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataInputAssociation id="Da_In_Campos_ListaDocumentosParaCampos">
+          <bpmn:sourceRef>ListaDocumentosParaCampos</bpmn:sourceRef>
+          <bpmn:targetRef>In_Campos_ListaDocumentosParaCampos</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Da_Out_Campos_ListaCampos">
+          <bpmn:sourceRef>Out_Campos_ListaCampos</bpmn:sourceRef>
+          <bpmn:targetRef>ListaCampos</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="ChecarCampos" name="Verificar campos e vínculos">
+        <bpmn:documentation>Para avançar é necessário um campo por signatário e no máximo 100 campos. O servidor também exige ao menos um campo por documento e verifica as posições ao criar.</bpmn:documentation>
+        <bpmn:incoming>F_Campos_ChecarCampos</bpmn:incoming>
+        <bpmn:outgoing>F_ChecarCampos_CamposOK</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataInput id="In_ChecarCampos_ListaCampos" name="Campos dos documentos" isCollection="true"/>
+          <bpmn:inputSet id="Inputs_ChecarCampos">
+            <bpmn:dataInputRefs>In_ChecarCampos_ListaCampos</bpmn:dataInputRefs>
+          </bpmn:inputSet>
+          <bpmn:outputSet id="Outputs_ChecarCampos"/>
+        </bpmn:ioSpecification>
+        <bpmn:dataInputAssociation id="Da_In_ChecarCampos_ListaCampos">
+          <bpmn:sourceRef>ListaCampos</bpmn:sourceRef>
+          <bpmn:targetRef>In_ChecarCampos_ListaCampos</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="CamposOK" name="Campos válidos?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_ChecarCampos_CamposOK</bpmn:incoming>
+        <bpmn:outgoing>F_CamposOK_IndicarCampo</bpmn:outgoing>
+        <bpmn:outgoing>F_CamposOK_Finalizar</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="IndicarCampo" name="Indicar campos pendentes">
+        <bpmn:documentation>Apresentar a inconsistência e manter os valores já informados. Corrigir antes de repetir a validação.</bpmn:documentation>
+        <bpmn:incoming>F_CamposOK_IndicarCampo</bpmn:incoming>
+        <bpmn:outgoing>F_IndicarCampo_Campos</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:userTask id="Finalizar" name="4. Nomear, revisar e confirmar">
+        <bpmn:documentation>Informar o nome da solicitação, conferir participantes, canais, documentos e campos. Voltar permite correções. Criar convites solicita a gravação. O botão fica bloqueado durante o envio.</bpmn:documentation>
+        <bpmn:incoming>F_CamposOK_Finalizar</bpmn:incoming>
+        <bpmn:incoming>F_IndicarRevisao_Finalizar</bpmn:incoming>
+        <bpmn:outgoing>F_Finalizar_Campos</bpmn:outgoing>
+        <bpmn:outgoing>F_Finalizar_Revisar</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataInput id="In_Finalizar_ListaParaFinalizar" name="Signatários" isCollection="true"/>
+          <bpmn:dataInput id="In_Finalizar_ListaDocumentosParaFinalizar" name="Documentos" isCollection="true"/>
+          <bpmn:dataInput id="In_Finalizar_ListaCamposParaFinalizar" name="Campos dos documentos" isCollection="true"/>
+          <bpmn:dataOutput id="Out_Finalizar_Solicitacao" name="Solicitação" isCollection="false"/>
+          <bpmn:inputSet id="Inputs_Finalizar">
+            <bpmn:dataInputRefs>In_Finalizar_ListaParaFinalizar</bpmn:dataInputRefs>
+            <bpmn:dataInputRefs>In_Finalizar_ListaDocumentosParaFinalizar</bpmn:dataInputRefs>
+            <bpmn:dataInputRefs>In_Finalizar_ListaCamposParaFinalizar</bpmn:dataInputRefs>
+          </bpmn:inputSet>
+          <bpmn:outputSet id="Outputs_Finalizar">
+            <bpmn:dataOutputRefs>Out_Finalizar_Solicitacao</bpmn:dataOutputRefs>
+          </bpmn:outputSet>
+        </bpmn:ioSpecification>
+        <bpmn:dataInputAssociation id="Da_In_Finalizar_ListaParaFinalizar">
+          <bpmn:sourceRef>ListaParaFinalizar</bpmn:sourceRef>
+          <bpmn:targetRef>In_Finalizar_ListaParaFinalizar</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataInputAssociation id="Da_In_Finalizar_ListaDocumentosParaFinalizar">
+          <bpmn:sourceRef>ListaDocumentosParaFinalizar</bpmn:sourceRef>
+          <bpmn:targetRef>In_Finalizar_ListaDocumentosParaFinalizar</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataInputAssociation id="Da_In_Finalizar_ListaCamposParaFinalizar">
+          <bpmn:sourceRef>ListaCamposParaFinalizar</bpmn:sourceRef>
+          <bpmn:targetRef>In_Finalizar_ListaCamposParaFinalizar</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Da_Out_Finalizar_Solicitacao">
+          <bpmn:sourceRef>Out_Finalizar_Solicitacao</bpmn:sourceRef>
+          <bpmn:targetRef>Solicitacao</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="Revisar" name="Revalidar dados e canais">
+        <bpmn:documentation>Verificar o nome, os PDFs já conferidos, dados de cada pessoa, campos e recursos da empresa. Os limites finais da API também se aplicam na criação.</bpmn:documentation>
+        <bpmn:incoming>F_Finalizar_Revisar</bpmn:incoming>
+        <bpmn:outgoing>F_Revisar_PedidoOK</bpmn:outgoing>
+        <bpmn:ioSpecification>
+          <bpmn:dataInput id="In_Revisar_Solicitacao" name="Solicitação" isCollection="false"/>
+          <bpmn:inputSet id="Inputs_Revisar">
+            <bpmn:dataInputRefs>In_Revisar_Solicitacao</bpmn:dataInputRefs>
+          </bpmn:inputSet>
+          <bpmn:outputSet id="Outputs_Revisar"/>
+        </bpmn:ioSpecification>
+        <bpmn:dataInputAssociation id="Da_In_Revisar_Solicitacao">
+          <bpmn:sourceRef>Solicitacao</bpmn:sourceRef>
+          <bpmn:targetRef>In_Revisar_Solicitacao</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="PedidoOK" name="Tudo pronto?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_Revisar_PedidoOK</bpmn:incoming>
+        <bpmn:outgoing>F_PedidoOK_IndicarRevisao</bpmn:outgoing>
+        <bpmn:outgoing>F_PedidoOK_Pronto</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="IndicarRevisao" name="Exibir pendências da revisão">
+        <bpmn:documentation>Apresentar a inconsistência e manter os valores já informados. Corrigir antes de repetir a validação.</bpmn:documentation>
+        <bpmn:incoming>F_PedidoOK_IndicarRevisao</bpmn:incoming>
+        <bpmn:outgoing>F_IndicarRevisao_Finalizar</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Pronto" name="Dados prontos">
+        <bpmn:incoming>F_PedidoOK_Pronto</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:dataObject id="Lista_base" name="Signatários" isCollection="true">
+        <bpmn:documentation>Cada signatário tem identificação, e-mail e canais. A validação, o posicionamento dos campos e a revisão leem a mesma coleção.</bpmn:documentation>
+      </bpmn:dataObject>
+      <bpmn:dataObjectReference id="Lista" name="Signatários [em elaboração]" dataObjectRef="Lista_base">
+        <bpmn:documentation>Cada signatário tem identificação, e-mail e canais. A validação, o posicionamento dos campos e a revisão leem a mesma coleção.</bpmn:documentation>
+        <bpmn:dataState id="Estado_Lista" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObject id="ListaDocumentos_base" name="Documentos" isCollection="true">
+        <bpmn:documentation>PDFs selecionados, seus nomes e identificadores. A conferência registra o total de páginas de cada PDF. O posicionamento e a revisão consultam esses documentos.</bpmn:documentation>
+      </bpmn:dataObject>
+      <bpmn:dataObjectReference id="ListaDocumentos" name="Documentos [em elaboração]" dataObjectRef="ListaDocumentos_base">
+        <bpmn:documentation>PDFs selecionados, seus nomes e identificadores. A conferência registra o total de páginas de cada PDF. O posicionamento e a revisão consultam esses documentos.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaDocumentos" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObject id="ListaCampos_base" name="Campos dos documentos" isCollection="true">
+        <bpmn:documentation>Cada campo vincula um signatário a um documento, página e posição. No código, os campos ficam agrupados por signatário. A coleção aqui representa o conjunto desses vínculos.</bpmn:documentation>
+      </bpmn:dataObject>
+      <bpmn:dataObjectReference id="ListaCampos" name="Campos dos documentos [em elaboração]" dataObjectRef="ListaCampos_base">
+        <bpmn:documentation>Cada campo vincula um signatário a um documento, página e posição. No código, os campos ficam agrupados por signatário. A coleção aqui representa o conjunto desses vínculos.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaCampos" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObject id="Solicitacao_base" name="Solicitação" isCollection="false">
+        <bpmn:documentation>A revisão consolida nome, signatários, PDFs, campos e canais. A solicitação segue para a gravação somente se passar pela validação final.</bpmn:documentation>
+      </bpmn:dataObject>
+      <bpmn:dataObjectReference id="Solicitacao" name="Solicitação [em revisão]" dataObjectRef="Solicitacao_base">
+        <bpmn:documentation>A revisão consolida nome, signatários, PDFs, campos e canais. A solicitação segue para a gravação somente se passar pela validação final.</bpmn:documentation>
+        <bpmn:dataState id="Estado_Solicitacao" name="em revisão"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObjectReference id="ListaParaCampos" name="Signatários [em elaboração]" dataObjectRef="Lista_base">
+        <bpmn:documentation>Cada signatário tem identificação, e-mail e canais. A validação, o posicionamento dos campos e a revisão leem a mesma coleção.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaParaCampos" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObjectReference id="ListaDocumentosParaCampos" name="Documentos [em elaboração]" dataObjectRef="ListaDocumentos_base">
+        <bpmn:documentation>PDFs selecionados, seus nomes e identificadores. A conferência registra o total de páginas de cada PDF. O posicionamento e a revisão consultam esses documentos.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaDocumentosParaCampos" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObjectReference id="ListaParaFinalizar" name="Signatários [em elaboração]" dataObjectRef="Lista_base">
+        <bpmn:documentation>Cada signatário tem identificação, e-mail e canais. A validação, o posicionamento dos campos e a revisão leem a mesma coleção.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaParaFinalizar" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObjectReference id="ListaDocumentosParaFinalizar" name="Documentos [em elaboração]" dataObjectRef="ListaDocumentos_base">
+        <bpmn:documentation>PDFs selecionados, seus nomes e identificadores. A conferência registra o total de páginas de cada PDF. O posicionamento e a revisão consultam esses documentos.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaDocumentosParaFinalizar" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:dataObjectReference id="ListaCamposParaFinalizar" name="Campos dos documentos [em elaboração]" dataObjectRef="ListaCampos_base">
+        <bpmn:documentation>Cada campo vincula um signatário a um documento, página e posição. No código, os campos ficam agrupados por signatário. A coleção aqui representa o conjunto desses vínculos.</bpmn:documentation>
+        <bpmn:dataState id="Estado_ListaCamposParaFinalizar" name="em elaboração"/>
+      </bpmn:dataObjectReference>
+      <bpmn:sequenceFlow id="F_Signatarios_ChecarPessoas" sourceRef="Signatarios" targetRef="ChecarPessoas" name="Avançar"/>
+      <bpmn:sequenceFlow id="F_ChecarPessoas_PessoasOK" sourceRef="ChecarPessoas" targetRef="PessoasOK"/>
+      <bpmn:sequenceFlow id="F_PessoasOK_ExibirErros" sourceRef="PessoasOK" targetRef="ExibirErros" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Signatários válidos? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_ExibirErros_Signatarios" sourceRef="ExibirErros" targetRef="Signatarios"/>
+      <bpmn:sequenceFlow id="F_PessoasOK_Documentos" sourceRef="PessoasOK" targetRef="Documentos" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Signatários válidos? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Documentos_Signatarios" sourceRef="Documentos" targetRef="Signatarios" name="Voltar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Ação = Voltar</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Documentos_ChecarPdf" sourceRef="Documentos" targetRef="ChecarPdf" name="Avançar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Ação = Avançar</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_ChecarPdf_PdfOK" sourceRef="ChecarPdf" targetRef="PdfOK"/>
+      <bpmn:sequenceFlow id="F_PdfOK_IndicarPdf" sourceRef="PdfOK" targetRef="IndicarPdf" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">PDFs válidos? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_IndicarPdf_Documentos" sourceRef="IndicarPdf" targetRef="Documentos"/>
+      <bpmn:sequenceFlow id="F_PdfOK_Campos" sourceRef="PdfOK" targetRef="Campos" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">PDFs válidos? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Campos_Documentos" sourceRef="Campos" targetRef="Documentos" name="Voltar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Ação = Voltar</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Campos_ChecarCampos" sourceRef="Campos" targetRef="ChecarCampos" name="Avançar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Ação = Avançar</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_ChecarCampos_CamposOK" sourceRef="ChecarCampos" targetRef="CamposOK"/>
+      <bpmn:sequenceFlow id="F_CamposOK_IndicarCampo" sourceRef="CamposOK" targetRef="IndicarCampo" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Campos válidos? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_IndicarCampo_Campos" sourceRef="IndicarCampo" targetRef="Campos"/>
+      <bpmn:sequenceFlow id="F_CamposOK_Finalizar" sourceRef="CamposOK" targetRef="Finalizar" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Campos válidos? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Finalizar_Campos" sourceRef="Finalizar" targetRef="Campos" name="Voltar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Ação = Voltar</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Finalizar_Revisar" sourceRef="Finalizar" targetRef="Revisar" name="Confirmar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Ação = Confirmar</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Revisar_PedidoOK" sourceRef="Revisar" targetRef="PedidoOK"/>
+      <bpmn:sequenceFlow id="F_PedidoOK_IndicarRevisao" sourceRef="PedidoOK" targetRef="IndicarRevisao" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Tudo pronto? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_IndicarRevisao_Finalizar" sourceRef="IndicarRevisao" targetRef="Finalizar"/>
+      <bpmn:sequenceFlow id="F_PedidoOK_Pronto" sourceRef="PedidoOK" targetRef="Pronto" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Tudo pronto? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Abrir_Signatarios" sourceRef="Abrir" targetRef="Signatarios"/>
+      <bpmn:textAnnotation id="Memoria">
+        <bpmn:text>Voltar mantém os dados na memória da página. Cada coleção é reutilizada nas etapas seguintes.</bpmn:text>
+      </bpmn:textAnnotation>
+      <bpmn:textAnnotation id="Limite">
+        <bpmn:text>De 1 a 10 PDFs. O lote pode ter até 20 MB e 100 páginas.</bpmn:text>
+      </bpmn:textAnnotation>
+      <bpmn:textAnnotation id="Cobertura">
+        <bpmn:text>Ao menos 1 campo por pessoa e por PDF. Até 100 no total.</bpmn:text>
+      </bpmn:textAnnotation>
+      <bpmn:association id="A_Memoria" sourceRef="Signatarios" targetRef="Memoria" associationDirection="None"/>
+      <bpmn:association id="A_Limite" sourceRef="Documentos" targetRef="Limite" associationDirection="None"/>
+      <bpmn:association id="A_Cobertura" sourceRef="ChecarCampos" targetRef="Cobertura" associationDirection="None"/>
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="Sair" name="Descarte confirmado" attachedToRef="Preparar" cancelActivity="true">
+      <bpmn:documentation>Proposta. Encerrar somente após confirmação de descarte pelo solicitante. A página atual não garante recuperação depois de fechada.</bpmn:documentation>
+      <bpmn:outgoing>F_Sair_Descartado</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Def_Sair" messageRef="Msg_Desistir"/>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="Descartado" name="Rascunho descartado">
+      <bpmn:incoming>F_Sair_Descartado</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Criar" name="Gravar solicitação e criar convites">
+      <bpmn:documentation>O servidor grava o lote, os signatários e os convites na transação de criação. A solicitação de envio por e-mail faz parte da mesma transação. Uma repetição idêntica recupera o resultado anterior. Não duplicar o envio.</bpmn:documentation>
+      <bpmn:incoming>F_Preparar_Criar</bpmn:incoming>
+      <bpmn:incoming>F_Repetir_Criar</bpmn:incoming>
+      <bpmn:outgoing>F_Criar_Coletar</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataInput id="In_Criar_PedidoRevisado" name="Solicitação" isCollection="false"/>
+        <bpmn:dataOutput id="Out_Criar_Banco" name="Solicitações e convites" isCollection="false"/>
+        <bpmn:inputSet id="Inputs_Criar">
+          <bpmn:dataInputRefs>In_Criar_PedidoRevisado</bpmn:dataInputRefs>
+        </bpmn:inputSet>
+        <bpmn:outputSet id="Outputs_Criar">
+          <bpmn:dataOutputRefs>Out_Criar_Banco</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataInputAssociation id="Da_In_Criar_PedidoRevisado">
+        <bpmn:sourceRef>PedidoRevisado</bpmn:sourceRef>
+        <bpmn:targetRef>In_Criar_PedidoRevisado</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Da_Out_Criar_Banco">
+        <bpmn:sourceRef>Out_Criar_Banco</bpmn:sourceRef>
+        <bpmn:targetRef>Banco</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:dataObject id="PedidoRevisado_base" name="Solicitação" isCollection="false">
+      <bpmn:documentation>Saída do subprocesso de preparação. A solicitação revisada alimenta a criação dos convites. O cadastro definitivo ocorre na tarefa de gravação.</bpmn:documentation>
+    </bpmn:dataObject>
+    <bpmn:dataObjectReference id="PedidoRevisado" name="Solicitação [revisada]" dataObjectRef="PedidoRevisado_base">
+      <bpmn:documentation>Saída do subprocesso de preparação. A solicitação revisada alimenta a criação dos convites. O cadastro definitivo ocorre na tarefa de gravação.</bpmn:documentation>
+      <bpmn:dataState id="Estado_PedidoRevisado" name="revisada"/>
+    </bpmn:dataObjectReference>
+    <bpmn:dataStoreReference id="Banco" name="Solicitações e convites" dataStoreRef="Banco_base"/>
+    <bpmn:boundaryEvent id="Rejeitado" name="Dados rejeitados" attachedToRef="Criar" cancelActivity="true">
+      <bpmn:documentation>Ao receber 400, 413, 415 ou 422, descartar a tentativa pendente e corrigir o formulário antes de submeter outro pedido.</bpmn:documentation>
+      <bpmn:outgoing>F_Rejeitado_Corrigir</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="Def_Rejeitado" errorRef="Erro_Inconsistencia"/>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Corrigir" name="Informar o motivo da rejeição">
+      <bpmn:documentation>A etapa de revisão permite voltar às etapas anteriores. O rascunho é preservado na página.</bpmn:documentation>
+      <bpmn:incoming>F_Rejeitado_Corrigir</bpmn:incoming>
+      <bpmn:outgoing>F_Corrigir_Preparar</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Incerto" name="Sem resposta" attachedToRef="Criar" cancelActivity="true">
+      <bpmn:documentation>Uma interrupção de rede pode ocorrer depois da gravação. O formulário pendente conserva os arquivos, o identificador e as chaves da tentativa.</bpmn:documentation>
+      <bpmn:outgoing>F_Incerto_Igual</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="Def_Incerto" errorRef="Erro_SemRetorno"/>
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Igual" name="Mesmo pedido?" gatewayDirection="Diverging">
+      <bpmn:incoming>F_Incerto_Igual</bpmn:incoming>
+      <bpmn:outgoing>F_Igual_Repetir</bpmn:outgoing>
+      <bpmn:outgoing>F_Igual_Consultar</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Repetir" name="Repetir com o mesmo identificador">
+      <bpmn:documentation>Reenviar o formulário original. O servidor confere criador, pedido e documentos e pode devolver os convites existentes.</bpmn:documentation>
+      <bpmn:incoming>F_Igual_Repetir</bpmn:incoming>
+      <bpmn:outgoing>F_Repetir_Criar</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Consultar" name="Consultar o Trator antes de recriar">
+      <bpmn:documentation>Se o conteúdo mudou depois de uma tentativa sem confirmação, interromper o novo envio e conferir o pedido no Trator.</bpmn:documentation>
+      <bpmn:incoming>F_Igual_Consultar</bpmn:incoming>
+      <bpmn:outgoing>F_Consultar_Pendente</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Pendente" name="Conferência manual">
+      <bpmn:incoming>F_Consultar_Pendente</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="Coletar" name="Notificar, autenticar e colher a assinatura de cada pessoa">
+      <bpmn:documentation>Uma instância por signatário. A conclusão normal aguarda todos os aceites. Uma recusa interrompe as demais coletas do mesmo pedido. Prazo único contado desde a criação. O convite por WhatsApp é proposto e não altera a autenticação.</bpmn:documentation>
+      <bpmn:incoming>F_Criar_Coletar</bpmn:incoming>
+      <bpmn:outgoing>F_Coletar_Concluir</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:loopDataInputRef>ListaColeta</bpmn:loopDataInputRef>
+        <bpmn:inputDataItem id="Pessoa" name="Signatário"/>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:laneSet id="Raias_Coletar">
+        <bpmn:lane id="Canais" name="AssineAi  /  Convites">
+          <bpmn:flowNodeRef>PorPessoa</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>CanaisEnvio</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Email</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>WhatsApp</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Juntar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>EnvioOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Reenviar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Codigo</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="PessoaAssinante" name="Signatário">
+          <bpmn:flowNodeRef>Acessar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Informar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Reutilizar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Ler</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Aceita</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>AssinarTela</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="Registro" name="AssineAi  /  Registro">
+          <bpmn:flowNodeRef>ConferirCodigo</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>CodigoOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Recusar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>FalhaRecusa</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>ConferirVersao</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>VersaoOK</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Aceitar</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Aceite</bpmn:flowNodeRef>
+        </bpmn:lane>
+      </bpmn:laneSet>
+      <bpmn:startEvent id="PorPessoa" name="Convite criado">
+        <bpmn:outgoing>F_PorPessoa_CanaisEnvio</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:inclusiveGateway id="CanaisEnvio" name="Quais canais?" gatewayDirection="Diverging">
+        <bpmn:documentation>Proposta para este recorte. Usar e-mail, WhatsApp ou ambos conforme a seleção de cada signatário. Exigir pelo menos um canal válido neste fluxo. O sistema atual também permite só copiar o link, fora deste recorte.</bpmn:documentation>
+        <bpmn:incoming>F_PorPessoa_CanaisEnvio</bpmn:incoming>
+        <bpmn:incoming>F_Reenviar_CanaisEnvio</bpmn:incoming>
+        <bpmn:outgoing>F_CanaisEnvio_Email</bpmn:outgoing>
+        <bpmn:outgoing>F_CanaisEnvio_WhatsApp</bpmn:outgoing>
+      </bpmn:inclusiveGateway>
+      <bpmn:sendTask id="Email" name="Enviar convite por e-mail">
+        <bpmn:documentation>Canal atual quando habilitado. O servidor enfileira o convite ao criar. O aceite pelo servidor de e-mail não comprova a leitura nem a entrega ao destinatário.</bpmn:documentation>
+        <bpmn:incoming>F_CanaisEnvio_Email</bpmn:incoming>
+        <bpmn:outgoing>F_Email_Juntar</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:sendTask id="WhatsApp" name="Enviar convite por WhatsApp">
+        <bpmn:documentation>Proposta. Verificar integração ativa e celular com DDD. Reutilizar o link individual. Nunca enviar o código de acesso por este canal.</bpmn:documentation>
+        <bpmn:incoming>F_CanaisEnvio_WhatsApp</bpmn:incoming>
+        <bpmn:outgoing>F_WhatsApp_Juntar</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:inclusiveGateway id="Juntar" gatewayDirection="Converging">
+        <bpmn:documentation>Aguardar o resultado dos canais selecionados para esta pessoa. Dois canais continuam correspondendo a apenas um convite e um aceite.</bpmn:documentation>
+        <bpmn:incoming>F_Email_Juntar</bpmn:incoming>
+        <bpmn:incoming>F_WhatsApp_Juntar</bpmn:incoming>
+        <bpmn:outgoing>F_Juntar_EnvioOK</bpmn:outgoing>
+      </bpmn:inclusiveGateway>
+      <bpmn:exclusiveGateway id="EnvioOK" name="Algum envio aceito?" gatewayDirection="Diverging">
+        <bpmn:documentation>Tratamento proposto. Considerar o retorno dos canais escolhidos. O aceite do provedor não é uma confirmação de recebimento.</bpmn:documentation>
+        <bpmn:incoming>F_Juntar_EnvioOK</bpmn:incoming>
+        <bpmn:outgoing>F_EnvioOK_Reenviar</bpmn:outgoing>
+        <bpmn:outgoing>F_EnvioOK_Acessar</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Reenviar" name="Corrigir o canal e repetir o envio">
+        <bpmn:documentation>Proposta. Tratar falhas após as tentativas automáticas, sem recriar o pedido. Reenviar apenas nos canais necessários e evitar duplicidade.</bpmn:documentation>
+        <bpmn:incoming>F_EnvioOK_Reenviar</bpmn:incoming>
+        <bpmn:outgoing>F_Reenviar_CanaisEnvio</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="Acessar" name="Abrir o convite e solicitar código">
+        <bpmn:documentation>Abrir o link individual válido. O convite sozinho não libera os arquivos. Se o envio estiver temporariamente indisponível, aguardar a liberação.</bpmn:documentation>
+        <bpmn:incoming>F_EnvioOK_Acessar</bpmn:incoming>
+        <bpmn:outgoing>F_Acessar_Codigo</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="Codigo" name="Enviar código por e-mail">
+        <bpmn:documentation>Oito dígitos com validade de 10 minutos. Aguardar pelo menos 60 segundos entre envios, com limite de seis por hora. O código novo substitui o anterior.</bpmn:documentation>
+        <bpmn:incoming>F_Acessar_Codigo</bpmn:incoming>
+        <bpmn:incoming>F_Reutilizar_Codigo</bpmn:incoming>
+        <bpmn:outgoing>F_Codigo_Informar</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:userTask id="Informar" name="Informar código de acesso">
+        <bpmn:documentation>Inserir o código enviado ao e-mail do signatário. Pedir outro se necessário.</bpmn:documentation>
+        <bpmn:incoming>F_Codigo_Informar</bpmn:incoming>
+        <bpmn:incoming>F_Reutilizar_Informar</bpmn:incoming>
+        <bpmn:outgoing>F_Informar_ConferirCodigo</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="ConferirCodigo" name="Validar código de acesso">
+        <bpmn:documentation>O código é de uso único. Cinco erros de verificação invalidam o código. A sessão de acesso dura 30 minutos. Ao vencer, confirmar outro código.</bpmn:documentation>
+        <bpmn:incoming>F_Informar_ConferirCodigo</bpmn:incoming>
+        <bpmn:outgoing>F_ConferirCodigo_CodigoOK</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="CodigoOK" name="Código válido?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_ConferirCodigo_CodigoOK</bpmn:incoming>
+        <bpmn:outgoing>F_CodigoOK_Reutilizar</bpmn:outgoing>
+        <bpmn:outgoing>F_CodigoOK_Ler</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="Reutilizar" name="Pode tentar de novo?" gatewayDirection="Diverging">
+        <bpmn:documentation>Permitir nova tentativa enquanto o código estiver vigente e ainda houver tentativas. Para um novo código, respeitar o intervalo e o limite de envios.</bpmn:documentation>
+        <bpmn:incoming>F_CodigoOK_Reutilizar</bpmn:incoming>
+        <bpmn:outgoing>F_Reutilizar_Informar</bpmn:outgoing>
+        <bpmn:outgoing>F_Reutilizar_Codigo</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Ler" name="Abrir e ler todas as páginas">
+        <bpmn:documentation>Conferir a versão apresentada. Uma alteração nos PDFs durante a coleta exige nova leitura antes do aceite.</bpmn:documentation>
+        <bpmn:incoming>F_CodigoOK_Ler</bpmn:incoming>
+        <bpmn:incoming>F_VersaoOK_Ler</bpmn:incoming>
+        <bpmn:outgoing>F_Ler_Aceita</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="Aceita" name="Aceita assinar?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_Ler_Aceita</bpmn:incoming>
+        <bpmn:outgoing>F_Aceita_AssinarTela</bpmn:outgoing>
+        <bpmn:outgoing>F_Aceita_Recusar</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="AssinarTela" name="Assinar na tela e confirmar o aceite">
+        <bpmn:documentation>Desenhar a assinatura e confirmar a leitura e o aceite. A aplicação coleta as evidências que acompanham a operação.</bpmn:documentation>
+        <bpmn:incoming>F_Aceita_AssinarTela</bpmn:incoming>
+        <bpmn:outgoing>F_AssinarTela_ConferirVersao</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="Recusar" name="Registrar recusa e motivo">
+        <bpmn:documentation>A recusa válida encerra a solicitação inteira. Conservar as evidências e interromper as demais coletas.</bpmn:documentation>
+        <bpmn:incoming>F_Aceita_Recusar</bpmn:incoming>
+        <bpmn:outgoing>F_Recusar_FalhaRecusa</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="FalhaRecusa" name="Recusa">
+        <bpmn:incoming>F_Recusar_FalhaRecusa</bpmn:incoming>
+        <bpmn:errorEventDefinition id="Def_Recusou" errorRef="Erro_Recusa"/>
+      </bpmn:endEvent>
+      <bpmn:serviceTask id="ConferirVersao" name="Conferir versão e aceite">
+        <bpmn:documentation>Se a versão mudou desde a leitura, exigir nova conferência. Se já assinou, não duplicar o aceite.</bpmn:documentation>
+        <bpmn:incoming>F_AssinarTela_ConferirVersao</bpmn:incoming>
+        <bpmn:outgoing>F_ConferirVersao_VersaoOK</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="VersaoOK" name="Mesma versão?" gatewayDirection="Diverging">
+        <bpmn:incoming>F_ConferirVersao_VersaoOK</bpmn:incoming>
+        <bpmn:outgoing>F_VersaoOK_Ler</bpmn:outgoing>
+        <bpmn:outgoing>F_VersaoOK_Aceitar</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Aceitar" name="Aplicar assinatura e salvar evidências">
+        <bpmn:documentation>Registrar aceite, versão, horário, traço e evidências. Atualizar os PDFs da pessoa. A gravação é protegida contra repetição.</bpmn:documentation>
+        <bpmn:incoming>F_VersaoOK_Aceitar</bpmn:incoming>
+        <bpmn:outgoing>F_Aceitar_Aceite</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Aceite" name="Aceite registrado">
+        <bpmn:incoming>F_Aceitar_Aceite</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="F_PorPessoa_CanaisEnvio" sourceRef="PorPessoa" targetRef="CanaisEnvio"/>
+      <bpmn:sequenceFlow id="F_CanaisEnvio_Email" sourceRef="CanaisEnvio" targetRef="Email" name="E-mail">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Canal selecionado = E-mail</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Email_Juntar" sourceRef="Email" targetRef="Juntar"/>
+      <bpmn:sequenceFlow id="F_CanaisEnvio_WhatsApp" sourceRef="CanaisEnvio" targetRef="WhatsApp" name="WhatsApp">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Canal selecionado = WhatsApp</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_WhatsApp_Juntar" sourceRef="WhatsApp" targetRef="Juntar"/>
+      <bpmn:sequenceFlow id="F_Juntar_EnvioOK" sourceRef="Juntar" targetRef="EnvioOK"/>
+      <bpmn:sequenceFlow id="F_EnvioOK_Reenviar" sourceRef="EnvioOK" targetRef="Reenviar" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Algum envio aceito? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Reenviar_CanaisEnvio" sourceRef="Reenviar" targetRef="CanaisEnvio"/>
+      <bpmn:sequenceFlow id="F_EnvioOK_Acessar" sourceRef="EnvioOK" targetRef="Acessar" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Algum envio aceito? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Acessar_Codigo" sourceRef="Acessar" targetRef="Codigo"/>
+      <bpmn:sequenceFlow id="F_Codigo_Informar" sourceRef="Codigo" targetRef="Informar"/>
+      <bpmn:sequenceFlow id="F_Informar_ConferirCodigo" sourceRef="Informar" targetRef="ConferirCodigo"/>
+      <bpmn:sequenceFlow id="F_ConferirCodigo_CodigoOK" sourceRef="ConferirCodigo" targetRef="CodigoOK"/>
+      <bpmn:sequenceFlow id="F_CodigoOK_Reutilizar" sourceRef="CodigoOK" targetRef="Reutilizar" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Código válido? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Reutilizar_Informar" sourceRef="Reutilizar" targetRef="Informar" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Pode tentar de novo? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Reutilizar_Codigo" sourceRef="Reutilizar" targetRef="Codigo" name="Não • pedir outro">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Pode tentar de novo? Não • pedir outro</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_CodigoOK_Ler" sourceRef="CodigoOK" targetRef="Ler" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Código válido? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Ler_Aceita" sourceRef="Ler" targetRef="Aceita"/>
+      <bpmn:sequenceFlow id="F_Aceita_AssinarTela" sourceRef="Aceita" targetRef="AssinarTela" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Aceita assinar? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Aceita_Recusar" sourceRef="Aceita" targetRef="Recusar" name="Não">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Aceita assinar? Não</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Recusar_FalhaRecusa" sourceRef="Recusar" targetRef="FalhaRecusa"/>
+      <bpmn:sequenceFlow id="F_AssinarTela_ConferirVersao" sourceRef="AssinarTela" targetRef="ConferirVersao"/>
+      <bpmn:sequenceFlow id="F_ConferirVersao_VersaoOK" sourceRef="ConferirVersao" targetRef="VersaoOK"/>
+      <bpmn:sequenceFlow id="F_VersaoOK_Ler" sourceRef="VersaoOK" targetRef="Ler" name="Não • reler">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Mesma versão? Não • reler</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_VersaoOK_Aceitar" sourceRef="VersaoOK" targetRef="Aceitar" name="Sim">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Mesma versão? Sim</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Aceitar_Aceite" sourceRef="Aceitar" targetRef="Aceite"/>
+      <bpmn:textAnnotation id="Distincao">
+        <bpmn:text>O convite leva ao acesso individual. Mesmo quando o convite chega pelo WhatsApp, o código de acesso vai por e-mail.</bpmn:text>
+      </bpmn:textAnnotation>
+      <bpmn:textAnnotation id="PrazoCodigo">
+        <bpmn:text>8 dígitos • 10 min de validade. Reenvio após 60 s, até 6 por hora.</bpmn:text>
+      </bpmn:textAnnotation>
+      <bpmn:association id="A_PrazoCodigo" sourceRef="Codigo" targetRef="PrazoCodigo" associationDirection="None"/>
+    </bpmn:subProcess>
+    <bpmn:dataObject id="ListaColeta" isCollection="true" name="Signatários do pedido"/>
+    <bpmn:boundaryEvent id="Recusado" name="Recusa" attachedToRef="Coletar" cancelActivity="true">
+      <bpmn:outgoing>F_Recusado_FimRecusa</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="Def_Recusado" errorRef="Erro_Recusa"/>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="Vencimento" name="7 dias" attachedToRef="Coletar" cancelActivity="true">
+      <bpmn:documentation>Vencimento do convite e do lote, sete dias após a criação. O temporizador representa a regra de validade. Não pressupõe uma rotina agendada no servidor.</bpmn:documentation>
+      <bpmn:outgoing>F_Vencimento_FimPrazo</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Def_Vencimento">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">dataCriacao + P7D</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="Cancelamento" name="Cancelamento" attachedToRef="Coletar" cancelActivity="true">
+      <bpmn:documentation>Uma solicitação de cancelamento aceita pelo sistema encerra as coletas pendentes.</bpmn:documentation>
+      <bpmn:outgoing>F_Cancelamento_FimCancelado</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Def_Cancelamento" messageRef="Msg_Cancelar"/>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="FimRecusa" name="Solicitação recusada">
+      <bpmn:incoming>F_Recusado_FimRecusa</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="FimPrazo" name="Prazo expirado">
+      <bpmn:incoming>F_Vencimento_FimPrazo</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="FimCancelado" name="Solicitação cancelada">
+      <bpmn:incoming>F_Cancelamento_FimCancelado</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Concluir" name="Finalizar PDFs e registrar conclusão">
+      <bpmn:documentation>Aguardar todos os participantes. No último aceite, concluir os documentos e o histórico. Aplicar certificado do criador quando cadastrado. Disponibilizar PDF único ou ZIP com os PDFs finais.</bpmn:documentation>
+      <bpmn:incoming>F_Coletar_Concluir</bpmn:incoming>
+      <bpmn:outgoing>F_Concluir_fim</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim" name="Assinatura concluída">
+      <bpmn:incoming>F_Concluir_fim</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F_inicio_Preparar" sourceRef="inicio" targetRef="Preparar"/>
+    <bpmn:sequenceFlow id="F_Sair_Descartado" sourceRef="Sair" targetRef="Descartado"/>
+    <bpmn:sequenceFlow id="F_Preparar_Criar" sourceRef="Preparar" targetRef="Criar"/>
+    <bpmn:sequenceFlow id="F_Rejeitado_Corrigir" sourceRef="Rejeitado" targetRef="Corrigir"/>
+    <bpmn:sequenceFlow id="F_Corrigir_Preparar" sourceRef="Corrigir" targetRef="Preparar"/>
+    <bpmn:sequenceFlow id="F_Incerto_Igual" sourceRef="Incerto" targetRef="Igual"/>
+    <bpmn:sequenceFlow id="F_Igual_Repetir" sourceRef="Igual" targetRef="Repetir" name="Sim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Mesmo pedido? Sim</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_Repetir_Criar" sourceRef="Repetir" targetRef="Criar"/>
+    <bpmn:sequenceFlow id="F_Igual_Consultar" sourceRef="Igual" targetRef="Consultar" name="Não">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Mesmo pedido? Não</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_Consultar_Pendente" sourceRef="Consultar" targetRef="Pendente"/>
+    <bpmn:sequenceFlow id="F_Criar_Coletar" sourceRef="Criar" targetRef="Coletar"/>
+    <bpmn:sequenceFlow id="F_Recusado_FimRecusa" sourceRef="Recusado" targetRef="FimRecusa"/>
+    <bpmn:sequenceFlow id="F_Vencimento_FimPrazo" sourceRef="Vencimento" targetRef="FimPrazo"/>
+    <bpmn:sequenceFlow id="F_Cancelamento_FimCancelado" sourceRef="Cancelamento" targetRef="FimCancelado"/>
+    <bpmn:sequenceFlow id="F_Coletar_Concluir" sourceRef="Coletar" targetRef="Concluir" name="Todos assinaram"/>
+    <bpmn:sequenceFlow id="F_Concluir_fim" sourceRef="Concluir" targetRef="fim"/>
+    <bpmn:textAnnotation id="NotaCriar">
+      <bpmn:text>A criação grava o pedido uma única vez. A prévia de PDF não dispara convites. Se a resposta se perder, confira o pedido original antes de criar outro.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Proposto">
+      <bpmn:text>PROPOSTAS EM ÂMBAR
+O WhatsApp precisa de integração. O descarte confirmado e o tratamento de falha por canal exigem validação com a equipe.</bpmn:text>
+    </bpmn:textAnnotation>
+  </bpmn:process>
+  <bpmn:dataStore id="Banco_base" name="Solicitações e convites"/>
+  <bpmndi:BPMNDiagram id="Diagrama" name="Assinatura digital">
+    <bpmndi:BPMNPlane id="Plano" bpmnElement="Colaboracao">
+      <bpmndi:BPMNShape id="Firma_di" bpmnElement="Firma" isHorizontal="true" bioc:stroke="#183e36" bioc:fill="#ffffff">
+        <dc:Bounds x="45" y="35" width="2120" height="2690"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio" bioc:stroke="#196348" bioc:fill="#cbf2dd">
+        <dc:Bounds x="118" y="362" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="90" y="406" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Preparar_di" bpmnElement="Preparar" isExpanded="true" bioc:stroke="#286953" bioc:fill="#ffffff">
+        <dc:Bounds x="230" y="85" width="1800" height="845"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Usuario_di" bpmnElement="Usuario" isHorizontal="true" bioc:stroke="#528577" bioc:fill="#ffffff">
+        <dc:Bounds x="245" y="130" width="1770" height="408"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sistema_di" bpmnElement="Sistema" isHorizontal="true" bioc:stroke="#54738a" bioc:fill="#f6faff">
+        <dc:Bounds x="245" y="538" width="1770" height="374"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Abrir_di" bpmnElement="Abrir" bioc:stroke="#196348" bioc:fill="#cbf2dd">
+        <dc:Bounds x="293" y="362" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Signatarios_di" bpmnElement="Signatarios" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="366" y="340" width="154" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChecarPessoas_di" bpmnElement="ChecarPessoas" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="371" y="595" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PessoasOK_di" bpmnElement="PessoasOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="569" y="610" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="602" y="671" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ExibirErros_di" bpmnElement="ExibirErros" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="371" y="791" width="144" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Documentos_di" bpmnElement="Documentos" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="808" y="340" width="154" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChecarPdf_di" bpmnElement="ChecarPdf" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="813" y="595" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PdfOK_di" bpmnElement="PdfOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1011" y="610" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1044" y="671" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="IndicarPdf_di" bpmnElement="IndicarPdf" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="813" y="791" width="144" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Campos_di" bpmnElement="Campos" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1250" y="340" width="154" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChecarCampos_di" bpmnElement="ChecarCampos" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="1255" y="595" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CamposOK_di" bpmnElement="CamposOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1453" y="610" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1486" y="671" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="IndicarCampo_di" bpmnElement="IndicarCampo" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1255" y="791" width="144" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Finalizar_di" bpmnElement="Finalizar" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1692" y="340" width="154" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Revisar_di" bpmnElement="Revisar" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="1697" y="595" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PedidoOK_di" bpmnElement="PedidoOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1895" y="610" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1928" y="671" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="IndicarRevisao_di" bpmnElement="IndicarRevisao" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1697" y="791" width="144" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pronto_di" bpmnElement="Pronto" bioc:stroke="#196348" bioc:fill="#cbf2dd">
+        <dc:Bounds x="1902" y="479" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1874" y="440" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lista_di" bpmnElement="Lista" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="485" y="460" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="388" y="459" width="92" height="50"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaDocumentos_di" bpmnElement="ListaDocumentos" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="927" y="460" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="830" y="459" width="92" height="50"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaCampos_di" bpmnElement="ListaCampos" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1369" y="460" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1272" y="459" width="92" height="50"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Solicitacao_di" bpmnElement="Solicitacao" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1811" y="460" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1714" y="459" width="92" height="50"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaParaCampos_di" bpmnElement="ListaParaCampos" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1247" y="239" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1219" y="165" width="92" height="65"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaDocumentosParaCampos_di" bpmnElement="ListaDocumentosParaCampos" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1371" y="239" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1343" y="165" width="92" height="65"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaParaFinalizar_di" bpmnElement="ListaParaFinalizar" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1639" y="239" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1611" y="165" width="92" height="65"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaDocumentosParaFinalizar_di" bpmnElement="ListaDocumentosParaFinalizar" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1751" y="239" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1723" y="165" width="92" height="65"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ListaCamposParaFinalizar_di" bpmnElement="ListaCamposParaFinalizar" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="1863" y="239" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1835" y="165" width="92" height="65"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sair_di" bpmnElement="Sair" bioc:stroke="#965400" bioc:fill="#fff1cd">
+        <dc:Bounds x="212" y="707" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="128" y="654" width="92" height="44"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Descartado_di" bpmnElement="Descartado" bioc:stroke="#965400" bioc:fill="#fff1cd">
+        <dc:Bounds x="119" y="816" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="91" y="860" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Criar_di" bpmnElement="Criar" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="393" y="1083" width="174" height="94"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PedidoRevisado_di" bpmnElement="PedidoRevisado" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="326" y="986" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="225" y="994" width="92" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Banco_di" bpmnElement="Banco" bioc:stroke="#43658a" bioc:fill="#f3f8ff">
+        <dc:Bounds x="267" y="1105" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="246" y="1161" width="92" height="48"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rejeitado_di" bpmnElement="Rejeitado" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="549" y="1090" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="590" y="1060" width="92" height="44"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Corrigir_di" bpmnElement="Corrigir" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="737" y="1026" width="156" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Incerto_di" bpmnElement="Incerto" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="549" y="1134" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="587" y="1172" width="92" height="44"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Igual_di" bpmnElement="Igual" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="790" y="1190" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="769" y="1247" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Repetir_di" bpmnElement="Repetir" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1006" y="1093" width="168" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Consultar_di" bpmnElement="Consultar" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1006" y="1199" width="168" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pendente_di" bpmnElement="Pendente" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1262" y="1217" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1234" y="1261" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Coletar_di" bpmnElement="Coletar" isExpanded="true" bioc:stroke="#286953" bioc:fill="#ffffff">
+        <dc:Bounds x="230" y="1350" width="1800" height="1020"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Canais_di" bpmnElement="Canais" isHorizontal="true" bioc:stroke="#54738a" bioc:fill="#f6faff">
+        <dc:Bounds x="245" y="1390" width="1770" height="455"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PessoaAssinante_di" bpmnElement="PessoaAssinante" isHorizontal="true" bioc:stroke="#528577" bioc:fill="#ffffff">
+        <dc:Bounds x="245" y="1845" width="1770" height="228"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Registro_di" bpmnElement="Registro" isHorizontal="true" bioc:stroke="#54738a" bioc:fill="#f6faff">
+        <dc:Bounds x="245" y="2073" width="1770" height="277"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PorPessoa_di" bpmnElement="PorPessoa" bioc:stroke="#196348" bioc:fill="#cbf2dd">
+        <dc:Bounds x="308" y="1587" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="280" y="1631" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CanaisEnvio_di" bpmnElement="CanaisEnvio" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="447" y="1580" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="426" y="1532" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Email_di" bpmnElement="Email" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="614" y="1464" width="152" height="82"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="WhatsApp_di" bpmnElement="WhatsApp" bioc:stroke="#965400" bioc:fill="#fff1cd">
+        <dc:Bounds x="614" y="1664" width="152" height="82"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Juntar_di" bpmnElement="Juntar" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="879" y="1580" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EnvioOK_di" bpmnElement="EnvioOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1040" y="1580" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1019" y="1533" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reenviar_di" bpmnElement="Reenviar" bioc:stroke="#965400" bioc:fill="#fff1cd">
+        <dc:Bounds x="986" y="1702" width="158" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Acessar_di" bpmnElement="Acessar" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1327" y="1916" width="166" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Codigo_di" bpmnElement="Codigo" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="1563" y="1564" width="154" height="82"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Informar_di" bpmnElement="Informar" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1806" y="1916" width="148" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ConferirCodigo_di" bpmnElement="ConferirCodigo" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="1808" y="2160" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CodigoOK_di" bpmnElement="CodigoOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1615" y="2175" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1594" y="2239" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reutilizar_di" bpmnElement="Reutilizar" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1721" y="2005" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1684" y="2083" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ler_di" bpmnElement="Ler" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="1142" y="1916" width="146" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Aceita_di" bpmnElement="Aceita" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="1003" y="1931" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="982" y="1886" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AssinarTela_di" bpmnElement="AssinarTela" bioc:stroke="#17634d" bioc:fill="#e1f6ec">
+        <dc:Bounds x="719" y="1916" width="162" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Recusar_di" bpmnElement="Recusar" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1113" y="2160" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FalhaRecusa_di" bpmnElement="FalhaRecusa" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1352" y="2182" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1324" y="2226" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ConferirVersao_di" bpmnElement="ConferirVersao" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="728" y="2160" width="144" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="VersaoOK_di" bpmnElement="VersaoOK" bioc:stroke="#435066" bioc:fill="#f3f5fa">
+        <dc:Bounds x="600" y="2175" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="579" y="2239" width="92" height="36"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Aceitar_di" bpmnElement="Aceitar" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="374" y="2160" width="162" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Aceite_di" bpmnElement="Aceite" bioc:stroke="#196348" bioc:fill="#cbf2dd">
+        <dc:Bounds x="297" y="2182" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="269" y="2226" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Recusado_di" bpmnElement="Recusado" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1017" y="2352" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1050" y="2388" width="92" height="44"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Vencimento_di" bpmnElement="Vencimento" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1417" y="2352" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1450" y="2388" width="92" height="44"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cancelamento_di" bpmnElement="Cancelamento" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1737" y="2352" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1774" y="2388" width="92" height="44"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FimRecusa_di" bpmnElement="FimRecusa" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1017" y="2532" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="989" y="2576" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FimPrazo_di" bpmnElement="FimPrazo" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1417" y="2532" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1389" y="2576" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FimCancelado_di" bpmnElement="FimCancelado" bioc:stroke="#a23b41" bioc:fill="#fff0f0">
+        <dc:Bounds x="1737" y="2532" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1709" y="2576" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Concluir_di" bpmnElement="Concluir" bioc:stroke="#2d567a" bioc:fill="#e8f2ff">
+        <dc:Bounds x="392" y="2507" width="176" height="86"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_di" bpmnElement="fim" bioc:stroke="#196348" bioc:fill="#cbf2dd">
+        <dc:Bounds x="787" y="2532" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="759" y="2576" width="92" height="38"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Memoria_di" bpmnElement="Memoria" bioc:stroke="#48616a" bioc:fill="#f6faf9">
+        <dc:Bounds x="327" y="191" width="235" height="115"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Limite_di" bpmnElement="Limite" bioc:stroke="#48616a" bioc:fill="#f6faf9">
+        <dc:Bounds x="782" y="203" width="208" height="85"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cobertura_di" bpmnElement="Cobertura" bioc:stroke="#48616a" bioc:fill="#f6faf9">
+        <dc:Bounds x="1246" y="705" width="174" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NotaCriar_di" bpmnElement="NotaCriar" bioc:stroke="#48616a" bioc:fill="#f6faf9">
+        <dc:Bounds x="1330" y="1023" width="248" height="123"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Proposto_di" bpmnElement="Proposto" bioc:stroke="#965400" bioc:fill="#fff1cd">
+        <dc:Bounds x="1655" y="1020" width="284" height="136"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Distincao_di" bpmnElement="Distincao" bioc:stroke="#48616a" bioc:fill="#f6faf9">
+        <dc:Bounds x="1215" y="1441" width="235" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PrazoCodigo_di" bpmnElement="PrazoCodigo" bioc:stroke="#48616a" bioc:fill="#f6faf9">
+        <dc:Bounds x="1780" y="1437" width="190" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_inicio_Preparar_di" bpmnElement="F_inicio_Preparar" bioc:stroke="#435066">
+        <di:waypoint x="154" y="380"/>
+        <di:waypoint x="230" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Signatarios_ChecarPessoas_di" bpmnElement="F_Signatarios_ChecarPessoas" bioc:stroke="#435066">
+        <di:waypoint x="383" y="420"/>
+        <di:waypoint x="383" y="595"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="392" y="550" width="75" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ChecarPessoas_PessoasOK_di" bpmnElement="F_ChecarPessoas_PessoasOK" bioc:stroke="#435066">
+        <di:waypoint x="515" y="635"/>
+        <di:waypoint x="569" y="635"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PessoasOK_ExibirErros_di" bpmnElement="F_PessoasOK_ExibirErros" bioc:stroke="#a23b41">
+        <di:waypoint x="594" y="660"/>
+        <di:waypoint x="594" y="826"/>
+        <di:waypoint x="515" y="826"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="554" y="726" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ExibirErros_Signatarios_di" bpmnElement="F_ExibirErros_Signatarios" bioc:stroke="#a23b41">
+        <di:waypoint x="371" y="826"/>
+        <di:waypoint x="338" y="826"/>
+        <di:waypoint x="338" y="400"/>
+        <di:waypoint x="366" y="400"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PessoasOK_Documentos_di" bpmnElement="F_PessoasOK_Documentos" bioc:stroke="#17634d">
+        <di:waypoint x="594" y="610"/>
+        <di:waypoint x="594" y="380"/>
+        <di:waypoint x="808" y="380"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="599" y="396" width="29" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Documentos_Signatarios_di" bpmnElement="F_Documentos_Signatarios" bioc:stroke="#48616a">
+        <di:waypoint x="808" y="354"/>
+        <di:waypoint x="709" y="354"/>
+        <di:waypoint x="709" y="182"/>
+        <di:waypoint x="619" y="182"/>
+        <di:waypoint x="619" y="354"/>
+        <di:waypoint x="520" y="354"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="642" y="156" width="44" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Documentos_ChecarPdf_di" bpmnElement="F_Documentos_ChecarPdf" bioc:stroke="#435066">
+        <di:waypoint x="825" y="420"/>
+        <di:waypoint x="825" y="595"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="834" y="550" width="75" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ChecarPdf_PdfOK_di" bpmnElement="F_ChecarPdf_PdfOK" bioc:stroke="#435066">
+        <di:waypoint x="957" y="635"/>
+        <di:waypoint x="1011" y="635"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PdfOK_IndicarPdf_di" bpmnElement="F_PdfOK_IndicarPdf" bioc:stroke="#a23b41">
+        <di:waypoint x="1036" y="660"/>
+        <di:waypoint x="1036" y="826"/>
+        <di:waypoint x="957" y="826"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="996" y="726" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_IndicarPdf_Documentos_di" bpmnElement="F_IndicarPdf_Documentos" bioc:stroke="#a23b41">
+        <di:waypoint x="813" y="826"/>
+        <di:waypoint x="780" y="826"/>
+        <di:waypoint x="780" y="400"/>
+        <di:waypoint x="808" y="400"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PdfOK_Campos_di" bpmnElement="F_PdfOK_Campos" bioc:stroke="#17634d">
+        <di:waypoint x="1036" y="610"/>
+        <di:waypoint x="1036" y="380"/>
+        <di:waypoint x="1250" y="380"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1041" y="396" width="29" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Campos_Documentos_di" bpmnElement="F_Campos_Documentos" bioc:stroke="#48616a">
+        <di:waypoint x="1250" y="354"/>
+        <di:waypoint x="1151" y="354"/>
+        <di:waypoint x="1151" y="182"/>
+        <di:waypoint x="1061" y="182"/>
+        <di:waypoint x="1061" y="354"/>
+        <di:waypoint x="962" y="354"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1084" y="156" width="44" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Campos_ChecarCampos_di" bpmnElement="F_Campos_ChecarCampos" bioc:stroke="#435066">
+        <di:waypoint x="1267" y="420"/>
+        <di:waypoint x="1267" y="595"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1276" y="550" width="75" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ChecarCampos_CamposOK_di" bpmnElement="F_ChecarCampos_CamposOK" bioc:stroke="#435066">
+        <di:waypoint x="1399" y="635"/>
+        <di:waypoint x="1453" y="635"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CamposOK_IndicarCampo_di" bpmnElement="F_CamposOK_IndicarCampo" bioc:stroke="#a23b41">
+        <di:waypoint x="1478" y="660"/>
+        <di:waypoint x="1478" y="826"/>
+        <di:waypoint x="1399" y="826"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1438" y="726" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_IndicarCampo_Campos_di" bpmnElement="F_IndicarCampo_Campos" bioc:stroke="#a23b41">
+        <di:waypoint x="1255" y="826"/>
+        <di:waypoint x="1222" y="826"/>
+        <di:waypoint x="1222" y="400"/>
+        <di:waypoint x="1250" y="400"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CamposOK_Finalizar_di" bpmnElement="F_CamposOK_Finalizar" bioc:stroke="#17634d">
+        <di:waypoint x="1478" y="610"/>
+        <di:waypoint x="1478" y="380"/>
+        <di:waypoint x="1692" y="380"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1483" y="396" width="29" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Finalizar_Campos_di" bpmnElement="F_Finalizar_Campos" bioc:stroke="#48616a">
+        <di:waypoint x="1692" y="354"/>
+        <di:waypoint x="1593" y="354"/>
+        <di:waypoint x="1593" y="182"/>
+        <di:waypoint x="1503" y="182"/>
+        <di:waypoint x="1503" y="354"/>
+        <di:waypoint x="1404" y="354"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1526" y="156" width="44" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Finalizar_Revisar_di" bpmnElement="F_Finalizar_Revisar" bioc:stroke="#435066">
+        <di:waypoint x="1709" y="420"/>
+        <di:waypoint x="1709" y="595"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1718" y="550" width="75" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Revisar_PedidoOK_di" bpmnElement="F_Revisar_PedidoOK" bioc:stroke="#435066">
+        <di:waypoint x="1841" y="635"/>
+        <di:waypoint x="1895" y="635"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PedidoOK_IndicarRevisao_di" bpmnElement="F_PedidoOK_IndicarRevisao" bioc:stroke="#a23b41">
+        <di:waypoint x="1920" y="660"/>
+        <di:waypoint x="1920" y="826"/>
+        <di:waypoint x="1841" y="826"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1880" y="726" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_IndicarRevisao_Finalizar_di" bpmnElement="F_IndicarRevisao_Finalizar" bioc:stroke="#a23b41">
+        <di:waypoint x="1697" y="826"/>
+        <di:waypoint x="1664" y="826"/>
+        <di:waypoint x="1664" y="400"/>
+        <di:waypoint x="1692" y="400"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PedidoOK_Pronto_di" bpmnElement="F_PedidoOK_Pronto" bioc:stroke="#17634d">
+        <di:waypoint x="1920" y="610"/>
+        <di:waypoint x="1920" y="515"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1926" y="560" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Abrir_Signatarios_di" bpmnElement="F_Abrir_Signatarios" bioc:stroke="#435066">
+        <di:waypoint x="329" y="380"/>
+        <di:waypoint x="366" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Sair_Descartado_di" bpmnElement="F_Sair_Descartado" bioc:stroke="#965400">
+        <di:waypoint x="212" y="725"/>
+        <di:waypoint x="137" y="725"/>
+        <di:waypoint x="137" y="816"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Preparar_Criar_di" bpmnElement="F_Preparar_Criar" bioc:stroke="#435066">
+        <di:waypoint x="480" y="930"/>
+        <di:waypoint x="480" y="1083"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Rejeitado_Corrigir_di" bpmnElement="F_Rejeitado_Corrigir" bioc:stroke="#a23b41">
+        <di:waypoint x="585" y="1108"/>
+        <di:waypoint x="690" y="1108"/>
+        <di:waypoint x="690" y="1061"/>
+        <di:waypoint x="737" y="1061"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Corrigir_Preparar_di" bpmnElement="F_Corrigir_Preparar" bioc:stroke="#a23b41">
+        <di:waypoint x="815" y="1026"/>
+        <di:waypoint x="815" y="930"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Incerto_Igual_di" bpmnElement="F_Incerto_Igual" bioc:stroke="#a23b41">
+        <di:waypoint x="585" y="1152"/>
+        <di:waypoint x="700" y="1152"/>
+        <di:waypoint x="700" y="1215"/>
+        <di:waypoint x="790" y="1215"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Igual_Repetir_di" bpmnElement="F_Igual_Repetir" bioc:stroke="#435066">
+        <di:waypoint x="815" y="1190"/>
+        <di:waypoint x="815" y="1129"/>
+        <di:waypoint x="1006" y="1129"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="851" y="1108" width="33" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Repetir_Criar_di" bpmnElement="F_Repetir_Criar" bioc:stroke="#435066">
+        <di:waypoint x="1090" y="1093"/>
+        <di:waypoint x="1090" y="974"/>
+        <di:waypoint x="510" y="974"/>
+        <di:waypoint x="510" y="1083"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Igual_Consultar_di" bpmnElement="F_Igual_Consultar" bioc:stroke="#a23b41">
+        <di:waypoint x="840" y="1215"/>
+        <di:waypoint x="925" y="1215"/>
+        <di:waypoint x="925" y="1235"/>
+        <di:waypoint x="1006" y="1235"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="869" y="1191" width="33" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Consultar_Pendente_di" bpmnElement="F_Consultar_Pendente" bioc:stroke="#435066">
+        <di:waypoint x="1174" y="1235"/>
+        <di:waypoint x="1262" y="1235"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Criar_Coletar_di" bpmnElement="F_Criar_Coletar" bioc:stroke="#435066">
+        <di:waypoint x="480" y="1177"/>
+        <di:waypoint x="480" y="1350"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PorPessoa_CanaisEnvio_di" bpmnElement="F_PorPessoa_CanaisEnvio" bioc:stroke="#435066">
+        <di:waypoint x="344" y="1605"/>
+        <di:waypoint x="447" y="1605"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CanaisEnvio_Email_di" bpmnElement="F_CanaisEnvio_Email" bioc:stroke="#2d567a">
+        <di:waypoint x="472" y="1580"/>
+        <di:waypoint x="472" y="1505"/>
+        <di:waypoint x="614" y="1505"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="499" y="1481" width="78" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Email_Juntar_di" bpmnElement="F_Email_Juntar" bioc:stroke="#2d567a">
+        <di:waypoint x="766" y="1505"/>
+        <di:waypoint x="904" y="1505"/>
+        <di:waypoint x="904" y="1580"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CanaisEnvio_WhatsApp_di" bpmnElement="F_CanaisEnvio_WhatsApp" bioc:stroke="#965400">
+        <di:waypoint x="472" y="1630"/>
+        <di:waypoint x="472" y="1705"/>
+        <di:waypoint x="614" y="1705"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="499" y="1681" width="78" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_WhatsApp_Juntar_di" bpmnElement="F_WhatsApp_Juntar" bioc:stroke="#965400">
+        <di:waypoint x="766" y="1705"/>
+        <di:waypoint x="904" y="1705"/>
+        <di:waypoint x="904" y="1630"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Juntar_EnvioOK_di" bpmnElement="F_Juntar_EnvioOK" bioc:stroke="#435066">
+        <di:waypoint x="929" y="1605"/>
+        <di:waypoint x="1040" y="1605"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EnvioOK_Reenviar_di" bpmnElement="F_EnvioOK_Reenviar" bioc:stroke="#965400">
+        <di:waypoint x="1065" y="1630"/>
+        <di:waypoint x="1065" y="1702"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1072" y="1651" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Reenviar_CanaisEnvio_di" bpmnElement="F_Reenviar_CanaisEnvio" bioc:stroke="#965400">
+        <di:waypoint x="1065" y="1778"/>
+        <di:waypoint x="1065" y="1812"/>
+        <di:waypoint x="397" y="1812"/>
+        <di:waypoint x="397" y="1622"/>
+        <di:waypoint x="464" y="1622"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EnvioOK_Acessar_di" bpmnElement="F_EnvioOK_Acessar" bioc:stroke="#17634d">
+        <di:waypoint x="1090" y="1605"/>
+        <di:waypoint x="1410" y="1605"/>
+        <di:waypoint x="1410" y="1916"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1140" y="1581" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Acessar_Codigo_di" bpmnElement="F_Acessar_Codigo" bioc:stroke="#435066">
+        <di:waypoint x="1493" y="1956"/>
+        <di:waypoint x="1640" y="1956"/>
+        <di:waypoint x="1640" y="1646"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Codigo_Informar_di" bpmnElement="F_Codigo_Informar" bioc:stroke="#435066">
+        <di:waypoint x="1717" y="1605"/>
+        <di:waypoint x="1880" y="1605"/>
+        <di:waypoint x="1880" y="1916"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Informar_ConferirCodigo_di" bpmnElement="F_Informar_ConferirCodigo" bioc:stroke="#435066">
+        <di:waypoint x="1880" y="1996"/>
+        <di:waypoint x="1880" y="2160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ConferirCodigo_CodigoOK_di" bpmnElement="F_ConferirCodigo_CodigoOK" bioc:stroke="#435066">
+        <di:waypoint x="1808" y="2200"/>
+        <di:waypoint x="1665" y="2200"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CodigoOK_Reutilizar_di" bpmnElement="F_CodigoOK_Reutilizar" bioc:stroke="#a23b41">
+        <di:waypoint x="1640" y="2175"/>
+        <di:waypoint x="1640" y="2030"/>
+        <di:waypoint x="1721" y="2030"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1601" y="2110" width="33" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Reutilizar_Informar_di" bpmnElement="F_Reutilizar_Informar" bioc:stroke="#435066">
+        <di:waypoint x="1771" y="2030"/>
+        <di:waypoint x="1850" y="2030"/>
+        <di:waypoint x="1850" y="1996"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1788" y="2007" width="33" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Reutilizar_Codigo_di" bpmnElement="F_Reutilizar_Codigo" bioc:stroke="#a23b41">
+        <di:waypoint x="1746" y="2005"/>
+        <di:waypoint x="1746" y="1747"/>
+        <di:waypoint x="1670" y="1747"/>
+        <di:waypoint x="1670" y="1646"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1755" y="1788" width="100" height="34"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CodigoOK_Ler_di" bpmnElement="F_CodigoOK_Ler" bioc:stroke="#17634d">
+        <di:waypoint x="1615" y="2200"/>
+        <di:waypoint x="1516" y="2200"/>
+        <di:waypoint x="1516" y="2040"/>
+        <di:waypoint x="1215" y="2040"/>
+        <di:waypoint x="1215" y="1996"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1550" y="2177" width="31" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Ler_Aceita_di" bpmnElement="F_Ler_Aceita" bioc:stroke="#435066">
+        <di:waypoint x="1142" y="1956"/>
+        <di:waypoint x="1053" y="1956"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Aceita_AssinarTela_di" bpmnElement="F_Aceita_AssinarTela" bioc:stroke="#17634d">
+        <di:waypoint x="1003" y="1956"/>
+        <di:waypoint x="881" y="1956"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="925" y="1932" width="34" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Aceita_Recusar_di" bpmnElement="F_Aceita_Recusar" bioc:stroke="#a23b41">
+        <di:waypoint x="1028" y="1981"/>
+        <di:waypoint x="1028" y="2200"/>
+        <di:waypoint x="1113" y="2200"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1037" y="2013" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Recusar_FalhaRecusa_di" bpmnElement="F_Recusar_FalhaRecusa" bioc:stroke="#a23b41">
+        <di:waypoint x="1257" y="2200"/>
+        <di:waypoint x="1352" y="2200"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_AssinarTela_ConferirVersao_di" bpmnElement="F_AssinarTela_ConferirVersao" bioc:stroke="#435066">
+        <di:waypoint x="800" y="1996"/>
+        <di:waypoint x="800" y="2160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ConferirVersao_VersaoOK_di" bpmnElement="F_ConferirVersao_VersaoOK" bioc:stroke="#435066">
+        <di:waypoint x="728" y="2200"/>
+        <di:waypoint x="650" y="2200"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_VersaoOK_Ler_di" bpmnElement="F_VersaoOK_Ler" bioc:stroke="#a23b41">
+        <di:waypoint x="625" y="2175"/>
+        <di:waypoint x="625" y="1870"/>
+        <di:waypoint x="1215" y="1870"/>
+        <di:waypoint x="1215" y="1916"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="645" y="1849" width="75" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_VersaoOK_Aceitar_di" bpmnElement="F_VersaoOK_Aceitar" bioc:stroke="#17634d">
+        <di:waypoint x="600" y="2200"/>
+        <di:waypoint x="536" y="2200"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="549" y="2175" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Aceitar_Aceite_di" bpmnElement="F_Aceitar_Aceite" bioc:stroke="#435066">
+        <di:waypoint x="374" y="2200"/>
+        <di:waypoint x="333" y="2200"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Recusado_FimRecusa_di" bpmnElement="F_Recusado_FimRecusa" bioc:stroke="#a23b41">
+        <di:waypoint x="1035" y="2388"/>
+        <di:waypoint x="1035" y="2532"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Vencimento_FimPrazo_di" bpmnElement="F_Vencimento_FimPrazo" bioc:stroke="#a23b41">
+        <di:waypoint x="1435" y="2388"/>
+        <di:waypoint x="1435" y="2532"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Cancelamento_FimCancelado_di" bpmnElement="F_Cancelamento_FimCancelado" bioc:stroke="#a23b41">
+        <di:waypoint x="1755" y="2388"/>
+        <di:waypoint x="1755" y="2532"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Coletar_Concluir_di" bpmnElement="F_Coletar_Concluir" bioc:stroke="#17634d">
+        <di:waypoint x="480" y="2370"/>
+        <di:waypoint x="480" y="2507"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="495" y="2430" width="100" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Concluir_fim_di" bpmnElement="F_Concluir_fim" bioc:stroke="#17634d">
+        <di:waypoint x="568" y="2550"/>
+        <di:waypoint x="787" y="2550"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_ChecarPessoas_Lista_di" bpmnElement="Da_In_ChecarPessoas_Lista" bioc:stroke="#43658a">
+        <di:waypoint x="503" y="510"/>
+        <di:waypoint x="503" y="595"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_ChecarPdf_ListaDocumentos_di" bpmnElement="Da_In_ChecarPdf_ListaDocumentos" bioc:stroke="#43658a">
+        <di:waypoint x="945" y="510"/>
+        <di:waypoint x="945" y="595"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_ChecarCampos_ListaCampos_di" bpmnElement="Da_In_ChecarCampos_ListaCampos" bioc:stroke="#43658a">
+        <di:waypoint x="1387" y="510"/>
+        <di:waypoint x="1387" y="595"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Revisar_Solicitacao_di" bpmnElement="Da_In_Revisar_Solicitacao" bioc:stroke="#43658a">
+        <di:waypoint x="1829" y="510"/>
+        <di:waypoint x="1829" y="595"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Campos_ListaParaCampos_di" bpmnElement="Da_In_Campos_ListaParaCampos" bioc:stroke="#43658a">
+        <di:waypoint x="1265" y="289"/>
+        <di:waypoint x="1265" y="311"/>
+        <di:waypoint x="1279" y="311"/>
+        <di:waypoint x="1279" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Campos_ListaDocumentosParaCampos_di" bpmnElement="Da_In_Campos_ListaDocumentosParaCampos" bioc:stroke="#43658a">
+        <di:waypoint x="1389" y="289"/>
+        <di:waypoint x="1389" y="311"/>
+        <di:waypoint x="1375" y="311"/>
+        <di:waypoint x="1375" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_Out_Campos_ListaCampos_di" bpmnElement="Da_Out_Campos_ListaCampos" bioc:stroke="#43658a">
+        <di:waypoint x="1387" y="420"/>
+        <di:waypoint x="1387" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Finalizar_ListaParaFinalizar_di" bpmnElement="Da_In_Finalizar_ListaParaFinalizar" bioc:stroke="#43658a">
+        <di:waypoint x="1657" y="289"/>
+        <di:waypoint x="1657" y="311"/>
+        <di:waypoint x="1721" y="311"/>
+        <di:waypoint x="1721" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Finalizar_ListaDocumentosParaFinalizar_di" bpmnElement="Da_In_Finalizar_ListaDocumentosParaFinalizar" bioc:stroke="#43658a">
+        <di:waypoint x="1769" y="289"/>
+        <di:waypoint x="1769" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Finalizar_ListaCamposParaFinalizar_di" bpmnElement="Da_In_Finalizar_ListaCamposParaFinalizar" bioc:stroke="#43658a">
+        <di:waypoint x="1881" y="289"/>
+        <di:waypoint x="1881" y="311"/>
+        <di:waypoint x="1817" y="311"/>
+        <di:waypoint x="1817" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_Out_Finalizar_Solicitacao_di" bpmnElement="Da_Out_Finalizar_Solicitacao" bioc:stroke="#43658a">
+        <di:waypoint x="1829" y="420"/>
+        <di:waypoint x="1829" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_In_Criar_PedidoRevisado_di" bpmnElement="Da_In_Criar_PedidoRevisado" bioc:stroke="#43658a">
+        <di:waypoint x="362" y="1011"/>
+        <di:waypoint x="416" y="1011"/>
+        <di:waypoint x="416" y="1083"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_Out_Criar_Banco_di" bpmnElement="Da_Out_Criar_Banco" bioc:stroke="#43658a">
+        <di:waypoint x="393" y="1130"/>
+        <di:waypoint x="317" y="1130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_Out_Signatarios_Lista_di" bpmnElement="Da_Out_Signatarios_Lista" bioc:stroke="#43658a">
+        <di:waypoint x="503" y="420"/>
+        <di:waypoint x="503" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_Out_Documentos_ListaDocumentos_di" bpmnElement="Da_Out_Documentos_ListaDocumentos" bioc:stroke="#43658a">
+        <di:waypoint x="945" y="420"/>
+        <di:waypoint x="945" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Da_Out_Preparar_PedidoRevisado_di" bpmnElement="Da_Out_Preparar_PedidoRevisado" bioc:stroke="#43658a">
+        <di:waypoint x="344" y="930"/>
+        <di:waypoint x="344" y="986"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_Memoria_di" bpmnElement="A_Memoria" bioc:stroke="#48616a">
+        <di:waypoint x="443" y="306"/>
+        <di:waypoint x="443" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_Limite_di" bpmnElement="A_Limite" bioc:stroke="#48616a">
+        <di:waypoint x="885" y="288"/>
+        <di:waypoint x="885" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_Cobertura_di" bpmnElement="A_Cobertura" bioc:stroke="#48616a">
+        <di:waypoint x="1327" y="675"/>
+        <di:waypoint x="1327" y="705"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_PrazoCodigo_di" bpmnElement="A_PrazoCodigo" bioc:stroke="#48616a">
+        <di:waypoint x="1640" y="1564"/>
+        <di:waypoint x="1640" y="1480"/>
+        <di:waypoint x="1780" y="1480"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
