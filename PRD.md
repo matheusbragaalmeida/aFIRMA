@@ -30,11 +30,27 @@ No **Trator de Regras de Negócio**, a pessoa cria e publica a regra. No **Trato
 3. **Salvar rascunho** mantém a edição. Antes de publicar, o editor aponta etapas sem vínculo válido com uma tela, ação ou evento conhecido. Uma etapa válida sem evento no histórico pode ser publicada e aparece como **sem registro**.
 4. **Publicar** registra versão, data e autor. Cada envelope conserva uma cópia do diagrama vigente na criação. Até a primeira publicação, vale o modelo incluído na aplicação. Versões posteriores só afetam novos envelopes.
 
+**Visualizar** expande a linha do Trator como no AssineAi e mostra a última versão publicada. Se ainda não houver publicação, identifica o rascunho em leitura. **Editar** abre o rascunho na própria linha. A consulta de uma atividade abre sua tela em outra aba com informações fictícias. A consulta de uma instância específica exige permissão para os dados da execução.
+
 O duplo clique em um elemento ou **Ver vínculos** abre o painel à direita. Em telas estreitas ele fica abaixo do diagrama. Em **Telas**, a pessoa localiza Signatários, Documentos e Campos. O administrador com Engenharia ativa pode navegar daí até **Dados** e **Código**, conferir sugestões em **Vínculos** e confirmar ou remover associações no rascunho. A consulta mostra referências, sem carregar documentos ou dados pessoais.
 
 Uma sugestão pendente é opcional. Ao confirmar, a pessoa torna o recurso necessário naquela etapa. Renomear a tela preserva a referência. Um recurso confirmado ausente ou incompatível impede publicar e identifica a etapa. Corrija o recurso ou remova a associação no rascunho. A publicação preserva as versões anteriores.
 
 Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode acessar, editar e publicar. A gestão futura de cargos e funcionários definirá as permissões por conta.
+
+### Decisões de produto do épico #465
+
+O modelo aprovado de + Assinatura evolui na mesma regra. A instalação incorpora a atualização sem perder escolhas locais. A publicação só afeta novas instâncias. Cada instância anterior termina na sua versão. A execução integral do molde pelo Operaton depende de validar os caminhos, as associações de dados e as transições antes da publicação.
+
+A regra escolhe métodos de autenticação, combinações e momentos de verificação. O padrão exige código por e-mail antes da leitura e assinatura na tela. Se todos os canais falharem para uma pessoa, a regra padrão sinaliza o impedimento, preserva entregas bem-sucedidas e permite que as demais prossigam. A conclusão aguarda todos os obrigatórios. Reenviar mantém o destinatário original. Conferir o resultado da tentativa anterior antes de repetir.
+
+Depois de gravar, um erro exige cancelar e criar outro envelope, salvo atividade de correção desenhada explicitamente. Ao cancelar, oferecer duplicação em nova instância relacionada. Copiar signatários, PDFs originais, posições e configuração de autenticação. Descartar convites, códigos e assinaturas na cópia. Conferir antes de enviar.
+
+A seção Dados deve distinguir entrada, processamento, saída e persistência. Cada variável ou atributo leva à definição, aos pontos de escrita e leitura e aos nós dependentes. O código abre no Monaco em outra aba, com explorador da atividade, trecho destacado, contexto e menu de navegação. Referências a versões históricas precisam de fonte verificada daquela versão. Não atribuir o código instalado a uma versão histórica sem essa evidência.
+
+A simulação completa exige Operaton isolado, serviços fictícios e dados sem vínculo com produção. Oferecer abertura da tela, execução a partir de um nó com pré-condições e execução desde o início. O BPMN acompanha em tempo real o percurso, as esperas, os retornos e as falhas com texto e cor. Permitir pausa e avanço por atividade, decisão e linha Java ou JavaScript. Alterar variáveis e guardar cenários com resultado esperado e observado apenas na simulação. Não permitir depuração de processos reais.
+
+A consulta comum respeita os recursos autorizados. Código, rastreabilidade técnica e depuração exigem Engenharia ativa e administrador da instalação. Uma sessão de simulação não concede acesso à produção. A ordem de implantação é Trator e catálogo, motor e instrumentação do AssineAi, simulação isolada e depuração. A liberação de cada etapa exige evidência própria.
 
 ### Acompanhar e executar
 

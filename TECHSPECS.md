@@ -4,6 +4,10 @@ Comece pela [instalação local](README.md#instalação-local). Consulte o [PRD]
 
 ## Catálogo BPMN
 
+O Trator reutiliza a linha expansível do AssineAi. A consulta com `publicada=true` busca a última publicação pela chave do rascunho. O molde `static/js/processos/AssineAi.bpmn` é a cópia de docs/bpmn/AssineAi.bpmn em c75158a3, exibida separadamente para conferência. O arquivo é uma referência não executável.
+
+O Monaco Editor 0.52.2 vem do WebJar em `/js/monaco/vs/`. A consulta de código aceita identificadores de recursos cadastrados e exige Engenharia. O servidor resolve os arquivos por lista fechada, sem aceitar caminhos do cliente. O Maven copia quatro fontes Java para o recurso privado `fontes-bpmn/`. O visualizador identifica o código da instalação. A demonstração do assistente usa uma página fictícia em memória e os serviços de contagem e prévia de PDF. O ambiente de simulação com motor separado exige outra validação.
+
 `GET /api/regras-negocio/{id}/catalogo` exige sessão e devolve a revisão, os recursos visíveis e suas confirmações. `AcessoEngenharia` restringe referências técnicas, autoria, sugestões e edição ao administrador local com Engenharia ativa. Os outros usuários veem as telas e o estado de seus vínculos. A API de rascunho omite os registros internos.
 
 `CatalogoBpmn` associa uma chave estável a um contrato versionado. Preserve a chave ao renomear. Incremente a versão nas mudanças incompatíveis. O catálogo confere os marcadores dos arquivos empacotados, métodos Java e serviços da instalação ao iniciar. A verificação das tabelas usa o DDL distribuído e não consulta linhas de produção. O recomendador local ordena até cinco candidatos pela similaridade de cosseno entre termos do elemento e das referências disponíveis. Não envia conteúdo a provedores externos.
