@@ -85,7 +85,7 @@
     if (!entrada) throw new Error('Este recurso não está disponível para a sessão atual.');
     porId('origem').textContent = no + ' / ' + entrada.nome;
     porId('no').textContent = no;
-    porId('voltar').href += '?' + new URLSearchParams({ regra: params.get('regra'), etapa: no, molde: params.get('molde') || '' });
+    porId('voltar').href += '?' + new URLSearchParams({ regra: params.get('regra'), etapa: no });
     editor = monaco.editor.create(porId('codigo'), {
       model: null, theme: 'vs-dark', automaticLayout: true, readOnly: true, domReadOnly: true,
       minimap: { enabled: false }, links: false, ariaLabel: 'Código da atividade'
