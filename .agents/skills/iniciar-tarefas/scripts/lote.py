@@ -6,10 +6,12 @@ import json
 import os
 import re
 import tempfile
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path(os.environ.get('AFIRMA_LEDGER_DIR', str(Path.cwd() / 'work' / 'afirma-lotes'))).resolve()
+from repositorio import registros
+
 SESSION = os.environ.get('CODEX_THREAD_ID') or os.environ.get('AFIRMA_SESSION_ID') or 'desconhecida'
 
 def now(): return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -33,26 +35,28 @@ def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.lote-')
     try:
-        with os.fdopen(fd, 'w') as f:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n'); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, path)
     finally:
         if os.path.exists(tmp): os.unlink(tmp)
 
-def load(path, mutate=False, resume=False):
+def load(root, path, mutate=False, resume=False):
     p = Path(path).resolve()
-    if ROOT not in p.parents or not p.exists(): raise SystemExit('Lote inválido')
-    data = json.loads(p.read_text())
+    if root not in p.parents or not p.exists(): raise SystemExit('Lote inválido')
+    data = json.loads(p.read_text(encoding='utf-8'))
     if mutate and data.get('closed'): raise SystemExit('Lote fechado')
-    if mutate and not resume and data.get('session') not in (SESSION, 'desconhecida') and SESSION != 'desconhecida':
+    if mutate and not resume and data.get('session') != SESSION:
         raise SystemExit('Lote de outra sessão; use --retomar-sessao após verificar')
+    if mutate and resume:
+        data['session'] = SESSION
     return p, data
 
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     v = sub.add_parser('validar-modelo'); v.add_argument('modelo', type=validar_modelo)
-    n = sub.add_parser('new'); n.add_argument('--model', required=True, type=validar_modelo); n.add_argument('--effort', required=True)
+    n = sub.add_parser('new'); n.add_argument('--model', required=True, type=validar_modelo); n.add_argument('--effort', required=True, choices=('low','medium','high','xhigh','max','ultra'))
     t = sub.add_parser('task'); t.add_argument('file'); t.add_argument('issue', type=int)
     for key in ('status','pr','claim','base_sha','worktree','gate','ci','browser_proof','note'):
         t.add_argument('--'+key.replace('_','-'))
@@ -67,29 +71,43 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'validar-modelo':
         return
+    root = registros('AFIRMA_LEDGER_DIR', 'afirma-lotes')
     if a.cmd == 'new':
-        if a.effort in ('unknown','desconhecido'):
-            raise SystemExit('Modelo e esforço exatos são obrigatórios')
-        ROOT.mkdir(parents=True, exist_ok=True)
-        p = ROOT / f'{dt.datetime.now(ZoneInfo('America/Sao_Paulo')):%Y-%m-%d-%H%M%S}-{os.getpid()}.json'
+        root.mkdir(parents=True, exist_ok=True)
+        p = root / f'{dt.datetime.now(ZoneInfo("America/Sao_Paulo")):%Y-%m-%d-%H%M%S}-{os.getpid()}.json'
         save(p, {'created':now(), 'closed':None, 'session':SESSION, 'model':a.model, 'effort':a.effort, 'relay_stops':[], 'cited':[], 'tasks':{}})
         print(p); return
     if a.cmd == 'baseline':
-        files = sorted(ROOT.glob('*.json'))[-a.last:]
+        if a.last < 1:
+            raise SystemExit('Informe --last positivo')
+        files = sorted(root.glob('*.json'))[-a.last:]
         for f in files:
-            d=json.loads(f.read_text()); tasks=d.get('tasks',{})
+            d=json.loads(f.read_text(encoding='utf-8')); tasks=d.get('tasks',{})
             estado = 'fechado' if d.get('closed') else 'aberto'
             print(f'{f.name}\t{d.get("model")}\t{d.get("effort")}\t{estado}\tissues={len(tasks)}'
                   f'\trelays={len(d.get("relay_stops", []))}\tqa={indicador(tasks, "qa_rounds")}'
                   f'\tci={indicador(tasks, "ci_attempts")}\tachados={indicador(tasks, "review_caught")}')
         return
     mutate = a.cmd not in ('show',)
-    p, data = load(a.file, mutate, getattr(a,'retomar_sessao',False))
+    p, data = load(root, a.file, mutate, getattr(a,'retomar_sessao',False))
     if a.cmd == 'task':
         key=str(a.issue)
-        for other in ROOT.glob('*.json'):
-            if other.resolve()!=p and key in json.loads(other.read_text()).get('tasks',{}):
-                raise SystemExit(f'Issue já registrada em {other}; retome ou consolide antes')
+        if a.issue < 1:
+            raise SystemExit('Número de issue inválido')
+        if a.worktree:
+            if not Path(a.worktree).is_absolute():
+                raise SystemExit('Worktree exige caminho absoluto')
+            a.worktree = str(Path(a.worktree).resolve())
+        for other in root.glob('*.json'):
+            lote = data if other.resolve() == p else json.loads(other.read_text(encoding='utf-8'))
+            if lote.get('closed'):
+                continue
+            for numero, tarefa in lote['tasks'].items():
+                if numero == key:
+                    if other.resolve() != p:
+                        raise SystemExit(f'Issue já registrada em {other}; retome ou consolide antes')
+                elif a.worktree and tarefa.get('worktree') and Path(tarefa['worktree']).resolve() == Path(a.worktree):
+                    raise SystemExit(f'Worktree reservado para #{numero} em {other}')
         row=data['tasks'].setdefault(key, {'issue':a.issue})
         for k in ('status','pr','claim','base_sha','worktree','gate','ci','browser_proof','note','qa_rounds','ci_attempts','review_rounds','review_caught','worker_respawns'):
             v=getattr(a,k)
@@ -97,6 +115,8 @@ def main():
                 if isinstance(v,int) and v<0: raise SystemExit('Contador negativo')
                 row[k]=v
         row['updated']=now()
+        if a.note:
+            row.setdefault('historico', []).append({'at':row['updated'], 'session':SESSION, 'note':a.note})
     elif a.cmd == 'relay': data['relay_stops'].append({'at':now(),'why':a.why})
     elif a.cmd == 'cite':
         if a.name not in data['cited']: data['cited'].append(a.name)
@@ -104,7 +124,7 @@ def main():
         if data['tasks']:
             if not a.semana: raise SystemExit('Fechamento exige --semana com relato narrativo')
             import subprocess
-            subprocess.run(['python3',str(Path(__file__).with_name('semana.py')),'check','--lote',str(p),'--file',a.semana],check=True)
+            subprocess.run([sys.executable,str(Path(__file__).with_name('semana.py')),'check','--lote',str(p),'--file',a.semana],check=True)
         data['closed']=now()
     if mutate: save(p,data)
     print(json.dumps(data,ensure_ascii=False,indent=2))
