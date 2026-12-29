@@ -60,6 +60,8 @@ class ApiConviteAssineAi {
         exigirOrigem(pedido);
         var convite = convite(token);
         acesso.enviar(convite.signatario(), token, convite.email());
+        if (!convite.assinado() && convite.recusadoEm() == null)
+            coleta.avancarConvite(convite.assinatura(), convite.signatario(), false);
         historico.registrar(convite.assinatura(), convite.signatario(), "CODIGO_EMAIL_ENVIADO", "ENVIO_REGISTRADO",
                 null, null);
         return resposta(entrada(convite, pedido));
@@ -70,6 +72,8 @@ class ApiConviteAssineAi {
         exigirOrigem(pedido);
         var convite = convite(token);
         var cookie = acesso.autenticar(convite.signatario(), token, dados.codigo());
+        if (!convite.assinado() && convite.recusadoEm() == null)
+            coleta.avancarConvite(convite.assinatura(), convite.signatario(), true);
         coleta.registrarAcesso(convite.assinatura(), convite.signatario(), conexao.conexao(pedido).endereco(), dispositivo(pedido));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, cookie.toString()).build();

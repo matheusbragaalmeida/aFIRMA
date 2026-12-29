@@ -44,6 +44,10 @@ class ServicoColetaAssineAi {
         this.assinador = assinador;
     }
 
+    void avancarConvite(UUID assinatura, UUID signatario, boolean autenticado) {
+        transicoes.acesso(assinatura, signatario, autenticado);
+    }
+
     @Transactional
     void registrarAcesso(UUID assinatura, UUID signatario, String ip, String dispositivo) {
         banco.update("""
@@ -71,7 +75,7 @@ class ServicoColetaAssineAi {
                 linha.getBoolean(3), linha.getObject(4, Integer.class)), SegredosAssinatura.resumo(token))
                 .stream().findFirst().orElseThrow(ServicoColetaAssineAi::indisponivel);
         if (acesso.assinado()) return;
-        transicoes.registrar(acesso.assinatura(), "assinar", null);
+        transicoes.registrar(acesso.assinatura(), "Ler", null, acesso.signatario());
 
         var documentos = banco.query("""
             SELECT "DocumentoId", COALESCE("DocumentoAtualChaveMinio", "DocumentoOriginalChaveMinio"),
@@ -144,8 +148,8 @@ class ServicoColetaAssineAi {
             SELECT EXISTS (SELECT 1 FROM "AssineAiSignatarios"
                 WHERE "AssineAiId" = ? AND "SignatarioAssinadoEm" IS NULL)
             """, Boolean.class, acesso.assinatura()));
+        transicoes.registrar(acesso.assinatura(), "Ler", pendente ? "ASSINADO" : "FINALIZADO", acesso.signatario());
         if (!pendente) {
-            transicoes.registrar(acesso.assinatura(), "assinar", "FINALIZADO");
             concluirDocumentos(acesso, gravados);
             banco.update("""
                 UPDATE "AssineAi"
@@ -204,7 +208,7 @@ class ServicoColetaAssineAi {
                     AND s."AssineAiId" = a."AssineAiId" AND s."SignatarioAssinadoEm" IS NULL)
             """, assinatura, signatario);
         if (fechadas == 0) throw indisponivel();
-        transicoes.registrar(assinatura, "assinar", "RECUSADO");
+        transicoes.registrar(assinatura, "Ler", "RECUSADO", signatario);
         int recusadas = banco.update("""
             UPDATE "AssineAiSignatarios" SET "SignatarioRecusadoEm" = now(), "SignatarioMotivoRecusa" = ?,
                 "SignatarioStatus" = 'RECUSADO' WHERE "SignatarioId" = ? AND "SignatarioAssinadoEm" IS NULL
