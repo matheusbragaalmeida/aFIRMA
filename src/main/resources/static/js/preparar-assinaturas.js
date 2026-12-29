@@ -1,5 +1,20 @@
 const preparacaoAssineAi = document.body.dataset.preparacaoAssineai === "true";
 const apiPreparacao = preparacaoAssineAi ? "/api/preparacao-assineai" : "/api/assineai";
+const demonstracao = new URLSearchParams(location.search).has('demonstracao');
+
+async function requisitarAssistente(url, opcoes) {
+  if (demonstracao) {
+    if (url === apiPreparacao + '/recursos') {
+      return Response.json({ empresa: { EmpresaNome: 'Oficina de demonstração',
+        EmpresaEmail: 'oficina@example.invalid', EmpresaResponsavelNome: 'Ana Exemplo' },
+        entregaDisponivel: false, motivoEmail: 'Demonstração sem envio de convites.' });
+    }
+    if (![apiPreparacao + '/previsualizar', apiPreparacao + '/paginas'].includes(url))
+      throw new Error('Operação indisponível na demonstração.');
+  }
+  return fetch(url, opcoes);
+}
+
 const empresa = document.getElementById("empresa");
 const cnpjEmpresa = document.getElementById("empresa-cnpj");
 cnpjEmpresa.addEventListener("input", () => {
@@ -79,7 +94,7 @@ const rotulosMetodos = {
 };
 async function verificarCanais() {
   const resposta = await verificarResposta(
-    await fetch(`${apiPreparacao}/recursos`, {
+    await requisitarAssistente(`${apiPreparacao}/recursos`, {
 
       cache: "no-store",
     }),
@@ -152,7 +167,7 @@ document.getElementById('completar-empresa').addEventListener('submit', async ev
       certificado.set('senha', senhaCertificado.value);
       certificado.set('permitirVencido', String(permitirCertificadoVencido.checked));
     }
-    await verificarResposta(await fetch('/api/assineai/empresa', {
+    await verificarResposta(await requisitarAssistente('/api/assineai/empresa', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ EmpresaNome: empresa.value.trim(),
         EmpresaEmail: document.getElementById('empresa-email').value.trim(),
@@ -160,7 +175,7 @@ document.getElementById('completar-empresa').addEventListener('submit', async ev
         EmpresaTemaTelaAssinatura: document.getElementById('tema-assinatura').value })
     }));
     if (certificado) {
-      await verificarResposta(await fetch('/api/assineai/empresa/certificado', {
+      await verificarResposta(await requisitarAssistente('/api/assineai/empresa/certificado', {
         method: 'POST', body: certificado
       }));
       arquivoCertificado.value = '';
@@ -350,12 +365,12 @@ function mostrarRevisao() {
 }
 let criacaoConcluida = false;
 let assinaturaEmpresaRegistrada = false;
-let identificadorPedidoCriacao = preparacaoAssineAi
+let identificadorPedidoCriacao = preparacaoAssineAi && !demonstracao
   ? sessionStorage.getItem('assineai-preparacao') || sessionStorage.getItem('assineai-inicio-pendente') || crypto.randomUUID()
   : crypto.randomUUID();
 let formularioCriacaoPendente = null;
 
-if (new URLSearchParams(location.search).get("origem") === "advai") {
+if (!demonstracao && new URLSearchParams(location.search).get("origem") === "advai") {
   const transferencia = sessionStorage.getItem("advai-proposta-pdf");
   sessionStorage.removeItem("advai-proposta-pdf");
   if (transferencia) {
@@ -484,7 +499,7 @@ async function avancarParaCampos(documento = documentoAtual || documentos[0]) {
       const dados = new FormData();
       dados.append("pdf", item.arquivo);
       try {
-        const resposta = await verificarResposta(await fetch(`${apiPreparacao}/paginas`, {
+        const resposta = await verificarResposta(await requisitarAssistente(`${apiPreparacao}/paginas`, {
           method: "POST",  body: dados, cache: "no-store",
         }));
         const { paginas } = await resposta.json();
@@ -789,7 +804,7 @@ async function mostrarPagina(pagina) {
   dados.append("pdf", documentoAtual.arquivo);
   dados.append("pagina", String(pagina));
   const resposta = await verificarResposta(
-    await fetch(`${apiPreparacao}/previsualizar`, {
+    await requisitarAssistente(`${apiPreparacao}/previsualizar`, {
       method: "POST",
 
       body: dados,
@@ -1095,6 +1110,14 @@ document
   .addEventListener("click", async () => {
     const botao = document.getElementById("criar-envelope");
     if (botao.disabled || criacaoConcluida) return;
+    if (demonstracao) {
+      try {
+        validarPreparacao();
+        mostrarRevisao();
+        FirmaMensagens.mostrar('Demonstração concluída. Nenhum envelope ou convite foi criado.', { tipo: 'sucesso' });
+      } catch (erro) { mostrarErro(erro.message); }
+      return;
+    }
 
     erroPreparacao.hidden = true;
     botao.disabled = true;
@@ -1103,7 +1126,7 @@ document
       validarPreparacao();
       if (preparacaoAssineAi && sessionStorage.getItem('assineai-preparacao') !== identificadorPedidoCriacao) {
         sessionStorage.setItem('assineai-inicio-pendente', identificadorPedidoCriacao);
-        const inicio = await fetch(apiPreparacao + '/iniciar?requisicao=' + encodeURIComponent(identificadorPedidoCriacao),
+        const inicio = await requisitarAssistente(apiPreparacao + '/iniciar?requisicao=' + encodeURIComponent(identificadorPedidoCriacao),
           { method: 'POST', cache: 'no-store', redirect: 'error' });
         if (inicio.status !== 204) throw new Error('O Operaton não confirmou o início da assinatura.');
         sessionStorage.setItem('assineai-preparacao', identificadorPedidoCriacao);
@@ -1184,7 +1207,7 @@ document
         }
         formularioCriacaoPendente ??= dados;
       }
-      const resposta = await fetch(preparacaoAssineAi ? `${apiPreparacao}/convites` : "/api/envelopes/lote", {
+      const resposta = await requisitarAssistente(preparacaoAssineAi ? `${apiPreparacao}/convites` : "/api/envelopes/lote", {
         method: "POST",
 
         body: formularioCriacaoPendente,
@@ -1280,27 +1303,27 @@ function mostrarConvites(convites) {
 async function atualizarEstado() {
   if (!identificadorEnvelope) return;
   const resposta = await verificarResposta(
-    await fetch(`/api/envelopes/${identificadorEnvelope}`, {
+    await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}`, {
 
       cache: "no-store",
     }),
   );
   let estado = await resposta.json();
   if (estado.assinaturaAutomatica && !estado.empresaAssinouEm && !estado.finalizadoEm && !estado.canceladoEm) {
-    await verificarResposta(await fetch(`/api/envelopes/${identificadorEnvelope}/sincronizar-empresa`, {
+    await verificarResposta(await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/sincronizar-empresa`, {
       method: 'POST',  cache: 'no-store'
     }));
-    estado = await (await verificarResposta(await fetch(`/api/envelopes/${identificadorEnvelope}`, {
+    estado = await (await verificarResposta(await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}`, {
        cache: 'no-store'
     }))).json();
   }
   if ((estado.assinaturaAutomatica || estado.empresaAssinouEm) && !estado.finalizadoEm && !estado.canceladoEm
       && (estado.signatarios.length || estado.empresaParticipante) && estado.signatarios.every(pessoa => pessoa.assinadoEm)) {
     // Conclui também documentos que receberam o último aceite antes desta correção.
-    await verificarResposta(await fetch(`/api/envelopes/${identificadorEnvelope}/concluir-automaticamente`, {
+    await verificarResposta(await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/concluir-automaticamente`, {
       method: 'POST',  cache: 'no-store'
     }));
-    estado = await (await verificarResposta(await fetch(`/api/envelopes/${identificadorEnvelope}`, {
+    estado = await (await verificarResposta(await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}`, {
        cache: 'no-store'
     }))).json();
   }
@@ -1334,7 +1357,7 @@ async function atualizarEstado() {
         substituir.disabled = true;
         try {
           const resposta = await verificarResposta(
-            await fetch(
+            await requisitarAssistente(
               `/api/envelopes/${identificadorEnvelope}/participantes/${signatario.identificador}/substituir-convite`,
               {
                 method: "POST",
@@ -1428,7 +1451,7 @@ document
     evento.preventDefault();
     try {
       const respostaPdf = await verificarResposta(
-        await fetch(`/api/envelopes/${identificadorEnvelope}/pdf`, {
+        await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/pdf`, {
 
           cache: "no-store",
         }),
@@ -1459,7 +1482,7 @@ document
       dados.append("declaracaoPoderes", await politicaAssinatura.poderes());
       botao.disabled = true;
       const resposta = await verificarResposta(
-        await fetch(`/api/envelopes/${identificadorEnvelope}/finalizar`, {
+        await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/finalizar`, {
           method: "POST",
 
           body: dados,
@@ -1508,7 +1531,7 @@ async function enviarNotificacoes() {
   estado.textContent = "Enviando notificações…";
   try {
     const resposta = await verificarResposta(
-      await fetch(`/api/envelopes/${identificadorEnvelope}/notificar`, {
+      await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/notificar`, {
         method: "POST",
         headers: {
 
@@ -1540,9 +1563,9 @@ document
 
 const origemNovaColeta = new URLSearchParams(location.search).get('reutilizar');
 async function carregarOriginalParaNovaColeta() {
-  if (!origemNovaColeta || !window.acessoFirma?.ativa() || documentos.length) return;
+  if (demonstracao || !origemNovaColeta || !window.acessoFirma?.ativa() || documentos.length) return;
   try {
-    const resposta = await verificarResposta(await fetch(
+    const resposta = await verificarResposta(await requisitarAssistente(
       `/api/envelopes/${encodeURIComponent(origemNovaColeta)}/original-para-nova-coleta`,
       {  cache: 'no-store' }
     ));
@@ -1570,7 +1593,7 @@ document
     botao.disabled = true;
     try {
       const resposta = await verificarResposta(
-        await fetch(
+        await requisitarAssistente(
           `/api/envelopes/${identificadorEnvelope}/evidencias/pacote`,
           {  cache: "no-store" },
         ),
@@ -1595,7 +1618,7 @@ document
     botao.disabled = true;
     try {
       await verificarResposta(
-        await fetch(`/api/envelopes/${identificadorEnvelope}/cancelar`, {
+        await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/cancelar`, {
           method: "POST",
           headers: {  "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1636,7 +1659,7 @@ document
         document.getElementById("resultado-validacao").value,
       );
       await verificarResposta(
-        await fetch(
+        await requisitarAssistente(
           `/api/envelopes/${identificadorEnvelope}/relatorios-externos`,
           {
             method: "POST",
@@ -1687,7 +1710,7 @@ document.getElementById('assinar-pela-empresa').addEventListener('click', async 
     const dados = new FormData();
     await adicionarColetaEmpresa(dados);
     dados.append('declaracaoPoderes', await politicaAssinatura.poderes());
-    await verificarResposta(await fetch(`/api/envelopes/${identificadorEnvelope}/assinar-empresa`, {
+    await verificarResposta(await requisitarAssistente(`/api/envelopes/${identificadorEnvelope}/assinar-empresa`, {
       method: 'POST',  body: dados, cache: 'no-store'
     }));
     await atualizarEstado();
@@ -1819,3 +1842,44 @@ function prepararListaQualificacaoFirma(grupoQualificacao, entradaQualificacao, 
   });
   caixaEntradaQualificacao.append(listaQualificacao);
 }
+
+// PDF de uma página, em memória. Os deslocamentos são calculados sobre conteúdo ASCII.
+function pdfDemonstracao() {
+  const conteudo = 'BT /F1 20 Tf 60 740 Td (AssineAi - Demonstracao) Tj 0 -60 Td /F1 12 Tf (Documento ficticio para posicionar campos.) Tj ET';
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Length ' + conteudo.length + ' >>\nstream\n' + conteudo + '\nendstream'
+  ];
+  let pdf = '%PDF-1.4\n';
+  let tabela = 'xref\n0 6\n0000000000 65535 f \n';
+  objetos.forEach((objeto, i) => {
+    tabela += String(pdf.length).padStart(10, '0') + ' 00000 n \n';
+    pdf += (i + 1) + ' 0 obj\n' + objeto + '\nendobj\n';
+  });
+  pdf += tabela + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + pdf.length + '\n%%EOF\n';
+  return new File([pdf], 'Exemplo.pdf', { type: 'application/pdf' });
+}
+
+async function demonstrarEtapa() {
+  const indice = etapasWizard.findIndex(e => '#' + e.secao.id === location.hash);
+  document.title = 'Demonstração · ' + document.title;
+  document.getElementById('criar-envelope').textContent = 'Concluir demonstração';
+  const aviso = document.createElement('strong');
+  aviso.className = 'aviso-demonstracao';
+  aviso.textContent = 'DEMONSTRAÇÃO · Dados fictícios · Sem envios';
+  document.body.prepend(aviso);
+  Object.assign(signatarios[0], { nome: 'Ana Exemplo', email: 'ana@example.invalid' });
+  await verificarCanais();
+  incluirDocumento(pdfDemonstracao());
+  if (indice < 2) return mostrarEtapaWizard(Math.max(0, indice));
+  await avancarParaCampos();
+  if (etapaAtual !== 2 || visualizador.hidden) return;
+  seletorSignatario.value = signatarios[0].id;
+  adicionarCampo(0.5, 0.7);
+  if (indice === 3) avancarParaFinalizar();
+}
+
+if (demonstracao) demonstrarEtapa().catch(erro => mostrarErro(erro.message));
