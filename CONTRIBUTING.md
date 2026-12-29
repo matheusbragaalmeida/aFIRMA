@@ -22,6 +22,25 @@ $iniciar-tarefas https://github.com/matheusbragaalmeida/aFIRMA/issues/353
 
 Sem tarefa definida, envie apenas `$iniciar-tarefas`. A skill consulta a fila do Project 6 e você escolhe. O link permite ir direto à triagem. O projeto também reconhece `/iniciar-tarefas`. Citar o comando em uma pergunta não inicia o fluxo.
 
+## Onde a tarefa fica
+
+Na versão 7.5, a skill informa o clone principal, a branch e a pasta de edição. Abra o clone principal para escolher uma tarefa. Para conferir ou editar o código de uma issue, abra o worktree indicado na conversa. Ao retomar, confira a pasta com `git worktree list`.
+
+Se ainda não houver um clone confirmado, informe o caminho existente ou onde criar o novo. Pode responder “Documentos”. No Windows, a pasta pode estar no OneDrive. Para guardar a escolha, diga “Use este clone como padrão”. Uma escolha só para a sessão preserva a preferência anterior.
+
+No Bash, a partir da raiz escolhida, confira a localização sem alterar a preferência.
+
+```bash
+S="$PWD/.agents/skills/iniciar-tarefas/scripts"
+python3 "$S/repositorio.py"
+git status --short --branch
+git worktree list
+```
+
+O primeiro comando Python deve mostrar a raiz principal. Se houver duas cópias, confira os caminhos antes de escolher. Windows e WSL guardam preferências separadas. Veja [como definir ou trocar o padrão](.agents/skills/iniciar-tarefas/references/execucao.md).
+
+O lote e o relato semanal ficam em `work/` no clone principal, salvo configuração pessoal. Mantenha pacotes privados fora do Git e de pastas compartilhadas. Em caso de falha, informe a issue e o último passo confirmado para retomar sem repetir publicações.
+
 ## Antes de instalar
 
 Com o repositório disponível, abra a tela de boas-vindas a partir da raiz. Ela funciona mesmo sem Java, Docker ou banco.
@@ -207,7 +226,7 @@ Esforço: <nível usado>
 Refs: #353
 ```
 
-**PR.** Copie o [modelo completo](.agents/skills/iniciar-tarefas/references/template-pr.md). Use título no padrão do commit e abra o corpo com `Refs #<número>`. Preencha O que, Por que, Como, Mudanças principais, Como testar, Arquivos auxiliares e banco, Testes executados e Riscos. Informe o resultado esperado em cada passo, limites e comandos realmente executados. Confira responsáveis, labels, Project e milestone na prévia. Deixe explícito o que depende do mantenedor.
+**PR.** Após o teste manual e a aprovação da prévia, abra o PR em rascunho. Marcar como pronto pode disparar a integração automática, o fechamento da issue e a publicação da imagem. Aguarde a CI verde e a autorização de merge para a revisão conferida. Copie o [modelo completo](.agents/skills/iniciar-tarefas/references/template-pr.md). Use título no padrão do commit e abra o corpo com `Refs #<número>`. Preencha O que, Por que, Como, Mudanças principais, Como testar, Arquivos auxiliares e banco, Testes executados e Riscos. Informe o resultado esperado em cada passo, limites e comandos realmente executados. Confira responsáveis, labels, Project e milestone na prévia. Deixe explícito o que depende do mantenedor.
 
 ## Operaton no guia de instalação
 

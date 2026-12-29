@@ -28,7 +28,7 @@ while IFS= read -r codificada; do
 done < "$temporario/commits"
 [[ -s "$temporario/coautores" ]] || { echo 'PR sem trailer de coautoria' >&2; exit 3; }
 sort -fu "$temporario/coautores" >> "$temporario/corpo"
-gh pr merge "$pr" --repo matheusbragaalmeida/aFIRMA --squash --delete-branch \
+gh pr merge "$pr" --repo matheusbragaalmeida/aFIRMA --squash \
   --match-head-commit "$(jq -r '.headRefOid' <<<"$json")" \
   --subject "$(jq -r '.title' <<<"$json") (#$pr)" --body-file "$temporario/corpo"
-"$(dirname "$0")/verify-merged.sh" "$pr"
+bash "$(dirname "$0")/verify-merged.sh" "$pr"

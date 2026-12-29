@@ -9,7 +9,7 @@ argumentos = argparse.ArgumentParser(description=__doc__)
 argumentos.add_argument('arquivo', type=Path)
 argumentos.add_argument('--entrega', action='store_true', help='valida o texto da resposta final')
 opcoes = argumentos.parse_args()
-texto = opcoes.arquivo.read_text()
+texto = opcoes.arquivo.read_text(encoding='utf-8')
 titulo = r'Receita de teste(?: [^\n]+)?' if opcoes.entrega else 'Como testar'
 receitas = re.findall(rf'(?ms)^## {titulo}[ \t]*\n(.*?)(?=^## |\Z)', texto)
 

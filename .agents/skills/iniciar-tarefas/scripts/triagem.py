@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import sys
+from repositorio import validar
 from projeto import REPO, STATUSES, gh, itens_da_url
 
 
@@ -21,7 +22,9 @@ def classificar(issue, item, prs, branches, conta):
     if status == 'INVALIDADO PELO QA':
         return 'CORRIGIR_QA'
     if issue['state'] == 'CLOSED' or status == 'EM PRODUÇÂO':
-        return 'CONCLUIDA'
+        if abertos or not any(pr['state'] == 'MERGED' and pr['baseRefName'] == 'main' for pr in prs):
+            return 'CONFERIR_ENCERRAMENTO'
+        return 'VERIFICAR_MERGE'
     if abertos:
         return 'OPEN_PR'
     if any(pr['state'] == 'MERGED' for pr in prs):
@@ -37,6 +40,7 @@ def main():
     if len(sys.argv) not in (2, 3) or not sys.argv[1].isdigit():
         raise SystemExit('uso: triagem.py <numero-da-issue> [clone-local]')
     numero = int(sys.argv[1])
+    clone = validar(sys.argv[2]) if len(sys.argv) == 3 else None
     issue = gh('issue', 'view', str(numero), '--repo', REPO, '--json',
                'number,title,url,state,assignees', json_out=True)
     if issue['number'] != numero:
@@ -47,6 +51,8 @@ def main():
     links = (item or {}).get('linked pull requests') or []
     prs = gh('pr', 'list', '--repo', REPO, '--state', 'all', '--limit', '1000', '--json',
              'number,title,url,state,isDraft,headRefName,baseRefName,body,mergedAt', json_out=True)
+    if len(prs) >= 1000 or set(links) - {pr['url'] for pr in prs}:
+        raise SystemExit('PRs incompletos. Confira histórico e vínculos antes de agir.')
     candidatos, mencoes = [], []
     for pr in prs:
         corpo = pr.pop('body', '') or ''
@@ -56,8 +62,8 @@ def main():
             mencoes.append(pr['number'])
 
     branches = []
-    if len(sys.argv) == 3:
-        saida = subprocess.check_output(['git', '-C', sys.argv[2], 'branch', '--all',
+    if clone:
+        saida = subprocess.check_output(['git', '-C', str(clone), 'branch', '--all',
                                          '--format=%(refname:short)'], text=True)
         branches = [b for b in saida.splitlines() if re.search(rf'(^|/){numero}-', b)]
     conta = gh('api', 'user', '--jq', '.login')
