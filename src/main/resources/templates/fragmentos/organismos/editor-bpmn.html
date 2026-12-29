@@ -1,16 +1,17 @@
-<dialog th:fragment="editor" xmlns:th="http://www.thymeleaf.org" id="regra-editor" class="modal-exportacao regra-editor" aria-labelledby="regra-editor-titulo">
+<section hidden th:fragment="editor" xmlns:th="http://www.thymeleaf.org" id="regra-editor" class="regra-editor" aria-labelledby="regra-editor-titulo">
   <header>
     <h2 id="regra-editor-titulo"></h2>
-    <button class="acao" type="button" data-fechar>Fechar</button>
+    <button class="acao" id="regra-molde" type="button" hidden>Ver modelo atualizado</button>
+    <button class="acao" type="button" data-fechar>Recolher linha</button>
   </header>
   <div class="regra-area">
     <div id="regra-diagrama" class="regra-diagrama"></div>
-    <aside id="regra-painel" hidden aria-labelledby="regra-elemento">
+    <dialog class="modal-exportacao" id="regra-painel" aria-labelledby="regra-elemento">
       <button type="button" class="acao" id="regra-recolher">Recolher</button>
       <h3 id="regra-elemento" tabindex="-1"></h3>
       <p id="regra-recado" role="status"></p>
       <div id="regra-recursos"></div>
-    </aside>
+    </dialog>
   </div>
   <div class="regra-comandos">
     <label>Vínculo da etapa selecionada
@@ -32,4 +33,4 @@
   </div>
   <p id="regra-etapa-descricao" aria-live="polite" hidden></p>
   <p id="regra-estado" role="status"></p>
-</dialog>
+</section>

@@ -16,7 +16,31 @@
   let catalogo;
   let consulta = 0;
   let gravando = false;
+  let alterado = false;
+  const retorno = new URLSearchParams(location.search);
+  let localizar = retorno.get('regra');
+  const expansao = FirmaTrator.criarExpansao();
+  const Modelador = window.BpmnJS;
+  const molde = porId('regra-molde');
+  let aberta;
+  let leitor;
   let modelo;
+  let observador;
+
+  function carregarLeitor() {
+    if (!leitor) leitor = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/js/vendor/bpmn-js/bpmn-navigated-viewer.production.min.js';
+      script.onload = () => {
+        const Visualizador = window.BpmnJS;
+        window.BpmnJS = Modelador;
+        resolve(Visualizador);
+      };
+      script.onerror = () => { leitor = null; reject(new Error('Não foi possível carregar o visualizador.')); };
+      document.head.append(script);
+    });
+    return leitor;
+  }
   let regra;
   let etapa;
   let geracao = 0;
@@ -42,7 +66,7 @@
 
   function recolher() {
     consulta++;
-    painel.hidden = true;
+    painel.close();
     abrirPainel.setAttribute('aria-expanded', 'false');
     recursos.replaceChildren();
     recado.textContent = '';
@@ -65,38 +89,94 @@
     return botao;
   }
 
+  function rastrearDados() {
+    const identidade = objeto => objeto?.dataObjectRef?.id || objeto?.dataStoreRef?.id || objeto?.id;
+    const relacoes = [];
+    for (const elemento of modelo.get('elementRegistry').getAll()) {
+      if (elemento.labelTarget) continue;
+      const atividade = elemento.businessObject;
+      for (const entrada of atividade.dataInputAssociations || []) {
+        for (const objeto of entrada.sourceRef || []) relacoes.push({ atividade, objeto, papel: 'Entrada' });
+      }
+      for (const saida of atividade.dataOutputAssociations || []) {
+        const objeto = saida.targetRef;
+        if (objeto) relacoes.push({ atividade, objeto, papel: objeto.dataStoreRef ? 'Persistência' : 'Saída' });
+      }
+    }
+    return relacoes.filter(v => v.atividade.id === etapa.id || identidade(v.objeto) === identidade(etapa.businessObject))
+      .map(v => ({ ...v, outras: relacoes.filter(o => o.atividade.id !== v.atividade.id &&
+        identidade(o.objeto) === identidade(v.objeto)) }));
+  }
+
   function listar() {
     recursos.replaceChildren();
     const id = etapa.id;
     const disponiveis = catalogo.recursos.filter(r => r.etapas.includes(id));
     const registros = catalogo.registros.filter(v => v.etapa === id);
     const sugestoes = new Set(catalogo.sugestoes?.[id] || []);
-    recado.textContent = disponiveis.length ? (catalogo.editar ? 'As alterações entram no rascunho ao salvar.' : 'Consulta de telas.')
+    recado.textContent = disponiveis.length ? (catalogo.editar ? 'As alterações entram no rascunho ao salvar.' : 'Somente leitura.')
       : 'Nenhum recurso disponível para este elemento com seu acesso.';
+    if (!disponiveis.length && catalogo.recursos.some(r => r.permissao === 'Engenharia') && rastrearDados().length)
+      recado.textContent = 'Associações de dados do diagrama.';
     const atalhos = document.createElement('div');
     recursos.append(atalhos);
     for (const grupo of ['Telas', 'Dados', 'Código']) {
       const itens = disponiveis.filter(r => r.grupo === grupo);
-      if (!itens.length) continue;
+      const associacoes = grupo === 'Dados' && catalogo.recursos.some(r => r.permissao === 'Engenharia')
+        ? rastrearDados() : [];
+      if (!itens.length && !associacoes.length) continue;
       const secao = texto(recursos, 'h4', grupo);
       secao.tabIndex = -1;
       acao(atalhos, grupo, () => secao.focus());
+      for (const { atividade, objeto, papel, outras } of associacoes) {
+        const linha = document.createElement('article');
+        recursos.append(linha);
+        texto(linha, 'strong', papel + ' · ' + (objeto.name || objeto.id));
+        texto(linha, 'small', atividade.name || atividade.id);
+        for (const outra of outras) {
+          acao(linha, outra.papel + ' em ' + (outra.atividade.name || outra.atividade.id), () => {
+            const alvo = modelo.get('elementRegistry').get(outra.atividade.id);
+            if (!alvo) return;
+            if (aberta.editar) modelo.get('selection').select(alvo);
+            etapa = alvo;
+            modelo.get('canvas').scrollToElement(alvo);
+            exibir();
+          });
+        }
+      }
       for (const item of itens) {
         const linha = document.createElement('article');
         linha.tabIndex = -1;
         linha.id = 'recurso-' + item.id;
         recursos.append(linha);
         texto(linha, 'strong', item.nome);
-        texto(linha, 'small', item.tipo + ' · v' + item.versao + ' · ' + item.permissao);
-        texto(linha, 'small', item.local);
+        texto(linha, 'small', [item.tipo, item.versao && 'v' + item.versao, item.permissao].filter(Boolean).join(' · '));
+        if (grupo === 'Dados') {
+          const campos = {
+            d01: 'Entrada · signatarios[] · nome, email, cpf, whatsapp, campos[]',
+            d02: 'Entrada · documentos[] · nome, arquivo, paginas, pagina',
+            d03: 'Processamento · identificadorPedidoCriacao · UUID da preparação',
+            d04: 'Persistência · DocumentoId (UUID), DocumentoTitulo (texto), DocumentoOrdem (inteiro), DocumentoPaginaInicio e DocumentoPaginaFim (inteiros)',
+            d05: 'Persistência · SignatarioId (UUID), SignatarioNome (texto), SignatarioEmail (texto), SignatarioCPF (texto)',
+            d06: 'Saída · Convite · nome, e-mail e canal de notificação',
+            d07: 'Saída · signatarios[].campos[] · tipo, pagina, posicaoX, posicaoY, largura, altura e rotacao'
+          };
+          texto(linha, 'small', campos[item.id] || item.tipo);
+          texto(linha, 'small', 'Nós relacionados · ' + item.etapas.filter(no => no !== id).join(', '));
+        }
+        if (grupo !== 'Telas') texto(linha, 'small', item.local);
         if (item.tipo === 'Etapa') {
           for (const destino of disponiveis.filter(r => r.nome === item.nome && r.grupo !== grupo)) {
             acao(linha, destino.grupo, () => porId('recurso-' + destino.id).focus());
           }
         }
-        if (item.tipo === 'Rota' && item.disponivel) {
-          const link = texto(linha, 'a', 'Abrir preparação em outra aba');
-          link.href = item.local;
+        if (item.disponivel && (grupo === 'Telas' || !item.id.startsWith('s-'))) {
+          const tela = grupo === 'Telas';
+          const link = texto(linha, 'a', tela ? 'Abrir ' + item.nome : 'Ver código');
+          const parametros = new URLSearchParams({ codigo: item.id, regra: aberta.item.id, etapa: id, molde: aberta.molde ? '1' : '' });
+          const ancora = item.local.split('#')[1] || 'step-1-signatarios';
+          link.href = tela ? '/preparar-assinaturas?demonstracao=1#' + (ancora === 'camada-campos' ? 'step-3-campos' : ancora)
+            : '/afirma/regras-de-negocio?' + parametros;
           link.target = '_blank';
           link.rel = 'noopener';
           link.className = 'acao';
@@ -106,7 +186,7 @@
     const tituloVinculos = texto(recursos, 'h4', 'Vínculos');
     tituloVinculos.tabIndex = -1;
     acao(atalhos, 'Vínculos', () => tituloVinculos.focus());
-    if (!catalogo.editar) texto(recursos, 'p', 'A confirmação exige acesso à Engenharia.');
+    if (!catalogo.editar) texto(recursos, 'p', 'Confirmações disponíveis no rascunho com acesso à Engenharia.');
     if (catalogo.editar) {
       for (const v of catalogo.registros) {
         if (modelo.get('elementRegistry').get(v.etapa)) continue;
@@ -154,7 +234,7 @@
   async function exibir(focar = true) {
     if (!etapa) return;
     const pedido = ++consulta;
-    painel.hidden = false;
+    if (!painel.open) painel.showModal();
     abrirPainel.setAttribute('aria-expanded', 'true');
     const titulo = porId('regra-elemento');
     titulo.textContent = etapa.businessObject.name || etapa.id;
@@ -163,59 +243,120 @@
     recursos.replaceChildren();
     recado.textContent = 'Consultando vínculos...';
     try {
-      const dados = catalogo || await requisitar('/' + regra.id + '/catalogo');
+      const dados = catalogo || await requisitar('/' + aberta.item.id + '/catalogo' + aberta.sufixo);
       if (pedido !== consulta) return;
       if (dados.revisao !== regra.revisao) throw new Error('A regra mudou. Reabra o editor.');
-      catalogo = dados;
+      catalogo = aberta.editar ? dados : { ...dados, editar: false };
+      if (aberta.molde) catalogo = { ...catalogo, registros: [], sugestoes: {} };
       listar();
     } catch (erro) {
       if (pedido === consulta) recado.textContent = erro.message;
     }
   }
 
+  painel.addEventListener('close', () => {
+    consulta++;
+    abrirPainel.setAttribute('aria-expanded', 'false');
+    recursos.replaceChildren();
+    if (aberta && !abrirPainel.disabled) abrirPainel.focus();
+  });
   abrirPainel.addEventListener('click', () => exibir());
   porId('regra-recolher').addEventListener('click', () => {
     recolher();
     abrirPainel.focus();
   });
 
-  async function abrir(id) {
+  async function abrir(item, botao, editar, mostrarMolde = false) {
+    const repetir = aberta?.botao === botao && aberta.molde === mostrarMolde;
+    if (gravando) return;
+    if (aberta?.editar && (alteracoes.size || alterado) &&
+        !window.confirm('Há mudanças não salvas. Descartar e sair da edição?')) return;
+    fechar();
+    if (repetir) return;
+    const sufixo = !editar && item.versao ? '?publicada=true' : '';
+    aberta = { item, botao, editar, sufixo, molde: mostrarMolde };
+    expansao.abrir(botao, editor);
+    editor.hidden = false;
+    vinculo.closest('label').hidden = salvar.hidden = publicar.hidden = !editar;
+    molde.hidden = true;
+    porId('regra-editor-titulo').textContent = item.nome;
     const atual = ++geracao;
     descricao.textContent = '';
     descricao.hidden = true;
-    editor.showModal();
+
     estado.textContent = 'Carregando o diagrama...';
     try {
-      const rascunho = await requisitar('/' + id);
+      const rascunho = await requisitar('/' + item.id + sufixo);
+      const Tipo = editar ? Modelador : await carregarLeitor();
+      if (mostrarMolde && rascunho.chave === "assinatura") {
+        const resposta = await fetch('/js/processos/AssineAi.bpmn');
+        if (!resposta.ok) throw new Error('Modelo indisponível.');
+        rascunho.bpmn = await resposta.text();
+      }
       if (atual !== geracao) return;
       regra = rascunho;
-      porId('regra-editor-titulo').textContent = regra.nome;
-      const instancia = new window.BpmnJS({ container: porId('regra-diagrama') });
+      molde.hidden = editar || regra.chave !== 'assinatura';
+      molde.textContent = mostrarMolde ? 'Voltar à regra' : 'Ver modelo atualizado';
+      const modo = mostrarMolde ? 'Modelo proposto · sem execução'
+        : editar ? 'Editar rascunho' : item.versao ? 'Versão ' + item.versao : 'Rascunho em leitura';
+      porId('regra-editor-titulo').textContent = regra.nome + ' · ' + modo;
+      const instancia = new Tipo({ container: porId('regra-diagrama') });
       modelo = instancia;
       await instancia.importXML(regra.bpmn);
       if (atual !== geracao) return;
       estado.textContent = '';
-      if (window.matchMedia('(max-width: 760px)').matches) instancia.get('palette').close();
-      instancia.get('canvas').zoom('fit-viewport');
+      if (editar && window.matchMedia('(max-width: 760px)').matches) instancia.get('palette').close();
+      const canvas = instancia.get('canvas');
+      canvas.zoom('fit-viewport');
+      let largura = porId('regra-diagrama').clientWidth;
+      observador = new ResizeObserver(() => {
+        const novaLargura = porId('regra-diagrama').clientWidth;
+        if (modelo !== instancia || !novaLargura || largura === novaLargura) return;
+        largura = novaLargura;
+        if (editar && largura < 760) instancia.get('palette').close();
+        canvas.resized();
+        canvas.zoom('fit-viewport');
+      });
+      observador.observe(porId('regra-diagrama'));
+      instancia.on('commandStack.changed', () => { alterado = true; });
       instancia.on('selection.changed', ({ newSelection }) => {
         etapa = newSelection[0];
         abrirPainel.disabled = !etapa;
         if (!etapa) recolher();
-        else if (!painel.hidden) exibir(false);
+        else if (painel.open) exibir(false);
         descricao.textContent = (etapa?.businessObject?.documentation || [])
           .map(documento => documento.text).filter(Boolean).join(' ');
         descricao.hidden = !descricao.textContent;
         vinculo.disabled = !etapa?.businessObject?.$instanceOf('bpmn:FlowNode');
         vinculo.value = Array.from(vinculo.options).some(opcao => opcao.value === etapa?.id) ? etapa.id : '';
       });
+      if (!editar) instancia.on('element.click', evento => {
+        const alvo = evento.element.labelTarget || evento.element;
+        if (alvo !== instancia.get('canvas').getRootElement()) {
+          etapa = alvo;
+          abrirPainel.disabled = false;
+        }
+      });
       instancia.on('element.dblclick', 2000, evento => {
         const alvo = evento.element.labelTarget || evento.element;
         if (alvo === instancia.get('canvas').getRootElement()) return;
-        instancia.get('selection').select(alvo);
+        if (editar) instancia.get('selection').select(alvo);
+        etapa = alvo;
+        abrirPainel.disabled = false;
         exibir();
         return false;
       });
-      salvar.disabled = publicar.disabled = false;
+      salvar.disabled = publicar.disabled = !editar;
+      if (retorno.get('etapa') && retorno.get('regra') === item.id) {
+        const encontrado = modelo.get('elementRegistry').get(retorno.get('etapa'));
+        retorno.delete('etapa');
+        if (encontrado) {
+          modelo.get('canvas').scrollToElement(encontrado);
+          etapa = encontrado;
+          abrirPainel.disabled = false;
+          exibir();
+        }
+      }
       estado.textContent = '';
     } catch (erro) {
       if (atual === geracao) estado.textContent = erro.message;
@@ -235,11 +376,12 @@
       return;
     }
     modelo.get('modeling').updateProperties(etapa, { id: vinculo.value });
-    if (!painel.hidden) exibir(false);
+    if (painel.open) exibir(false);
     estado.textContent = '';
   });
 
   async function gravar(publicacao) {
+    if (!aberta?.editar || gravando) return;
     const atual = geracao;
     gravando = true;
     salvar.disabled = publicar.disabled = true;
@@ -256,6 +398,7 @@
       const rascunho = await requisitar('/' + regra.id, 'PUT', { bpmn: xml, revisao: regra.revisao, vinculos: [...alteracoes.values()] });
       if (atual !== geracao) return;
       regra = rascunho;
+      alterado = false;
       alteracoes.clear();
       catalogo = undefined;
       estado.textContent = 'Rascunho salvo.';
@@ -264,13 +407,13 @@
         if (atual !== geracao) return;
         estado.textContent = `Versão ${resultado.versao} publicada.`;
       }
-      await trator.carregar();
+      if (publicacao) await trator.carregar();
     } catch (erro) {
       if (atual === geracao) estado.textContent = erro.message;
     } finally {
       if (atual === geracao) {
         gravando = salvar.disabled = publicar.disabled = false;
-        if (!painel.hidden) exibir(false);
+        if (painel.open) exibir(false);
       }
     }
   }
@@ -289,10 +432,18 @@
       { id: 'publicadoEm', nome: 'PUBLICADA EM', tipo: 'data' },
       { id: 'publicadoPor', nome: 'PUBLICADA POR' }
     ],
+    antesDeRenderizarLinhas: fechar,
     renderAcoes(item, destino) {
-      const editar = FirmaTabela.botaoAcao('editar', `Abrir BPMN de ${item.nome}`, () => abrir(item.id));
-      editar.setAttribute('aria-haspopup', 'dialog');
-      FirmaTrator.preencherAcoes(destino, editar);
+      const ver = FirmaTabela.botaoAcao('visualizar', 'Visualizar ' + item.nome, () => abrir(item, ver, false));
+      const editar = FirmaTabela.botaoAcao('editar', 'Editar ' + item.nome, () => abrir(item, editar, true));
+      editar.dataset.rascunho = item.id;
+      if (localizar === item.id) {
+        localizar = null;
+        queueMicrotask(() => {
+          if (ver.isConnected) abrir(item, ver, false, retorno.get('molde') === '1');
+        });
+      }
+      FirmaTrator.preencherAcoes(destino, expansao.preparar(ver), expansao.preparar(editar));
       if (porId('regras-tabela').dataset.modelador === 'true') {
         const modelador = document.createElement('a');
         modelador.className = 'icone';
@@ -311,18 +462,28 @@
 
   salvar.addEventListener('click', () => gravar(false));
   publicar.addEventListener('click', () => gravar(true));
-  editor.addEventListener('close', () => {
+  molde.addEventListener('click', () => {
+    if (aberta) abrir(aberta.item, aberta.botao, false, !aberta.molde);
+  });
+
+  function fechar() {
+    if (!aberta) return;
+    aberta = undefined;
+    alterado = false;
     geracao++;
     recolher();
     alteracoes.clear();
     catalogo = undefined;
     gravando = false;
     abrirPainel.disabled = true;
+    observador?.disconnect();
     modelo?.destroy();
     modelo = regra = etapa = undefined;
     vinculo.value = '';
     vinculo.disabled = salvar.disabled = publicar.disabled = true;
-  });
+    editor.hidden = true;
+    expansao.fechar();
+  }
 
   porId('regras-nova').addEventListener('click', () => {
     if (window.acessoFirma.ativa()) nova.showModal();
@@ -338,16 +499,21 @@
       formulario.reset();
       nova.close();
       await trator.carregar();
-      if (window.acessoFirma.ativa()) await abrir(dados.id);
+      if (window.acessoFirma.ativa()) {
+        const acao = document.querySelector('[data-rascunho="' + dados.id + '"]');
+        if (acao) acao.click();
+        else aviso('Rascunho criado. Localize a regra na grade para editar.');
+      }
     } catch (erro) { aviso(erro.message, true); }
     finally { botao.disabled = false; }
   });
-  for (const dialogo of [editor, nova]) {
-    dialogo.querySelector('[data-fechar]').addEventListener('click', () => dialogo.close());
-  }
+  editor.querySelector('[data-fechar]').addEventListener('click', () => {
+    if (aberta) abrir(aberta.item, aberta.botao, aberta.editar, aberta.molde);
+  });
+  nova.querySelector('[data-fechar]').addEventListener('click', () => nova.close());
   document.addEventListener('firma:acesso-conectado', () => trator.carregar());
   document.addEventListener('firma:desconectado', () => {
-    editor.close();
+    fechar();
     nova.close();
     trator.limparDados();
   });

@@ -1,5 +1,5 @@
 .regra-editor {
-  width: min(1100px, calc(100vw - 32px));
+  width: 100%;
   max-width: none;
 }
 
@@ -21,7 +21,7 @@
   color: var(--background);
 }
 
-.regra-comandos label {
+.regra-comandos label:not([hidden]) {
   display: grid;
   gap: 4px;
 }
@@ -37,14 +37,20 @@
 }
 
 #regra-painel {
-  flex: 0 0 35%;
-  max-height: clamp(230px, 58vh, 620px);
-  margin-block: 16px;
-  padding-inline: 12px;
-  border-inline-start: 2px solid var(--border);
+  width: min(440px, 95vw);
+  max-height: 94dvh;
+  margin: auto 2vw auto auto;
   overflow: auto;
   overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
 }
+
+#regra-painel .acao {
+  margin: 4px;
+}
+
+.regra-editor [hidden] { display: none; }
 
 #regra-painel h4 {
   color: var(--primary);
@@ -61,10 +67,9 @@
 }
 
 @media (max-width: 760px) {
-  .regra-editor { height: 94dvh; padding: 12px; }
+  .regra-editor { padding: 8px; }
   .regra-area { display: block; }
   .regra-comandos label, .regra-comandos select { min-width: 0; max-width: 100%; }
   .regra-diagrama .djs-palette:not(.open) { top: auto; bottom: 12px; }
-  .regra-area:has(aside:not([hidden])) .regra-diagrama { height: 30vh; }
-  #regra-painel { max-height: 36vh; border-inline-start: 0; }
+  #regra-painel { margin: auto auto 0; max-height: 76dvh; }
 }
