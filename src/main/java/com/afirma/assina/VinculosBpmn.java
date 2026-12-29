@@ -38,9 +38,10 @@ final class VinculosBpmn {
     }
 
     static boolean existe(Element processo, String etapa) {
-        for (var filho = processo.getFirstChild(); filho != null; filho = filho.getNextSibling()) {
-            if (filho instanceof Element e && etapa.equals(e.getAttribute("id"))
-                    && processo.getNamespaceURI().equals(e.getNamespaceURI())) return true;
+        var elementos = processo.getElementsByTagNameNS(processo.getNamespaceURI(), "*");
+        for (int i = 0; i < elementos.getLength(); i++) {
+            var elemento = (Element) elementos.item(i);
+            if (etapa.equals(elemento.getAttribute("id"))) return true;
         }
         return false;
     }

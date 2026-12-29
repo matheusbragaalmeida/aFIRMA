@@ -2,6 +2,8 @@ package com.afirma.assina;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.UUID;
+import okhttp3.MultipartBody;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Credentials;
 import okhttp3.HttpUrl;
@@ -43,6 +45,10 @@ final class ClienteOperaton {
     }
 
     private JsonNode consultar(HttpUrl.Builder url, Map<String,?> dados) throws IOException {
+        return consultar(url, dados, null);
+    }
+
+    private JsonNode consultar(HttpUrl.Builder url, Map<String,?> dados, RequestBody arquivo) throws IOException {
         String segredo = url.build().host().equals("operaton") && url.build().scheme().equals("http")
                 ? ambiente.getProperty("OPERATON_SENHA_LOCAL", ambiente.getProperty("OPERATON_SENHA", ""))
                 : ambiente.getRequiredProperty("OPERATON_SENHA");
@@ -52,7 +58,8 @@ final class ClienteOperaton {
         var pedido = new Request.Builder().url(url.build()).header("Authorization",
                 Credentials.basic(ambiente.getRequiredProperty("OPERATON_USUARIO"),
                         segredo));
-        if (dados != null) {
+        if (arquivo != null) pedido.post(arquivo);
+        else if (dados != null) {
             byte[] bytes = json.writeValueAsBytes(dados);
             pedido.post(new RequestBody() {
                 public MediaType contentType() { return MediaType.get("application/json"); }
@@ -65,45 +72,91 @@ final class ClienteOperaton {
                 ? http.newBuilder().connectionPool(new okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS)).build()
                 : http;
         try (var resposta = cliente.newCall(pedido.build()).execute()) {
-            if (resposta.code() == 204 && dados != null && url.build().encodedPath().endsWith("/complete"))
+            if (resposta.code() == 204 && dados != null && (url.build().encodedPath().endsWith("/complete")
+                    || url.build().encodedPath().endsWith("/message")))
                 return json.createObjectNode();
             if (resposta.code() != 200) throw new IOException("Operaton HTTP " + resposta.code());
             return json.readTree(resposta.body().byteStream());
         }
     }
 
-    String definicao(String origem) throws IOException {
+    void definicao(String origem) throws IOException {
         if (origem == null || !(origem + "/engine-rest/").equals(ambiente.getRequiredProperty("OPERATON_URL")))
             throw new IOException("Origem indisponível.");
-        return ambiente.getProperty("OPERATON_DEFINICAO_ASSINATURA", "");
+    }
+
+    void implantar(String origem, UUID id, String modelo) throws IOException {
+        definicao(origem);
+        String xml = ModeloOperaton.gerar(modelo, id);
+        var pacote = new MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("deployment-name", "afirma-" + id)
+                .addFormDataPart("enable-duplicate-filtering", "true")
+                .addFormDataPart("data", "AssineAi.bpmn", RequestBody.create(xml, MediaType.get("application/xml")))
+                .build();
+        consultar(rota("deployment/create"), null, pacote);
+        verificar(publicada(origem, id), "AssineAi", id);
     }
 
     String publicada(String origem, java.util.UUID publicacao) throws IOException {
-        String fixa = definicao(origem);
-        if (!fixa.isBlank()) return fixa;
-        var lista = consultar(rota("process-definition").addQueryParameter("key", "assinatura")
+        definicao(origem);
+        var lista = consultar(rota("process-definition").addQueryParameter("key", "AssineAi")
                 .addQueryParameter("versionTag", publicacao.toString()).addQueryParameter("maxResults", "2"), null);
         if (!lista.isArray() || lista.size() != 1 || lista.get(0).path("id").asString("").isBlank())
             throw new IOException("Definição ausente ou ambígua.");
         return lista.get(0).get("id").asString();
     }
 
-    String tarefa(String instancia, String etapa) throws IOException {
-        var lista = consultar(rota("task").addQueryParameter("processInstanceId", instancia)
-                .addQueryParameter("taskDefinitionKey", etapa).addQueryParameter("maxResults", "2"), null);
-        if (!lista.isArray() || lista.size() != 1) throw new IOException("Etapa indisponível.");
-        var tarefa = lista.get(0);
-        if (!instancia.equals(tarefa.path("processInstanceId").asString(""))
-                || !etapa.equals(tarefa.path("taskDefinitionKey").asString(""))
-                || tarefa.path("suspended").asBoolean(true) || tarefa.path("id").asString("").isBlank())
-            throw new IOException("Tarefa indisponível.");
-        return tarefa.get("id").asString();
+    String tarefa(String instancia, String etapa, UUID pessoa) throws IOException {
+        var tarefa = atual(instancia, pessoa);
+        if (!etapa.equals(tarefa.etapa())) throw new IOException("Etapa inesperada.");
+        return tarefa.id();
     }
 
-    void concluir(String tarefa, String resultado) throws IOException {
-        consultar(rota("task").addPathSegment(tarefa).addPathSegment("complete"),
-                Map.of("variables", Map.of("GRAVADO".equals(resultado) ? "preparacao" : "desfecho",
-                        Map.of("value", resultado, "type", "String"))));
+    void mensagem(String instancia, String nome) throws IOException {
+        consultar(rota("message"), Map.of("processInstanceId", instancia, "messageName", nome));
+    }
+
+    boolean terminou(String instancia, String etapa) throws IOException {
+        var dados = consultar(rota("history/activity-instance").addQueryParameter("processInstanceId", instancia)
+                .addQueryParameter("activityId", etapa), null);
+        return dados.isArray() && dados.size() == 1 && dados.get(0).path("endTime").isString()
+                && instancia.equals(dados.get(0).path("processInstanceId").asString(""));
+    }
+
+    record Envio(String id, String instancia, String pessoa) {}
+
+    java.util.List<Envio> aguardandoEnvio() throws IOException {
+        var lista = consultar(rota("task").addQueryParameter("processDefinitionKey", "AssineAi")
+                .addQueryParameter("taskDefinitionKey", "Reenviar").addQueryParameter("active", "true"), null);
+        if (!lista.isArray()) throw new IOException("Resposta inválida.");
+        var tarefas = new java.util.ArrayList<Envio>();
+        for (var item : lista) {
+            if ("Reenviar".equals(item.path("taskDefinitionKey").asString("")))
+                tarefas.add(new Envio(item.path("id").asString(""), item.path("processInstanceId").asString(""),
+                        item.path("assignee").asString("")));
+        }
+        return tarefas;
+    }
+
+    record Atividade(String id, String etapa) {}
+
+    Atividade atual(String instancia, UUID pessoa) throws IOException {
+        var url = rota("task").addQueryParameter("processInstanceId", instancia).addQueryParameter("maxResults", "2");
+        if (pessoa != null) url.addQueryParameter("assignee", pessoa.toString());
+        var lista = consultar(url, null);
+        if (!lista.isArray() || lista.size() != 1) throw new IOException("Etapa indisponível.");
+        var item = lista.get(0);
+        if (!instancia.equals(item.path("processInstanceId").asString(""))
+                || item.path("suspended").asBoolean(true) || item.path("id").asString("").isBlank()
+                || (pessoa != null && !pessoa.toString().equals(item.path("assignee").asString(""))))
+            throw new IOException("Tarefa inválida.");
+        return new Atividade(item.get("id").asString(), item.path("taskDefinitionKey").asString(""));
+    }
+
+    void concluir(String tarefa, Map<String, ?> valores) throws IOException {
+        var variaveis = new java.util.HashMap<String, Object>();
+        valores.forEach((nome, valor) -> variaveis.put(nome, Map.of("value", valor)));
+        consultar(rota("task").addPathSegment(tarefa).addPathSegment("complete"), Map.of("variables", variaveis));
     }
 
     boolean concluida(String tarefa, String instancia, String resultado) throws IOException {
