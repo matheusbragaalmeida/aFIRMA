@@ -70,11 +70,13 @@ public class ControleRegrasNegocio {
                 .map(v -> permitido ? v : new VinculosBpmn.Registro(v.etapa(), v.recurso(), v.versao(), 0, 0))
                 .toList();
         return new Painel(recursos, registros, permitido && !publicada, regra.revisao(),
-                permitido ? catalogo.sugerir(processo) : java.util.Map.of());
+                permitido ? catalogo.sugerir(processo) : java.util.Map.of(),
+                permitido ? ModeloOperaton.caminhosInstalados() : java.util.Map.of());
     }
 
     public record Painel(List<CatalogoBpmn.Recurso> recursos, List<VinculosBpmn.Registro> registros,
-                         boolean editar, long revisao, java.util.Map<String, List<String>> sugestoes) {}
+                         boolean editar, long revisao, java.util.Map<String, List<String>> sugestoes,
+                         java.util.Map<String, ModeloOperaton.Caminho> caminhos) {}
 
     @GetMapping("/{id}/fontes/{etapa}/{recurso}")
     public FontesBpmn.Fonte fonte(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id,

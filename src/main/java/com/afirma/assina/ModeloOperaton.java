@@ -49,15 +49,62 @@ final class ModeloOperaton {
                 default -> "";
             };
             partes.add(String.join("|", pai, tipo, e.getAttribute("id"), e.getAttribute("sourceRef"),
-                    e.getAttribute("targetRef"), e.getAttribute("attachedToRef"), e.getAttribute("messageRef"),
+                    e.getAttribute("targetRef"), e.getAttribute("default"), e.getAttribute("attachedToRef"), e.getAttribute("messageRef"),
                     e.getAttribute("errorRef"), e.getAttribute("dataObjectRef"), e.getAttribute("dataStoreRef"),
                     Boolean.toString(Boolean.parseBoolean(e.getAttribute("isSequential"))), valor));
         }
         return partes.stream().sorted().toList();
     }
 
+    record Caminho(String origem, String destino, String condicao, String funcao) {}
+
+    // O contrato vem do modelo instalado. Nunca avaliar expressões recebidas do editor.
+    static java.util.Map<String, Caminho> caminhos(Element processo) {
+        var mapa = new java.util.HashMap<String, Caminho>();
+        var linhas = processo.getElementsByTagNameNS(BPMN, "sequenceFlow");
+        for (int i = 0; i < linhas.getLength(); i++) {
+            var linha = (Element) linhas.item(i);
+            var origem = linha.getAttribute("sourceRef");
+            var destino = linha.getAttribute("targetRef");
+            var expressao = linha.getElementsByTagNameNS(BPMN, "conditionExpression").item(0);
+            var texto = expressao == null ? "" : expressao.getTextContent().strip();
+            mapa.put(linha.getAttribute("id"), new Caminho(origem, destino, texto, ""));
+        }
+        return mapa;
+    }
+
+    static java.util.Map<String, Caminho> caminhosInstalados() {
+        var mapa = caminhos(ValidadorRegraBpmn.validar(referencia(), false));
+        mapa.replaceAll((id, c) -> new Caminho(c.origem(), c.destino(), c.condicao(),
+                c.condicao().isBlank() ? "" : condicao(c.origem(), c.destino())));
+        return mapa;
+    }
+
+    private static void conferirSaidas(Element processo, Element base) {
+        var previstas = caminhos(base);
+        var atuais = caminhos(processo);
+        var condicoes = new java.util.HashMap<String, Set<String>>();
+        for (var entrada : atuais.entrySet()) {
+            var c = entrada.getValue();
+            if (!c.condicao().isBlank() && !condicoes.computeIfAbsent(c.origem(),
+                    chave -> new java.util.HashSet<>()).add(c.condicao()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Saídas ambíguas em " + c.origem() + ". Confira a condição de " + entrada.getKey());
+        }
+        for (var entrada : previstas.entrySet()) {
+            var id = entrada.getKey();
+            if (!atuais.containsKey(id))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Caminho ausente em "
+                        + entrada.getValue().origem() + ". Restaure " + id);
+            if (!entrada.getValue().equals(atuais.get(id)))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "O motor não reconhece a origem, o destino ou a condição de " + id);
+        }
+    }
+
     static void validar(Element processo) {
         var base = ValidadorRegraBpmn.validar(referencia(), false);
+        conferirSaidas(processo, base);
         if (!"AssineAi".equals(processo.getAttribute("id")) || !contrato(base).equals(contrato(processo)))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "O caminho ou os dados mudaram. Salve o rascunho e revise a definição antes de publicar.");

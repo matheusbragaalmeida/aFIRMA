@@ -106,8 +106,51 @@
         identidade(o.objeto) === identidade(v.objeto)) }));
   }
 
+  function descricaoDo(elemento) {
+    const objeto = elemento?.businessObject;
+    return (objeto?.documentation || []).map(doc => doc.text).filter(Boolean).join(' ')
+      || objeto?.conditionExpression?.body || objeto?.name || '';
+  }
+
+  function mostrarDescricao(elemento) {
+    descricao.textContent = descricaoDo(elemento);
+    descricao.hidden = !descricao.textContent;
+  }
+
+  function mostrarCaminho(linha) {
+    const origem = linha.sourceRef;
+    const destino = linha.targetRef;
+    const padrao = origem?.default === linha;
+    const condicao = linha.conditionExpression?.body?.trim() || '';
+    const contrato = catalogo.caminhos?.[linha.id];
+    const corresponde = contrato && contrato.origem === origem?.id && contrato.destino === destino?.id
+      && contrato.condicao === condicao && !padrao;
+    recado.textContent = 'Revisão ' + regra.revisao + ' · ' + linha.id;
+    const bloco = texto(recursos, 'article', '');
+    texto(bloco, 'strong', (origem?.name || origem?.id || '?') + ' → ' + (destino?.name || destino?.id || '?'));
+    texto(bloco, 'small', 'Intenção · ' + (descricaoDo(etapa) || 'Sem descrição'));
+    texto(bloco, 'small', padrao ? 'Caminho padrão · traço oblíquo na saída'
+      : 'Condição · ' + (condicao || 'Sem condição'));
+    if (Object.keys(catalogo.caminhos || {}).length) {
+      texto(bloco, 'small', corresponde ? 'Função no motor · ' + (contrato.funcao || 'Passagem direta')
+        : 'Este caminho difere do modelo instalado. Revise antes de publicar.');
+    }
+    for (const [rotulo, no] of [['Ver origem', origem], ['Ver destino', destino]]) {
+      if (!no) continue;
+      acao(bloco, rotulo, () => {
+        const alvo = modelo.get('elementRegistry').get(no.id);
+        if (!alvo) return;
+        etapa = alvo;
+        modelo.get('canvas').scrollToElement(alvo);
+        if (aberta.editar) modelo.get('selection').select(alvo);
+        exibir();
+      });
+    }
+  }
+
   function listar() {
     recursos.replaceChildren();
+    if (etapa.businessObject.$instanceOf('bpmn:SequenceFlow')) return mostrarCaminho(etapa.businessObject);
     const id = etapa.id;
     const disponiveis = catalogo.recursos.filter(r => r.etapas.includes(id));
     const registros = catalogo.registros.filter(v => v.etapa === id);
@@ -116,6 +159,17 @@
       : 'Nenhum recurso disponível para este elemento com seu acesso.';
     if (!disponiveis.length && catalogo.recursos.some(r => r.permissao === 'Engenharia') && rastrearDados().length)
       recado.textContent = 'Associações de dados do diagrama.';
+    for (const evento of etapa.businessObject.eventDefinitions || []) {
+      const mensagem = evento.messageRef;
+      const erro = evento.errorRef;
+      const prazo = evento.timeDate || evento.timeDuration || evento.timeCycle;
+      const detalhe = mensagem?.name || mensagem?.id || erro?.name || erro?.errorCode
+        || prazo?.body || evento.condition?.body || evento.signalRef?.name;
+      if (!detalhe) continue;
+      const tipo = mensagem ? 'Mensagem' : erro ? 'Erro' : prazo ? 'Prazo' : 'Condição';
+      texto(recursos, 'strong', tipo + ' · ' + detalhe);
+      if (!disponiveis.length) recado.textContent = 'Evento · revisão ' + regra.revisao;
+    }
     const atalhos = document.createElement('div');
     recursos.append(atalhos);
     for (const grupo of ['Telas', 'Dados', 'Código']) {
@@ -373,13 +427,23 @@
       observador.observe(porId('regra-diagrama'));
       instancia.on('commandStack.changed', () => { alterado = true; estado.textContent = 'Alterações não salvas.'; });
       instancia.on('selection.changed', ({ newSelection }) => {
-        etapa = newSelection[0];
+        etapa = newSelection[0]?.labelTarget || newSelection[0];
         abrirPainel.disabled = !etapa;
         if (!etapa) recolher();
         else if (painel.open) exibir(false);
-        descricao.textContent = (etapa?.businessObject?.documentation || [])
-          .map(documento => documento.text).filter(Boolean).join(' ');
-        descricao.hidden = !descricao.textContent;
+        mostrarDescricao(etapa);
+      });
+      instancia.on('element.hover', ({ element }) => mostrarDescricao(element.labelTarget || element));
+      instancia.on('element.out', () => mostrarDescricao(etapa));
+      instancia.on('element.contextmenu', evento => {
+        const alvo = evento.element.labelTarget || evento.element;
+        if (alvo === canvas.getRootElement()) return;
+        evento.originalEvent?.preventDefault();
+        etapa = alvo;
+        abrirPainel.disabled = false;
+        if (editar) instancia.get('selection').select(alvo);
+        exibir();
+        return false;
       });
       if (!editar) instancia.on('element.click', evento => {
         const alvo = evento.element.labelTarget || evento.element;
