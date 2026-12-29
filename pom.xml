@@ -34,6 +34,11 @@
 	</properties>
 	<dependencies>
 		<dependency>
+			<groupId>org.webjars.npm</groupId>
+			<artifactId>monaco-editor</artifactId>
+			<version>0.52.2</version>
+		</dependency>
+		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
 			<version>1.24.1</version>
@@ -209,6 +214,10 @@
 									<filterchain>
 										<linecontainsregexp><regexp pattern="^\| ENG-[0-9]+ \|"/></linecontainsregexp>
 									</filterchain>
+								</copy>
+								<copy todir="${project.build.outputDirectory}/fontes-bpmn" overwrite="true">
+									<fileset dir="src/main/java/com/afirma/assina"
+										includes="ServicoPreparacaoAssineAi.java,FilaConvites.java,AcessoConviteAssineAi.java,ServicoCamposPdf.java"/>
 								</copy>
 							</target>
 						</configuration>

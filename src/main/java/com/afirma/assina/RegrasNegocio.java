@@ -51,6 +51,18 @@ public class RegrasNegocio {
         return rascunho(id, false);
     }
 
+    public Rascunho publicada(UUID id) {
+        return banco.query("""
+                SELECT p."RdnId", p."RdnNome", p."RdnChave", p."RdnBpmn", p."RdnRevisao"
+                  FROM "Rdn" r JOIN "Rdn" p ON p."RdnChave" = r."RdnChave"
+                 WHERE r."RdnId" = ? AND r."RdnVersao" = 0 AND p."RdnVersao" > 0
+                 ORDER BY p."RdnVersao" DESC LIMIT 1
+                """, (linha, indice) -> new Rascunho(linha.getObject(1, UUID.class), linha.getString(2),
+                linha.getString(3), linha.getString(4), linha.getLong(5)), id)
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Esta regra ainda não tem publicação."));
+    }
+
     public Rascunho criar(String nome) {
         if (nome == null || nome.isBlank() || nome.strip().length() > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um nome de até 120 caracteres.");

@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
 @Component
 final class CatalogoBpmn {
     record Recurso(String id, int versao, String grupo, String tipo, String nome, String local,
-                   String permissao, boolean disponivel, List<String> etapas) {}
+                   String permissao, boolean disponivel, List<String> etapas) {
+        Recurso { etapas = nos(id, etapas); }
+    }
     private final List<Recurso> recursos = new ArrayList<>();
     private static final String PAGINA = "templates/paginas/assinaturas/preparar-assinaturas.html";
     private static final String SCRIPT = "static/js/preparar-assinaturas.js";
@@ -27,6 +29,8 @@ final class CatalogoBpmn {
         tela("t02", "Etapa", "Signatários", "step-1-signatarios");
         tela("t03", "Etapa", "Documentos", "step-2-documentos");
         tela("t04", "Etapa", "Campos", "step-3-campos");
+        tela("t06", "Etapa", "Finalizar", "step-4-finalizar");
+        script("c08", "Código", "Função", "Finalizar", "function avancarParaFinalizar(");
         tela("t05", "Componente", "Posição dos campos", "camada-campos");
         script("d01", "Dados", "Coleção", "Signatários", "const signatarios");
         script("d02", "Dados", "Coleção", "Documentos", "const documentos");
@@ -53,6 +57,28 @@ final class CatalogoBpmn {
                         "Instalação / Serviços", "Engenharia", true, List.copyOf(ValidadorRegraBpmn.VINCULOS)));
             }
         }
+    }
+
+    private static List<String> nos(String id, List<String> originais) {
+        var todos = new ArrayList<>(originais);
+        todos.addAll(switch (id) {
+            case "t01" -> List.of("Preparar");
+            case "d01" -> List.of("Signatarios", "ChecarPessoas", "Campos", "Finalizar");
+            case "t02", "c03" -> List.of("Signatarios", "ChecarPessoas", "ExibirErros");
+            case "d02" -> List.of("Documentos", "ChecarPdf", "Campos", "Finalizar");
+            case "t03", "c02" -> List.of("Documentos", "ChecarPdf", "IndicarPdf");
+            case "d07" -> List.of("Campos", "ChecarCampos", "Finalizar", "Criar");
+            case "t04", "t05", "c01" -> List.of("Campos", "ChecarCampos", "IndicarCampo");
+            case "t06", "c08", "d03" -> List.of("Finalizar", "Revisar", "IndicarRevisao");
+            case "d04" -> List.of("Criar", "Documentos", "Campos", "Ler", "Concluir");
+            case "d05" -> List.of("Criar", "Signatarios", "Acessar", "Aceitar", "Recusar");
+            case "c04", "d06" -> List.of("Criar", "Repetir", "Finalizar", "Revisar");
+            case "c05" -> List.of("Email", "Reenviar");
+            case "c06" -> List.of("Acessar", "ConferirCodigo");
+            case "c07" -> List.of("Concluir", "ChecarPdf", "Aceitar");
+            default -> List.of();
+        });
+        return List.copyOf(todos);
     }
 
     private void tela(String id, String tipo, String nome, String ancora) {

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -45,9 +46,10 @@ public class ControleRegrasNegocio {
     }
 
     @GetMapping("/{id}")
-    public RegrasNegocio.Rascunho obter(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id) {
+    public RegrasNegocio.Rascunho obter(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean publicada) {
         exigirAcesso(pedido, resposta, false);
-        return respostaVisivel(regras.obter(id));
+        return respostaVisivel(publicada ? regras.publicada(id) : regras.obter(id));
     }
 
     private RegrasNegocio.Rascunho respostaVisivel(RegrasNegocio.Rascunho regra) {
@@ -56,9 +58,10 @@ public class ControleRegrasNegocio {
     }
 
     @GetMapping("/{id}/catalogo")
-    public Painel catalogo(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id) {
+    public Painel catalogo(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean publicada) {
         exigirAcesso(pedido, resposta, false);
-        var regra = regras.obter(id);
+        var regra = publicada ? regras.publicada(id) : regras.obter(id);
         boolean permitido = engenharia.permitido();
         var processo = ValidadorRegraBpmn.validar(regra.bpmn(), false);
         var recursos = catalogo.visiveis(permitido);
@@ -66,12 +69,21 @@ public class ControleRegrasNegocio {
                 .filter(v -> permitido || recursos.stream().anyMatch(r -> r.id().equals(v.recurso())))
                 .map(v -> permitido ? v : new VinculosBpmn.Registro(v.etapa(), v.recurso(), v.versao(), 0, 0))
                 .toList();
-        return new Painel(recursos, registros, permitido, regra.revisao(),
+        return new Painel(recursos, registros, permitido && !publicada, regra.revisao(),
                 permitido ? catalogo.sugerir(processo) : java.util.Map.of());
     }
 
     public record Painel(List<CatalogoBpmn.Recurso> recursos, List<VinculosBpmn.Registro> registros,
                          boolean editar, long revisao, java.util.Map<String, List<String>> sugestoes) {}
+
+    @GetMapping("/{id}/fontes/{etapa}/{recurso}")
+    public FontesBpmn.Fonte fonte(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id,
+            @PathVariable String etapa, @PathVariable String recurso) {
+        exigirAcesso(pedido, resposta, false);
+        if (!engenharia.permitido()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        regras.obter(id);
+        return FontesBpmn.ler(etapa, recurso, catalogo);
+    }
 
     @PutMapping("/{id}")
     public RegrasNegocio.Rascunho salvar(HttpServletRequest pedido, HttpServletResponse resposta, @PathVariable UUID id,
