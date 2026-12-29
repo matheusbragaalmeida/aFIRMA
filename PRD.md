@@ -28,7 +28,7 @@ No **Trator de Regras de Negócio**, a pessoa cria e publica a regra. No **Trato
 1. A aba **Regra de Negócio**, após **GLOBAL**, abre a lista de processos. O primeiro acesso à lista registra o rascunho de **+ Assinatura**.
 2. No editor visual, a pessoa combina telas e ações cadastradas na FIRMA. Ao selecionar uma etapa, vê a descrição abaixo do diagrama BPMN.
 3. **Salvar rascunho** mantém a edição. Antes de publicar, o editor aponta etapas sem vínculo válido com uma tela, ação ou evento conhecido. Uma etapa válida sem evento no histórico pode ser publicada e aparece como **sem registro**.
-4. **Publicar** registra versão, data e autor. Cada envelope conserva uma cópia do diagrama vigente na criação. Até a primeira publicação, vale o modelo incluído na aplicação. Versões posteriores só afetam novos envelopes.
+4. **Publicar** registra versão, data e autor. Cada envelope conserva uma cópia do diagrama vigente na criação. A primeira publicação de + Assinatura libera a criação de assinaturas pelo Operaton. Versões posteriores só afetam novos envelopes.
 
 **Visualizar** expande a linha do Trator como no AssineAi e mostra a última versão publicada. Se ainda não houver publicação, identifica o rascunho em leitura. **Editar** abre o rascunho na própria linha. A consulta de uma atividade abre sua tela em outra aba com informações fictícias. A consulta de uma instância específica exige permissão para os dados da execução.
 
@@ -40,7 +40,7 @@ Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode acessar, e
 
 ### Decisões de produto do épico #465
 
-O modelo aprovado de + Assinatura evolui na mesma regra. A instalação incorpora a atualização sem perder escolhas locais. A publicação só afeta novas instâncias. Cada instância anterior termina na sua versão. A execução integral do molde pelo Operaton depende de validar os caminhos, as associações de dados e as transições antes da publicação.
+O modelo aprovado de + Assinatura evolui na mesma regra. A instalação incorpora a atualização sem perder escolhas locais. A publicação só afeta novas instâncias. Cada instância anterior termina na sua versão. A linha abre diretamente o BPMN da regra. Publicar + Assinatura valida os caminhos e as associações de dados e implanta a definição no Operaton. A edição pode salvar tratamentos novos em rascunho enquanto aguardam implementação.
 
 A regra escolhe métodos de autenticação, combinações e momentos de verificação. O padrão exige código por e-mail antes da leitura e assinatura na tela. Se todos os canais falharem para uma pessoa, a regra padrão sinaliza o impedimento, preserva entregas bem-sucedidas e permite que as demais prossigam. A conclusão aguarda todos os obrigatórios. Reenviar mantém o destinatário original. Conferir o resultado da tentativa anterior antes de repetir.
 
