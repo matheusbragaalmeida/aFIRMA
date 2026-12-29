@@ -3,6 +3,7 @@
 import argparse
 import json
 import tempfile
+import sys
 from urllib.parse import urlparse
 import subprocess
 from pathlib import Path
@@ -16,7 +17,7 @@ def comments(number):
 
 
 def body_from(path):
-    body = Path(path).read_text().strip()
+    body = Path(path).read_text(encoding='utf-8').strip()
     if not body or len(body.splitlines()) > 15:
         raise SystemExit('Comentário vazio ou acima de 15 linhas')
     guard = Path(__file__).with_name('voz-guard.sh')
@@ -61,8 +62,9 @@ def label(number, name, execute):
 
 def publish(args):
     i = issue(args.number)
-    item_for(i['url'])
-    p = subprocess.run([str(Path(__file__).with_name('verify-merged.sh')), str(args.pr)], text=True, capture_output=True)
+    if item_for(i['url']).get('status') not in ('EM TESTES', 'EM PRODUÇÂO'):
+        raise SystemExit('Status incompatível com publicação. Confira o QA e a triagem.')
+    p = subprocess.run(['bash', str(Path(__file__).with_name('verify-merged.sh')), str(args.pr)], text=True, capture_output=True)
     if p.returncode:
         raise SystemExit(p.stderr.strip() or 'PR não provado em main')
     conferir_vinculo(args.number, pr_info(args.pr))
@@ -71,11 +73,13 @@ def publish(args):
         print(f'DRY RUN: publicar #{args.number} após {p.stdout.strip()}:\n{body}\nFechar issue e mover para EM PRODUÇÂO')
         return
     comment(args.number, args.body_file, True)
-    if i['state'] != 'CLOSED':
+    if item_for(i['url']).get('status') not in ('EM TESTES', 'EM PRODUÇÂO'):
+        raise SystemExit('Status mudou. Confira o QA antes de encerrar.')
+    if issue(args.number)['state'] != 'CLOSED':
         gh('issue', 'close', str(args.number), '--repo', REPO)
         if issue(args.number)['state'] != 'CLOSED':
             raise SystemExit('Fechamento inconclusivo; não mova status sem investigar')
-    subprocess.run(['python3', str(Path(__file__).with_name('projeto.py')), 'move', str(args.number), '--to', 'EM PRODUÇÂO'], check=True)
+    subprocess.run([sys.executable, str(Path(__file__).with_name('projeto.py')), 'move', str(args.number), '--to', 'EM PRODUÇÂO'], check=True)
 
 
 def main():

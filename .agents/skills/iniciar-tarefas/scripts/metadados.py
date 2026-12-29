@@ -12,17 +12,19 @@ def milestone_names():
 def known_labels():
     return {x['name'] for x in gh('label','list','--repo',REPO,'--limit','1000','--json','name',json_out=True)}
 
-def set_item_status(url, status):
+def set_item_status(url, status, esperado=None):
     if not status: raise SystemExit('Issue sem status no Project')
     p=project(); f=field(); i=item_for(url)
     if i.get('status')==status: return
+    if esperado and i.get('status') != esperado:
+        raise SystemExit('Status mudou. Refaça a triagem antes de escrever.')
     option=next((o for o in f['options'] if o['name']==status),None)
     if option is None: raise SystemExit(f'Status desconhecido: {status}')
     gh('project','item-edit','--id',i['id'],'--project-id',p['id'],'--field-id',f['id'],'--single-select-option-id',option['id'])
     for attempt in range(3):
         if item_for(url).get('status')==status: return
         if attempt < 2: time.sleep(1)
-    raise SystemExit('Status do PR inconclusivo; releia antes de repetir')
+    raise SystemExit('Status do item inconclusivo; releia antes de repetir')
 
 def ensure_item(url):
     for attempt in range(3):
@@ -30,17 +32,17 @@ def ensure_item(url):
         if matches: return matches[0]
         if attempt < 2: time.sleep(1)
     gh('project','item-add',NUMBER,'--owner',OWNER,'--url',url)
-    for attempt in range(4):
+    for attempt in range(3):
         try: return item_for(url)
         except SystemExit:
-            if attempt == 3: raise
+            if attempt == 2: raise
             time.sleep(1)
 
 def claim(a):
     project()
     i=issue(a.issue)
-    vinculos=itens_da_url(i['url'])
-    previous_status=vinculos[0].get('status') if vinculos else None
+    if i['state'] != 'OPEN' or item_for(i['url']).get('status') != 'A FAZER':
+        raise SystemExit('Claim exige issue aberta no Project em A FAZER. Refaça a triagem.')
     if a.label not in known_labels(): raise SystemExit(f'Label inexistente: {a.label}')
     if a.milestone not in milestone_names(): raise SystemExit(f'Milestone inexistente: {a.milestone}; escolha/crie antes de assumir')
     me=gh('api','user','--jq','.login')
@@ -58,29 +60,28 @@ def claim(a):
     if a.label not in labels: args += ['--add-label',a.label]
     if not current_milestone or current_milestone['title']!=a.milestone: args += ['--milestone',a.milestone]
     if len(args)>5: gh(*args)
-    ensure_item(i['url'])
     after=issue(a.issue)
-    if me not in {x['login'] for x in after['assignees']} or a.label not in {x['name'] for x in after['labels']} or (after.get('milestone') or {}).get('title')!=a.milestone:
+    if after['state'] != 'OPEN' or me not in {x['login'] for x in after['assignees']} or a.label not in {x['name'] for x in after['labels']} or (after.get('milestone') or {}).get('title')!=a.milestone:
         raise SystemExit('Metadados da issue inconclusivos; releia antes de repetir')
-    current_status=item_for(i['url']).get('status')
-    if previous_status in (None, 'A FAZER') and current_status == 'A FAZER':
-        set_item_status(i['url'],'EM ANDAMENTO')
-    elif previous_status and previous_status != 'A FAZER' and current_status != previous_status:
-        set_item_status(i['url'],previous_status)
+    set_item_status(i['url'], 'EM ANDAMENTO', esperado='A FAZER')
     print('Issue assumida e verificada')
 
 def pr_info(number):
-    return gh('pr','view',str(number),'--repo',REPO,'--json','id,number,url,body,headRefName,assignees,labels,milestone,projectItems,closingIssuesReferences,baseRefName',json_out=True)
+    return gh('pr','view',str(number),'--repo',REPO,'--json','id,number,url,body,state,isDraft,isCrossRepository,headRefName,assignees,labels,milestone,projectItems,closingIssuesReferences,baseRefName',json_out=True)
 
 def conferir_vinculo(numero, pr):
-    if pr['baseRefName']!='main': raise SystemExit('PR não aponta para main')
-    if not pr['headRefName'].startswith(f'{numero}-') or not re.search(rf'(?m)^Refs #{numero}\s*$', pr['body']):
+    if pr['isCrossRepository'] or pr['baseRefName']!='main': raise SystemExit('PR não aponta para main')
+    if not pr['headRefName'].startswith(f'{numero}-') or re.findall(r'(?m)^Refs #(\d+)[ \t]*\r?$', pr['body'] or '') != [str(numero)]:
         raise SystemExit('Branch e corpo do PR não identificam a issue')
 
 def sync_pr(a):
     project()
     i=issue(a.issue); pr=pr_info(a.pr)
     conferir_vinculo(a.issue, pr)
+    if i['state'] != 'OPEN' or pr['state'] != 'OPEN' or not pr['isDraft']:
+        raise SystemExit('Exige issue aberta e PR aberto em rascunho. Confira a integração automática.')
+    if any(x['number'] != a.issue or x.get('url', i['url']) != i['url'] for x in pr['closingIssuesReferences']):
+        raise SystemExit('Vínculo divergente em Development. Confira antes de escrever.')
     if not i['assignees'] or not i['labels'] or not i.get('milestone'):
         raise SystemExit('Issue sem assignee, label ou milestone; complete no início da tarefa')
     item=item_for(i['url']); milestone=i['milestone']['title']
@@ -101,7 +102,7 @@ def sync_pr(a):
         q='mutation($issue:ID!,$prs:[ID!]!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:$prs}){issue{id}}}'
         gh('api','graphql','-f',f'query={q}','-f',f'issue={i["id"]}','-f',f'prs[]={pr["id"]}')
     after=pr_info(a.pr)
-    if not {x['login'] for x in i['assignees']} <= {x['login'] for x in after['assignees']} or not {x['name'] for x in i['labels']} <= {x['name'] for x in after['labels']} or (after.get('milestone') or {}).get('title')!=milestone or a.issue not in {x['number'] for x in after.get('closingIssuesReferences',[])}:
+    if not {x['login'] for x in i['assignees']} <= {x['login'] for x in after['assignees']} or not {x['name'] for x in i['labels']} <= {x['name'] for x in after['labels']} or (after.get('milestone') or {}).get('title')!=milestone or [x['number'] for x in after['closingIssuesReferences']] != [a.issue]:
         raise SystemExit('Metadados ou Development inconclusivos; releia antes de repetir')
     if item_for(pr['url']).get('status')!=item.get('status'):
         raise SystemExit('Status do PR no Project diverge da issue')
