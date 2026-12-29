@@ -365,6 +365,12 @@ function mostrarRevisao() {
 }
 let criacaoConcluida = false;
 let assinaturaEmpresaRegistrada = false;
+const parametrosInicio = new URLSearchParams(location.search);
+if (preparacaoAssineAi && !demonstracao && parametrosInicio.has('nova')) {
+  sessionStorage.removeItem('assineai-preparacao');
+  parametrosInicio.delete('nova');
+  history.replaceState(null, '', location.pathname + (parametrosInicio.size ? '?' + parametrosInicio : '') + location.hash);
+}
 let identificadorPedidoCriacao = preparacaoAssineAi && !demonstracao
   ? sessionStorage.getItem('assineai-preparacao') || sessionStorage.getItem('assineai-inicio-pendente') || crypto.randomUUID()
   : crypto.randomUUID();
@@ -451,6 +457,7 @@ descartarPreparacao.addEventListener('click', async () => {
   descartarPreparacao.disabled = true;
   try {
     const requisicao = identificadorPedidoCriacao;
+    await iniciarPreparacao();
     if (sessionStorage.getItem('assineai-preparacao') === requisicao) {
       const resposta = await requisitarAssistente(apiPreparacao + '/descartar?' + new URLSearchParams({ requisicao }),
         { method: 'POST', cache: 'no-store', redirect: 'error' });
@@ -465,6 +472,29 @@ descartarPreparacao.addEventListener('click', async () => {
   }
 });
 
+let inicioPreparacao;
+function iniciarPreparacao() {
+  if (inicioPreparacao) return inicioPreparacao;
+  const requisicao = identificadorPedidoCriacao;
+  const aviso = document.getElementById('estado-preparacao');
+  aviso.hidden = false;
+  aviso.textContent = 'Iniciando preparação no Operaton…';
+  sessionStorage.setItem('assineai-inicio-pendente', requisicao);
+  inicioPreparacao = requisitarAssistente(apiPreparacao + '/iniciar?' + new URLSearchParams({ requisicao }),
+    { method: 'POST', cache: 'no-store', redirect: 'error' }).then(resposta => {
+      if (resposta.status !== 204) throw new Error('Início sem confirmação. Confira a sessão e o Operaton.');
+      sessionStorage.setItem('assineai-preparacao', requisicao);
+      sessionStorage.removeItem('assineai-inicio-pendente');
+      aviso.textContent = 'Em preparação · ' + requisicao.slice(0, 8) + ' · Disponível no Trator de Assinatura';
+    }).catch(erro => {
+      inicioPreparacao = null;
+      aviso.textContent = erro.message;
+      throw erro;
+    });
+  return inicioPreparacao;
+}
+if (preparacaoAssineAi && !demonstracao) iniciarPreparacao().catch(erro => mostrarErro(erro.message));
+
 let mudandoEtapa = false;
 async function mudarEtapa(indice) {
   if (mudandoEtapa || criacaoConcluida) return false;
@@ -474,13 +504,7 @@ async function mudarEtapa(indice) {
     if (preparacaoAssineAi && !demonstracao) {
       const requisicao = identificadorPedidoCriacao;
       const opcoes = { method: 'POST', cache: 'no-store', redirect: 'error' };
-      if (sessionStorage.getItem('assineai-preparacao') !== requisicao) {
-        sessionStorage.setItem('assineai-inicio-pendente', requisicao);
-        const inicio = await requisitarAssistente(apiPreparacao + '/iniciar?' + new URLSearchParams({ requisicao }), opcoes);
-        if (inicio.status !== 204) throw new Error('O Operaton não confirmou o início da assinatura.');
-        sessionStorage.setItem('assineai-preparacao', requisicao);
-        sessionStorage.removeItem('assineai-inicio-pendente');
-      }
+      await iniciarPreparacao();
       const chave = 'assineai-etapa-' + requisicao;
       let de = Number(sessionStorage.getItem(chave) || 0);
       if (!Number.isInteger(de) || de < 0 || de > 3) throw new Error('Etapa inválida.');
@@ -1280,6 +1304,7 @@ document
       if (preparacaoAssineAi && sessionStorage.getItem('assineai-preparacao') === identificadorPedidoCriacao)
         sessionStorage.removeItem('assineai-preparacao');
       if (preparacaoAssineAi) sessionStorage.removeItem('assineai-etapa-' + identificadorPedidoCriacao);
+      document.getElementById('estado-preparacao').hidden = true;
       descartarPreparacao.hidden = true;
       criacaoConcluida = true;
       atualizarNavegacaoWizard();

@@ -51,9 +51,28 @@ class ControleTratorAssineAI {
     @GetMapping("/assineai/trator")
     String pagina(HttpServletRequest pedido, HttpServletResponse resposta, Model modelo) {
         resposta.setHeader("Cache-Control", "no-store");
-        if (sessoes.buscar(pedido) == null) return "redirect:/entrar";
+        var acesso = sessoes.buscar(pedido);
+        if (acesso == null) return "redirect:/entrar";
 
-        var registros = banco.query(CONSULTA, (linha, indice) -> {
+        var registros = banco.query("""
+            SELECT c."Resultado"->>'pedido', i."CriadaEm", (c."Resultado"->>'etapa')::int
+            FROM "RdnInstancias" i JOIN "RdnComandos" c USING ("RdnInstanciaId")
+            WHERE i."NegocioId" IS NULL AND i."Estado"='INICIADA' AND i."TipoNegocio"='AssineAi'
+              AND c."Tipo"='INICIAR' AND c."Resultado"->>'usuario'=? AND c."Resultado"->>'pedido' IS NOT NULL
+            ORDER BY i."CriadaEm" DESC
+            """, (linha, indice) -> {
+                var campos = new LinkedHashMap<String, String>();
+                var id = linha.getString(1);
+                int etapa = linha.getInt(3);
+                campos.put(ID, id);
+                campos.put("AssineAiNome", "Nova assinatura · " + id.substring(0, 8));
+                campos.put("AssineAiStatus", "Em preparação · " +
+                        List.of("Signatários", "Documentos", "Campos", "Finalizar").get(etapa));
+                campos.put("AssineAiCriadaEm", linha.getObject(2, java.time.OffsetDateTime.class).toString());
+                campos.put("etapaPreparacao", Integer.toString(etapa));
+                return new Registro(id, campos);
+            }, Integer.toString(acesso.usuario()));
+        registros.addAll(banco.query(CONSULTA, (linha, indice) -> {
             var campos = new LinkedHashMap<String, String>();
             for (var coluna : COLUNAS) {
                 var valor = "data".equals(coluna.tipo())
@@ -61,7 +80,7 @@ class ControleTratorAssineAI {
                 campos.put(coluna.id(), valor == null ? null : valor.toString());
             }
             return new Registro(campos.get(ID), campos);
-        });
+        }));
         modelo.addAttribute("colunas", COLUNAS);
         modelo.addAttribute("registros", registros);
         return "paginas/assinaturas/trator-assineai";

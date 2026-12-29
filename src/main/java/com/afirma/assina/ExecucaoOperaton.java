@@ -55,7 +55,7 @@ final class ExecucaoOperaton {
             }
             if (publicacao == null) throw new IOException("Publique a regra.");
             String definicao = cliente.publicada(base, publicacao);
-            iniciar(new Inicio(id, publicacao, definicao));
+            iniciar(new Inicio(id, publicacao, definicao), pedido, usuario);
         } catch (IOException | RuntimeException falha) {
             monitor.conferir();
             throw impedimento();
@@ -104,10 +104,15 @@ final class ExecucaoOperaton {
                 cliente.definicao(origem());
                 cliente.verificar(vinculo.definicao(), "AssineAi", vinculo.publicacao());
                 var tarefa = cliente.atual(vinculo.externa(), null);
-                if (ETAPAS.get(para).equals(tarefa.etapa())) return;
-                if (!ETAPAS.get(de).equals(tarefa.etapa()))
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Etapa desatualizada.");
-                cliente.concluir(tarefa.id(), java.util.Map.of("voltar", de > para, "valido", true));
+                if (!ETAPAS.get(para).equals(tarefa.etapa())) {
+                    if (!ETAPAS.get(de).equals(tarefa.etapa()))
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Etapa desatualizada.");
+                    cliente.concluir(tarefa.id(), java.util.Map.of("voltar", de > para, "valido", true));
+                }
+                banco.update("""
+                    UPDATE "RdnComandos" SET "Resultado"="Resultado" || jsonb_build_object('etapa', CAST(? AS integer))
+                    WHERE "RdnInstanciaId"=? AND "Tipo"='INICIAR'
+                    """, para, chave(pedido, usuario));
             } catch (IOException erro) {
                 throw impedimento();
             }
@@ -147,9 +152,9 @@ final class ExecucaoOperaton {
 
     private record InicioVinculado(RegrasNegocio.ModeloAssinatura modelo, String definicao) {}
 
-    private void iniciar(Inicio inicio) throws IOException {
+    private void iniciar(Inicio inicio, UUID pedido, int usuario) throws IOException {
         cliente.verificar(inicio.definicao(), "AssineAi", inicio.publicacao());
-        boolean enviar = transacao.execute(status -> reservar(inicio));
+        boolean enviar = transacao.execute(status -> reservar(inicio, pedido, usuario));
         if (!enviar) return;
         String externo;
         try {
@@ -166,7 +171,7 @@ final class ExecucaoOperaton {
         confirmar(inicio, externo, false);
     }
 
-    private boolean reservar(Inicio inicio) {
+    private boolean reservar(Inicio inicio, UUID pedido, int usuario) {
         int novas = banco.update("""
             INSERT INTO "RdnInstancias" ("RdnInstanciaId", "RdnId", "DefinicaoId", "TipoNegocio",
                 "Estado", "CriadaEm", "AtualizadaEm")
@@ -184,8 +189,9 @@ final class ExecucaoOperaton {
         }
         banco.update("""
             INSERT INTO "RdnComandos" ("RdnComandoId", "RdnInstanciaId", "Tipo", "ChaveIdempotencia",
-                "Estado", "CriadoEm") VALUES (?, ?, 'INICIAR', ?, 'ENVIANDO', now())
-            """, UUID.randomUUID(), inicio.requisicao(), inicio.requisicao());
+                "Estado", "CriadoEm", "Resultado") VALUES (?, ?, 'INICIAR', ?, 'ENVIANDO', now(),
+                jsonb_build_object('usuario', CAST(? AS integer), 'pedido', CAST(? AS uuid), 'etapa', 0))
+            """, UUID.randomUUID(), inicio.requisicao(), inicio.requisicao(), usuario, pedido);
         return true;
     }
 
@@ -225,7 +231,7 @@ final class ExecucaoOperaton {
                 """, externo, inicio.requisicao());
             if (alteradas != 1 || banco.update("""
                 UPDATE "RdnComandos" SET "Estado" = 'CONFIRMADO', "Erro" = NULL,
-                    "Resultado" = jsonb_build_object('instancia', CAST(? AS text)),
+                    "Resultado" = coalesce("Resultado", '{}'::jsonb) || jsonb_build_object('instancia', CAST(? AS text)),
                     "ReconciliadoEm" = CASE WHEN ? THEN now() END
                 WHERE "ChaveIdempotencia" = ? AND "Estado" IN ('ENVIANDO', 'INCERTO')
                 """, externo, reconciliado, inicio.requisicao()) != 1)

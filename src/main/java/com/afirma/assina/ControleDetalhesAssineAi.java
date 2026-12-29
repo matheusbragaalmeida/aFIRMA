@@ -43,6 +43,20 @@ class ControleDetalhesAssineAi {
         return new RedirectView("/assineai/trator", true);
     }
 
+    @GetMapping("/assineai/assinaturas/{id}/preparacao")
+    ResponseEntity<Regra> preparacao(@PathVariable UUID id, HttpServletRequest pedido) {
+        var acesso = exigirSessao(pedido);
+        var regra = banco.query("""
+            SELECT r."RdnBpmn", r."RdnVersao" FROM "RdnInstancias" i
+            JOIN "RdnComandos" c USING ("RdnInstanciaId") JOIN "Rdn" r USING ("RdnId")
+            WHERE i."NegocioId" IS NULL AND i."Estado"='INICIADA' AND i."TipoNegocio"='AssineAi'
+              AND c."Tipo"='INICIAR' AND c."Resultado"->>'usuario'=? AND c."Resultado"->>'pedido'=?
+            """, (linha, indice) -> new Regra(VinculosBpmn.semRegistros(linha.getString(1)), linha.getString(2)),
+                Integer.toString(acesso.usuario()), id.toString())
+                .stream().findFirst().orElseThrow(ControleDetalhesAssineAi::naoEncontrada);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(regra);
+    }
+
     @GetMapping("/assineai/assinaturas/{id}/historico")
     ResponseEntity<Historico> historico(@PathVariable UUID id, HttpServletRequest pedido) {
         exigirSessao(pedido);
