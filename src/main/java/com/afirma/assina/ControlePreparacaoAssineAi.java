@@ -35,6 +35,19 @@ class ControlePreparacaoAssineAi {
         this.preparacao = preparacao;
     }
 
+    @PostMapping("/descartar")
+    ResponseEntity<Void> descartar(HttpServletRequest pedido, @RequestParam java.util.UUID requisicao) {
+        preparacao.descartar(requisicao, exigirOrigem(pedido));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/etapa")
+    ResponseEntity<Void> etapa(HttpServletRequest pedido, @RequestParam java.util.UUID requisicao,
+                               @RequestParam int de, @RequestParam int para) {
+        preparacao.passo(requisicao, exigirOrigem(pedido), de, para);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/iniciar")
     ResponseEntity<Void> iniciar(HttpServletRequest pedido, @RequestParam java.util.UUID requisicao) {
         preparacao.iniciar(requisicao, exigirOrigem(pedido));

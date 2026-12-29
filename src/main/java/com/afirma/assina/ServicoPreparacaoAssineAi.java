@@ -50,6 +50,14 @@ class ServicoPreparacaoAssineAi {
         this.repositorio = repositorio;
     }
 
+    void descartar(UUID id, SessaoPasskey.Acesso acesso) {
+        motor.descartar(id, acesso.usuario());
+    }
+
+    void passo(UUID id, SessaoPasskey.Acesso acesso, int de, int para) {
+        motor.passo(id, acesso.usuario(), de, para);
+    }
+
     void iniciar(UUID id, SessaoPasskey.Acesso acesso) {
         motor.abrir(id, acesso.usuario(), regras.modeloAssinatura().id());
     }
@@ -185,7 +193,7 @@ class ServicoPreparacaoAssineAi {
                     documento.inicio(), documento.fim(), original, json.writeValueAsString(documento.campos()),
                     originais.get(i), agora);
         }
-        transicoes.registrar(id, "preparar", "GRAVADO");
+        transicoes.registrar(id, "Finalizar", "GRAVADO", null);
         return convites(id, criador, chaves);
     }
 

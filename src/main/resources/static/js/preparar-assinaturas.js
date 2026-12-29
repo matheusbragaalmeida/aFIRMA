@@ -443,6 +443,68 @@ function mostrarEtapaWizard(indice) {
   secao.scrollIntoView({ block: "start" });
 }
 
+const descartarPreparacao = document.getElementById('descartar-preparacao');
+descartarPreparacao.hidden = !preparacaoAssineAi || demonstracao;
+descartarPreparacao.addEventListener('click', async () => {
+  if (mudandoEtapa || criacaoConcluida || formularioCriacaoPendente || demonstracao) return;
+  if (!window.confirm('Descartar os dados preenchidos e encerrar esta preparação?')) return;
+  descartarPreparacao.disabled = true;
+  try {
+    const requisicao = identificadorPedidoCriacao;
+    if (sessionStorage.getItem('assineai-preparacao') === requisicao) {
+      const resposta = await requisitarAssistente(apiPreparacao + '/descartar?' + new URLSearchParams({ requisicao }),
+        { method: 'POST', cache: 'no-store', redirect: 'error' });
+      if (resposta.status !== 204) throw new Error('Descarte sem confirmação. Confira a preparação no Operaton.');
+      sessionStorage.removeItem('assineai-preparacao');
+      sessionStorage.removeItem('assineai-etapa-' + requisicao);
+    }
+    location.assign('/assineai/trator');
+  } catch (erro) {
+    mostrarErro(erro.message);
+    descartarPreparacao.disabled = false;
+  }
+});
+
+let mudandoEtapa = false;
+async function mudarEtapa(indice) {
+  if (mudandoEtapa || criacaoConcluida) return false;
+  if (indice === etapaAtual) return true;
+  mudandoEtapa = true;
+  try {
+    if (preparacaoAssineAi && !demonstracao) {
+      const requisicao = identificadorPedidoCriacao;
+      const opcoes = { method: 'POST', cache: 'no-store', redirect: 'error' };
+      if (sessionStorage.getItem('assineai-preparacao') !== requisicao) {
+        sessionStorage.setItem('assineai-inicio-pendente', requisicao);
+        const inicio = await requisitarAssistente(apiPreparacao + '/iniciar?' + new URLSearchParams({ requisicao }), opcoes);
+        if (inicio.status !== 204) throw new Error('O Operaton não confirmou o início da assinatura.');
+        sessionStorage.setItem('assineai-preparacao', requisicao);
+        sessionStorage.removeItem('assineai-inicio-pendente');
+      }
+      const chave = 'assineai-etapa-' + requisicao;
+      let de = Number(sessionStorage.getItem(chave) || 0);
+      if (!Number.isInteger(de) || de < 0 || de > 3) throw new Error('Etapa inválida.');
+      // Após recarregar, os PDFs precisam ser informados novamente. Volte pelo próprio fluxo.
+      if (etapaAtual !== 0 && Math.abs(indice - de) > 1) throw new Error('Avance uma etapa por vez.');
+      while (de !== indice) {
+        const para = de + Math.sign(indice - de);
+        const consulta = new URLSearchParams({ requisicao, de, para });
+        const resposta = await requisitarAssistente(apiPreparacao + '/etapa?' + consulta, opcoes);
+        if (resposta.status !== 204) throw new Error('O Operaton não confirmou a etapa. Confira a conexão e tente novamente.');
+        sessionStorage.setItem(chave, String(para));
+        de = para;
+      }
+    }
+    mostrarEtapaWizard(indice);
+    return true;
+  } catch (erro) {
+    mostrarErro(erro.message);
+    return false;
+  } finally {
+    mudandoEtapa = false;
+  }
+}
+
 function avancarParaDocumentos() {
   erroPreparacao.hidden = true;
   for (const campo of listaSignatarios.querySelectorAll('[data-dado-pessoal], input[type="email"][required]')) {
@@ -484,7 +546,7 @@ function avancarParaDocumentos() {
     return mostrarErro("A entrega por WhatsApp não está configurada.");
   if (!recursos.smsDisponivel && canaisSelecionados.includes("sms"))
     return mostrarErro("O gateway de SMS não está configurado.");
-  mostrarEtapaWizard(1);
+  mudarEtapa(1);
 }
 
 async function avancarParaCampos(documento = documentoAtual || documentos[0]) {
@@ -511,7 +573,7 @@ async function avancarParaCampos(documento = documentoAtual || documentos[0]) {
       }
     }
     seletorDocumento.replaceChildren(...documentos.map(item => new Option(item.nome, item.id)));
-    mostrarEtapaWizard(2);
+    if (!await mudarEtapa(2)) return;
     await selecionarDocumento(documento);
   } catch (erro) {
     mostrarErro(erro.message);
@@ -533,7 +595,7 @@ function avancarParaFinalizar() {
     return;
   }
   mostrarRevisao();
-  mostrarEtapaWizard(3);
+  mudarEtapa(3);
 }
 
 avancarWizard.addEventListener("click", () => {
@@ -543,7 +605,7 @@ avancarWizard.addEventListener("click", () => {
 });
 voltarWizard.addEventListener("click", () => {
   erroPreparacao.hidden = true;
-  if (etapaAtual > 0) mostrarEtapaWizard(etapaAtual - 1);
+  if (etapaAtual > 0) mudarEtapa(etapaAtual - 1);
 });
 function atualizarSeletor() {
   const selecionado = seletorSignatario.value;
@@ -1124,14 +1186,6 @@ document
     try {
       await verificarCanais();
       validarPreparacao();
-      if (preparacaoAssineAi && sessionStorage.getItem('assineai-preparacao') !== identificadorPedidoCriacao) {
-        sessionStorage.setItem('assineai-inicio-pendente', identificadorPedidoCriacao);
-        const inicio = await requisitarAssistente(apiPreparacao + '/iniciar?requisicao=' + encodeURIComponent(identificadorPedidoCriacao),
-          { method: 'POST', cache: 'no-store', redirect: 'error' });
-        if (inicio.status !== 204) throw new Error('O Operaton não confirmou o início da assinatura.');
-        sessionStorage.setItem('assineai-preparacao', identificadorPedidoCriacao);
-        sessionStorage.removeItem('assineai-inicio-pendente');
-      }
       if (documentos.some(documento => !documento.paginas))
         throw new Error("Avance pela etapa Documentos para verificar os PDFs adicionados.");
       if (signatarios.some(pessoa => !pessoa.campos.length))
@@ -1225,6 +1279,8 @@ document
       convitesGerados = criado.convites;
       if (preparacaoAssineAi && sessionStorage.getItem('assineai-preparacao') === identificadorPedidoCriacao)
         sessionStorage.removeItem('assineai-preparacao');
+      if (preparacaoAssineAi) sessionStorage.removeItem('assineai-etapa-' + identificadorPedidoCriacao);
+      descartarPreparacao.hidden = true;
       criacaoConcluida = true;
       atualizarNavegacaoWizard();
       mostrarConvites(criado.convites);

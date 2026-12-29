@@ -62,6 +62,60 @@ final class ExecucaoOperaton {
         }
     }
 
+    private static final java.util.List<String> ETAPAS =
+            java.util.List.of("Signatarios", "Documentos", "Campos", "Finalizar");
+
+    void descartar(UUID pedido, int usuario) {
+        var id = chave(pedido, usuario);
+        transacao.executeWithoutResult(status -> {
+            var dados = banco.query("""
+                SELECT "InstanciaExternaId", "RdnId", "DefinicaoId" FROM "RdnInstancias"
+                WHERE "RdnInstanciaId"=? AND "NegocioId" IS NULL AND "Estado"='INICIADA'
+                    AND "TipoNegocio"='AssineAi' FOR UPDATE
+                """, (r, n) -> new Preparacao(r.getString(1), r.getObject(2, UUID.class), r.getString(3)), id);
+            if (dados.isEmpty()) throw impedimento();
+            var v = dados.getFirst();
+            try {
+                cliente.definicao(origem());
+                cliente.verificar(v.definicao(), "AssineAi", v.publicacao());
+                if (!cliente.terminou(v.externa(), "Descartado"))
+                    cliente.mensagem(v.externa(), "Descarte confirmado");
+                banco.update("""
+                    UPDATE "RdnInstancias" SET "Estado"='DESCARTADO', "AtualizadaEm"=now()
+                    WHERE "RdnInstanciaId"=?
+                    """, id);
+            } catch (IOException erro) {
+                throw impedimento();
+            }
+        });
+    }
+
+    void passo(UUID pedido, int usuario, int de, int para) {
+        if (de < 0 || para < 0 || de >= ETAPAS.size() || para >= ETAPAS.size() || Math.abs(de - para) != 1)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Etapa inválida.");
+        transacao.executeWithoutResult(status -> {
+            var vinculo = banco.query("""
+                SELECT "InstanciaExternaId", "RdnId", "DefinicaoId" FROM "RdnInstancias"
+                WHERE "RdnInstanciaId"=? AND "NegocioId" IS NULL AND "Estado"='INICIADA'
+                    AND "TipoNegocio"='AssineAi' FOR UPDATE
+                """, (r, n) -> new Preparacao(r.getString(1), r.getObject(2, UUID.class), r.getString(3)),
+                    chave(pedido, usuario)).stream().findFirst().orElseThrow(this::impedimento);
+            try {
+                cliente.definicao(origem());
+                cliente.verificar(vinculo.definicao(), "AssineAi", vinculo.publicacao());
+                var tarefa = cliente.atual(vinculo.externa(), null);
+                if (ETAPAS.get(para).equals(tarefa.etapa())) return;
+                if (!ETAPAS.get(de).equals(tarefa.etapa()))
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Etapa desatualizada.");
+                cliente.concluir(tarefa.id(), java.util.Map.of("voltar", de > para, "valido", true));
+            } catch (IOException erro) {
+                throw impedimento();
+            }
+        });
+    }
+
+    private record Preparacao(String externa, UUID publicacao, String definicao) {}
+
     private ResponseStatusException impedimento() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "Início sem confirmação. Confira a publicação, o Operaton e o histórico da instância.");
@@ -80,7 +134,7 @@ final class ExecucaoOperaton {
         var vinculo = modelos.getFirst();
         try {
             cliente.definicao(origem());
-            cliente.verificar(vinculo.definicao(), "assinatura", vinculo.modelo().id());
+            cliente.verificar(vinculo.definicao(), "AssineAi", vinculo.modelo().id());
         } catch (IOException | RuntimeException falha) {
             monitor.conferir();
             throw impedimento();
@@ -94,7 +148,7 @@ final class ExecucaoOperaton {
     private record InicioVinculado(RegrasNegocio.ModeloAssinatura modelo, String definicao) {}
 
     private void iniciar(Inicio inicio) throws IOException {
-        cliente.verificar(inicio.definicao(), "assinatura", inicio.publicacao());
+        cliente.verificar(inicio.definicao(), "AssineAi", inicio.publicacao());
         boolean enviar = transacao.execute(status -> reservar(inicio));
         if (!enviar) return;
         String externo;
@@ -159,7 +213,7 @@ final class ExecucaoOperaton {
             SELECT "RdnId", "DefinicaoId" FROM "RdnInstancias"
             WHERE "RdnInstanciaId" = ? AND "Estado" = 'PENDENTE'
             """, (r, i) -> new Inicio(requisicao, r.getObject(1, UUID.class), r.getString(2)), requisicao);
-        cliente.verificar(inicio.definicao(), "assinatura", inicio.publicacao());
+        cliente.verificar(inicio.definicao(), "AssineAi", inicio.publicacao());
         confirmar(inicio, cliente.conferir(inicio.definicao(), requisicao.toString()), true);
     }
 
