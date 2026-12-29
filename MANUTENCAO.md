@@ -13,6 +13,12 @@ Para conferir a [imagem de produção](docker/Dockerfile.producao) após trocar 
 
 O ambiente de uso e QA em [localhost:8081](http://localhost:8081) conserva os dados e volumes. A conferência de saúde dos serviços, a verificação de evidências e o botão de testar conexão são funções operacionais.
 
+## Preparação e objetos BPMN na #467
+
+A ação Nova Assinatura era procurada antes da montagem do rodapé. O assistente agora solicita o início ao abrir, exceto em demonstração. RdnComandos conserva no resultado do início a conta, o pedido e a etapa confirmada. O Trator consulta preparações sem envelope da própria conta e abre a versão fixada na instância. Reabrir a preparação exige informar novamente os dados e os PDFs da aba original.
+
+No Edge com API simulada, abrir e recarregar usou o mesmo pedido. O histórico da linha destacou Signatários. O primeiro ensaio durante a inicialização não carregou dependências e o fragmento de teste precisava do identificador do Trator. Depois da correção do ensaio a execução passou. O seletor exibiu 60 opções. Seis variantes iniciaram inserção. No PostgreSQL e Operaton descartáveis, quatro inícios conservaram conta e pedido, com avanço até Finalizar. A validação de sessão real segue pendente.
+
 ## Publicação do AssineAi na #467
 
 O QA de 8081 tinha apenas o rascunho inicial de + Assinatura, sem publicação nem execução. O mantenedor autorizou a substituição e a publicação em nome do único administrador local. A revisão 3 e a versão 1 usam o mesmo desenho. A definição ativa tem chave AssineAi e etiqueta igual ao identificador da versão. Não há alteração de esquema. A atualização automática na listagem identifica somente a revisão inicial intacta pelo conteúdo. Preserve rascunhos personalizados e históricos ao atualizar outra instalação.

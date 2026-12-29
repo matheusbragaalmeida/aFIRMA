@@ -1,6 +1,11 @@
 <section hidden th:fragment="editor" xmlns:th="http://www.thymeleaf.org" id="regra-editor" class="regra-editor" aria-labelledby="regra-editor-titulo">
   <header>
     <h2 id="regra-editor-titulo"></h2>
+    <div id="regra-objetos" hidden>
+      <label for="regra-tipo">Objetos BPMN</label>
+      <select class="seletor-posicionamento" id="regra-tipo"></select>
+      <button type="button" class="acao" id="regra-inserir">Inserir</button>
+    </div>
     <button class="acao" type="button" data-fechar>Recolher linha</button>
   </header>
   <div class="regra-area">

@@ -73,3 +73,20 @@
   .regra-diagrama .djs-palette:not(.open) { top: auto; bottom: 12px; }
   #regra-painel { margin: auto auto 0; max-height: 76dvh; }
 }
+
+#regra-objetos:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+#regra-tipo {
+  font: inherit;
+  max-width: 100%;
+  padding: 6px;
+}
+.regra-diagrama .djs-palette.open {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+}

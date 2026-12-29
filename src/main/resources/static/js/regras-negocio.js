@@ -263,6 +263,70 @@
     abrirPainel.focus();
   });
 
+  const objetos = porId('regra-objetos');
+  const tipo = porId('regra-tipo');
+  function grupo(nome, itens) {
+    const grupo = document.createElement('optgroup');
+    grupo.label = nome;
+    for (const [chave, titulo] of Object.entries(itens)) grupo.append(new Option(titulo, chave));
+    tipo.append(grupo);
+  }
+  grupo('Atividades', {
+    Task: 'Tarefa', UserTask: 'Tarefa de usuário', ManualTask: 'Tarefa manual',
+    ServiceTask: 'Serviço', ScriptTask: 'Script', BusinessRuleTask: 'Regra de negócio',
+    SendTask: 'Envio', ReceiveTask: 'Recebimento', CallActivity: 'Atividade de chamada',
+    SubProcess: 'Subprocesso expandido', 'SubProcess:collapsed': 'Subprocesso recolhido',
+    'SubProcess:event': 'Subprocesso de evento', Transaction: 'Transação'
+  });
+  grupo('Decisões', {
+    ExclusiveGateway: 'Exclusiva', InclusiveGateway: 'Inclusiva', ParallelGateway: 'Paralela',
+    ComplexGateway: 'Complexa', EventBasedGateway: 'Baseada em eventos'
+  });
+  const eventos = {
+    None: 'Simples', Message: 'Mensagem', Timer: 'Temporizador', Conditional: 'Condição',
+    Signal: 'Sinal', Error: 'Erro', Escalation: 'Escalonamento', Cancel: 'Cancelamento',
+    Compensate: 'Compensação', Link: 'Link', Terminate: 'Terminação'
+  };
+  function eventosDe(classe, nome, variantes) {
+    grupo(nome, Object.fromEntries(variantes.split(' ').map(v =>
+      [classe + ':' + v, nome + ' · ' + eventos[v]])));
+  }
+  eventosDe('StartEvent', 'Início', 'None Message Timer Conditional Signal Error Escalation Compensate');
+  eventosDe('IntermediateCatchEvent', 'Captura', 'Message Timer Conditional Signal Link');
+  eventosDe('IntermediateThrowEvent', 'Lançamento', 'None Message Signal Link Escalation Compensate');
+  eventosDe('BoundaryEvent', 'Borda', 'Message Timer Conditional Signal Error Escalation Cancel Compensate');
+  eventosDe('EndEvent', 'Fim', 'None Message Signal Error Escalation Cancel Compensate Terminate');
+  grupo('Dados e organização', {
+    DataObjectReference: 'Objeto de dados', DataStoreReference: 'Depósito de dados',
+    TextAnnotation: 'Anotação', Group: 'Grupo', Participant: 'Participante / piscina',
+    Lane: 'Raia no participante selecionado', Connect: 'Conectar elementos'
+  });
+  porId('regra-inserir').addEventListener('click', evento => {
+    if (!aberta?.editar || !modelo || gravando) return;
+    const [classe, variante] = tipo.value.split(':');
+    if (classe === 'Connect') return modelo.get('globalConnect').start(evento);
+    if (classe === 'Lane') {
+      const alvo = modelo.get('selection').get()[0];
+      if (!['bpmn:Participant', 'bpmn:Lane'].includes(alvo?.type)) {
+        estado.textContent = 'Selecione um participante ou uma raia no diagrama.';
+        return;
+      }
+      modelo.get('modeling').addLane(alvo, 'bottom');
+      return;
+    }
+    const fabrica = modelo.get('elementFactory');
+    const opcoes = { type: 'bpmn:' + classe };
+    if (classe === 'SubProcess' || classe === 'Transaction') {
+      opcoes.isExpanded = variante !== 'collapsed';
+      if (variante === 'event') opcoes.triggeredByEvent = true;
+    } else if (variante && variante !== 'None') {
+      opcoes.eventDefinitionType = 'bpmn:' + variante + 'EventDefinition';
+    }
+    const forma = classe === 'Participant' ? fabrica.createParticipantShape() : fabrica.createShape(opcoes);
+    estado.textContent = classe === 'BoundaryEvent' ? 'Clique na borda de uma atividade.' : 'Clique no diagrama para inserir. Esc cancela.';
+    modelo.get('create').start(evento, forma);
+  });
+
   async function abrir(item, botao, editar) {
     const repetir = aberta?.botao === botao;
     if (gravando) return;
@@ -274,7 +338,7 @@
     aberta = { item, botao, editar, sufixo };
     expansao.abrir(botao, editor);
     editor.hidden = false;
-    salvar.hidden = publicar.hidden = !editar;
+    objetos.hidden = salvar.hidden = publicar.hidden = !editar;
     porId('regra-editor-titulo').textContent = item.nome;
     const atual = ++geracao;
     descricao.textContent = '';
@@ -306,7 +370,7 @@
         canvas.zoom('fit-viewport');
       });
       observador.observe(porId('regra-diagrama'));
-      instancia.on('commandStack.changed', () => { alterado = true; });
+      instancia.on('commandStack.changed', () => { alterado = true; estado.textContent = 'Alterações não salvas.'; });
       instancia.on('selection.changed', ({ newSelection }) => {
         etapa = newSelection[0];
         abrirPainel.disabled = !etapa;
