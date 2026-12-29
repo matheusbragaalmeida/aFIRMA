@@ -2,6 +2,18 @@
 
 Comece pela [instalação local](README.md#instalação-local). Consulte o [PRD](PRD.md) para os requisitos e a [filosofia](FILOSOFIA.md) para as decisões de produto. Ao alterar uma tecnologia ou versão, atualize esta referência junto da configuração que a define.
 
+## Catálogo BPMN
+
+A grade usa a linha expansível do AssineAi. Visualizar solicita a publicação mais recente com `publicada=true` ou mostra o rascunho em leitura antes da primeira publicação. Editar abre o rascunho da mesma regra. [AssineAi.bpmn](src/main/resources/static/js/processos/AssineAi.bpmn) é a única fonte inicial. O modelo aprovado em c75158a3 ganhou o caminho de link manual. O banco mantém a chave de negócio `assinatura` e o Operaton usa a chave do processo `AssineAi`.
+
+O Monaco Editor 0.52.2 vem do WebJar em `/js/monaco/vs/`. A consulta de código aceita identificadores de recursos cadastrados e exige Engenharia. O servidor resolve os arquivos por lista fechada, sem aceitar caminhos do cliente. O Maven copia quatro fontes Java para o recurso privado `fontes-bpmn/`. O visualizador identifica o código da instalação. A demonstração do assistente usa uma página fictícia em memória e os serviços de contagem e prévia de PDF. O ambiente de simulação com motor separado exige outra validação.
+
+`GET /api/regras-negocio/{id}/catalogo` exige sessão e devolve a revisão, os recursos visíveis e suas confirmações. `AcessoEngenharia` restringe referências técnicas, autoria, sugestões e edição ao administrador local com Engenharia ativa. Os outros usuários veem as telas e o estado de seus vínculos. A API de rascunho omite os registros internos.
+
+`CatalogoBpmn` associa uma chave estável a um contrato versionado. Preserve a chave ao renomear. Incremente a versão nas mudanças incompatíveis. O catálogo confere os marcadores dos arquivos empacotados, métodos Java e serviços da instalação ao iniciar. A verificação das tabelas usa o DDL distribuído e não consulta linhas de produção. O recomendador local ordena até cinco candidatos pela similaridade de cosseno entre termos do elemento e das referências disponíveis. Não envia conteúdo a provedores externos.
+
+O PUT do rascunho aceita `vinculos` com etapa, recurso, versao e confirmar. O servidor verifica origem e revisão, bloqueia a linha, reconstitui as confirmações a partir do rascunho anterior e registra usuário e horário no atributo `firmaVinculos` do processo em `Rdn.RdnBpmn`. A versão publicada conserva essa lista. A publicação verifica novamente as chaves e as versões. Nenhuma mudança de esquema.
+
 ## Aba Engenharia do Trator
 
 Desativada por padrão. Na instalação local, defina `APP_ENGENHARIA_ATIVA=true` antes de subir o Compose com a nova imagem. Somente o administrador da instalação com sessão válida no perfil local-test pode consultar `/afirma/engenharia`. Nas três abas atuais o mesmo controle decide se o link aparece. Para retirar o acesso, desative a variável e recrie o serviço Java na janela de manutenção.
@@ -262,4 +274,10 @@ O servidor deriva uma chave do usuário autenticado e do UUID do pedido. Uma tra
 
 O [quadro de banco](DATABASE.md) registra as declarações autorizadas. O usuário de provisionamento do PostgreSQL de desenvolvimento tem privilégios administrativos. As contas distintas não substituem uma revisão de privilégios antes de uso em produção.
 
-O piloto executável espera pelas tarefas `preparar` e `assinar`. A gravação do envelope e a conclusão ou recusa registram o comando dentro da transação de negócio. A cada três segundos o expedidor reserva comandos prontos por atualização condicional. Só o vencedor envia a transição. Após perda de resposta, consulta o histórico pelo identificador da tarefa e confere a variável de resultado. O histórico de início usa o filtro `processInstanceBusinessKey`. Uma atividade incerta impede a seguinte na mesma instância. O processamento do PDF e as notificações permanecem nos serviços de domínio. A #472 detalha as quatro telas e as demais atividades do molde.
+### Publicação e tarefas da #467
+
+A publicação de + Assinatura trava a revisão, valida vínculos e compara o contrato dos subprocessos, caminhos e associações de dados. O desenho e os vínculos ficam na versão. ModeloOperaton gera a definição a partir da estrutura revisada, aplica nomes e usa expressões controladas pelo servidor. Mudanças estruturais podem ser salvas para revisão. Para executá-las, revise também o contrato e o código das atividades. O UUID da regra e a revisão determinam o identificador da publicação. O início exige correspondência única com o `versionTag` ativo.
+
+A preparação passa por Signatarios, Documentos, Campos e Finalizar. A conta e o pedido determinam a instância. O servidor rejeita saltos e aceita repetição do passo já confirmado. A gravação valida o pedido completo e registra GRAVADO na mesma transação dos documentos. Um comando pendente bloqueia outra gravação naquela instância. O expedidor reserva cada comando por atualização condicional e confere no histórico respostas incertas.
+
+Coletar cria uma tarefa por UUID de signatário, com o canal na mesma ordem. O link manual está disponível na criação. O e-mail aguarda aceite da fila ou abertura pelo link individual. O servidor mantém autenticação, PDFs, envio e política de repetição nos serviços do AssineAi. As tarefas do motor refletem esses resultados. O código de acesso e os documentos não seguem para o Operaton. A assinatura registrada avança Ler e AssinarTela para a mesma pessoa. A última encerra a coleta. Recusa, cancelamento e prazo encerram a instância. O descarte só vale antes da gravação.

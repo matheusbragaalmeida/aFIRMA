@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Código da regra | aFIRMA</title>
+  <link rel="stylesheet" href="/css/assinatura.css">
+  <link rel="stylesheet" href="/css/documentos-assinatura.css">
+  <link rel="stylesheet" href="/css/codigo-bpmn.css">
+  <script src="/js/acesso-compartilhado.js" data-sem-sair></script>
+  <script defer src="/js/monaco/vs/loader.js"></script>
+  <script defer src="/js/codigo-bpmn.js"></script>
+</head>
+<body>
+  <header><a class="marca" href="/">aFIRMA</a></header>
+  <main>
+    <nav aria-label="Código da atividade">
+      <button class="acao" aria-expanded="true" aria-controls="explorador">Explorador</button>
+      <strong id="origem"></strong>
+      <button class="acao" aria-expanded="true" aria-controls="contexto">Contexto</button>
+    </nav>
+    <div id="area">
+      <aside id="explorador"><h2>Arquivos</h2><div id="arquivos"></div></aside>
+      <section aria-label="Código-fonte">
+        <div id="abas" aria-label="Arquivos abertos"></div>
+        <div id="codigo"></div>
+        <p id="estado" role="status">Carregando o código…</p>
+      </section>
+      <aside id="contexto">
+        <h2 id="no"></h2>
+        <a href="/afirma/regras-de-negocio" id="voltar">Voltar ao BPMN</a>
+        <h3>Dados e dependências</h3><div id="dados"></div>
+        <h3>Referências no arquivo</h3><div id="referencias"></div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

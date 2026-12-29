@@ -44,29 +44,7 @@
   const formatador = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
   const horario = data => data ? formatador.format(new Date(data)) : '';
   const rotulo = valor => (valor || '').toLowerCase().replaceAll('_', ' ').replace(/^./, letra => letra.toUpperCase());
-  const nova = document.querySelector('a[href="/preparar-assinaturas"]');
-  let iniciando = false;
-  nova?.addEventListener('click', async evento => {
-    evento.preventDefault();
-    if (iniciando) return;
-    iniciando = true;
-    try {
-      const chave = 'assineai-inicio-pendente';
-      const id = sessionStorage.getItem(chave) || crypto.randomUUID();
-      sessionStorage.setItem(chave, id);
-      const resposta = await fetch('/api/preparacao-assineai/iniciar?requisicao=' + encodeURIComponent(id),
-        { method: 'POST', cache: 'no-store', redirect: 'error' });
-      if (resposta.status !== 204) throw new Error();
-      sessionStorage.setItem('assineai-preparacao', id);
-      sessionStorage.removeItem(chave);
-      location.assign(nova.href);
-    } catch {
-      avisar('Início sem confirmação. Confira a sessão, a regra publicada e o Operaton antes de tentar novamente.');
-      const registros = adicionar(toast, 'a', ' Consultar pendências como administrador');
-      registros.href = '/instalacao#operaton';
-      iniciando = false;
-    }
-  });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
   const avisar = mensagem => {
     toast.textContent = mensagem;
@@ -155,9 +133,10 @@
       return;
     }
     const vinculos = {
-      ASSINATURA_CRIADA: ['inicio', 'preparar'], CONVITE_GERADO: ['notificar'],
-      CODIGO_EMAIL_ENVIADO: ['assinar'], CONVITE_ABERTO: ['assinar'], ASSINATURA_REGISTRADA: ['assinar'], ASSINATURA_RECUSADA: ['assinar', 'recusado'],
-      ASSINATURA_FINALIZADA: ['finalizar', 'fim']
+      ASSINATURA_CRIADA: ['inicio', 'Preparar', 'Criar'], CONVITE_GERADO: ['Coletar'],
+      CODIGO_EMAIL_ENVIADO: ['Acessar', 'Codigo'], CONVITE_ABERTO: ['Informar', 'ConferirCodigo'], ASSINATURA_REGISTRADA: ['Ler', 'AssinarTela', 'Aceitar'], ASSINATURA_RECUSADA: ['Recusar', 'FimRecusa'],
+      ASSINATURA_CANCELADA: ['Cancelamento', 'FimCancelado'],
+      ASSINATURA_FINALIZADA: ['Concluir', 'fim']
     };
     const etapas = {};
     for (const evento of dados.eventos) {
@@ -184,14 +163,20 @@
     painel.id = `assineai-expansao-${registro.id}`;
     expansao.abrir(botao, painel);
     const atual = { id: registro.id, modo,
-      consulta: consulta ?? instancia.requisitar(endereco(registro) + '/historico') };
+      consulta: consulta ?? instancia.requisitar(endereco(registro) + (modo === 'preparacao' ? '/preparacao' : '/historico')) };
     aberta = atual;
     adicionar(painel, 'p', 'Carregando assinatura…').setAttribute('role', 'status');
     try {
       const dados = await atual.consulta;
       if (aberta !== atual) return;
       painel.replaceChildren();
-      if (modo === 'historico') atual.visualizador = montarHistorico(painel, dados);
+      if (modo === 'preparacao') {
+        const etapa = ['Signatarios', 'Documentos', 'Campos', 'Finalizar'][registro.etapaPreparacao];
+        adicionar(painel, 'p', registro.AssineAiStatus);
+        atual.visualizador = AssinaturaBpmn.montar(painel, {}, {
+          ...dados, etapas: { [etapa]: { resumo: 'Etapa atual', eventos: [] } }
+        });
+      } else if (modo === 'historico') atual.visualizador = montarHistorico(painel, dados);
       else visualizar(painel, dados, registro, acoes);
     } catch (erro) {
       if (aberta === atual) painel.textContent = erro.message;
@@ -217,6 +202,19 @@
       return { AssineAiNome: titulo };
     },
     renderAcoes(registro, celula, estado, desenhar, api, instancia) {
+      if (registro.etapaPreparacao !== undefined) {
+        const abrir = FirmaTabela.botaoAcao('visualizar', 'Abrir preparação', () => {
+          if (registro.etapaPreparacao !== '0' && !window.confirm(
+            'Reabrir esta preparação? Os dados e PDFs ficam na aba original e precisarão ser informados novamente.')) return;
+          sessionStorage.setItem('assineai-preparacao', registro.id);
+          sessionStorage.setItem('assineai-etapa-' + registro.id, registro.etapaPreparacao);
+          location.assign('/preparar-assinaturas');
+        });
+        const fluxo = FirmaTabela.botaoAcao('historico', 'Ver fluxo da preparação',
+          () => alternar(registro, instancia, fluxo, 'preparacao'));
+        FirmaTrator.preencherAcoes(celula, abrir, expansao.preparar(fluxo));
+        return;
+      }
       const nome = registro.AssineAiNome || registro.AssineAiNomeDocumento;
       const editar = FirmaTabela.botaoAcao('editar', 'Editar título do documento');
       const apagar = async () => {
@@ -234,6 +232,17 @@
         () => alternar(registro, instancia, visualizar, 'detalhes', {
           'Editar título': () => editar.click(),
           'Ver histórico': () => historico.click(),
+          ...(registro.AssineAiStatus === 'AGUARDANDO_ASSINATURA' ? {
+            'Cancelar assinatura': async () => {
+              if (!window.confirm('Cancelar a assinatura e invalidar todos os convites pendentes?')) return;
+              try {
+                await instancia.requisitar(endereco(registro) + '/cancelar', { method: 'POST' });
+                location.reload();
+              } catch (erro) {
+                avisar(erro.message);
+              }
+            }
+          } : {}),
           Excluir: () => excluir.click()
         }));
       FirmaTrator.preencherAcoes(celula, expansao.preparar(visualizar), editar, expansao.preparar(historico), excluir);

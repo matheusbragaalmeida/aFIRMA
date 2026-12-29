@@ -39,20 +39,20 @@
       ? [{ data: envelope.canceladoEm, descricao: 'Envelope cancelado' }] : [];
     return {
       inicio: { nome: 'Início', resumo: 'Envelope criado', eventos: [] },
-      preparar: {
+      Criar: {
         nome: 'Preparar e criar envelope',
         resumo: envelope.nomeDocumento || envelope.nome || 'Envelope criado',
         eventos: envelope.responsavel ? [{ pessoa: envelope.responsavel, descricao: 'Responsável pelo envelope' }] : []
       },
-      recusado: { nome: 'Recusa registrada', resumo: recusas[0]?.descricao, eventos: recusas },
-      cancelado: { nome: 'Cancelado', resumo: cancelamento[0]?.descricao, eventos: cancelamento },
-      notificar: { nome: 'Notificar signatários', resumo: tentativas.length ? resumoNotificacoes : '', eventos: tentativas },
-      assinar: {
+      FimRecusa: { nome: 'Recusa registrada', resumo: recusas[0]?.descricao, eventos: recusas },
+      FimCancelado: { nome: 'Cancelado', resumo: cancelamento[0]?.descricao, eventos: cancelamento },
+      Coletar: { nome: 'Notificar signatários', resumo: tentativas.length ? resumoNotificacoes : '', eventos: tentativas },
+      Aceitar: {
         nome: 'Coletar assinaturas',
         resumo: assinaturas.length ? `${totalAssinados} de ${signatarios.length} signatários assinaram` : '',
         eventos: assinaturas
       },
-      finalizar: { nome: 'Finalizar envelope', resumo: conclusao[0]?.descricao, eventos: conclusao },
+      Concluir: { nome: 'Finalizar envelope', resumo: conclusao[0]?.descricao, eventos: conclusao },
       fim: { nome: 'Concluído', resumo: conclusao[0]?.descricao, eventos: conclusao }
     };
   }
@@ -111,7 +111,7 @@
       try {
         const endereco = envelope.regraPublicacaoId
           ? `/api/envelopes/${encodeURIComponent(envelope.identificador)}/bpmn`
-          : '/js/processos/assinatura-referencia.bpmn';
+          : '/js/processos/AssineAi.bpmn';
         let xml = opcoes?.bpmn;
         if (!xml) {
           const resposta = await fetch(endereco, { signal: consulta.signal });

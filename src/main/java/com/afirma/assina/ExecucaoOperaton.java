@@ -55,12 +55,71 @@ final class ExecucaoOperaton {
             }
             if (publicacao == null) throw new IOException("Publique a regra.");
             String definicao = cliente.publicada(base, publicacao);
-            iniciar(new Inicio(id, publicacao, definicao));
+            iniciar(new Inicio(id, publicacao, definicao), pedido, usuario);
         } catch (IOException | RuntimeException falha) {
             monitor.conferir();
             throw impedimento();
         }
     }
+
+    private static final java.util.List<String> ETAPAS =
+            java.util.List.of("Signatarios", "Documentos", "Campos", "Finalizar");
+
+    void descartar(UUID pedido, int usuario) {
+        var id = chave(pedido, usuario);
+        transacao.executeWithoutResult(status -> {
+            var dados = banco.query("""
+                SELECT "InstanciaExternaId", "RdnId", "DefinicaoId" FROM "RdnInstancias"
+                WHERE "RdnInstanciaId"=? AND "NegocioId" IS NULL AND "Estado"='INICIADA'
+                    AND "TipoNegocio"='AssineAi' FOR UPDATE
+                """, (r, n) -> new Preparacao(r.getString(1), r.getObject(2, UUID.class), r.getString(3)), id);
+            if (dados.isEmpty()) throw impedimento();
+            var v = dados.getFirst();
+            try {
+                cliente.definicao(origem());
+                cliente.verificar(v.definicao(), "AssineAi", v.publicacao());
+                if (!cliente.terminou(v.externa(), "Descartado"))
+                    cliente.mensagem(v.externa(), "Descarte confirmado");
+                banco.update("""
+                    UPDATE "RdnInstancias" SET "Estado"='DESCARTADO', "AtualizadaEm"=now()
+                    WHERE "RdnInstanciaId"=?
+                    """, id);
+            } catch (IOException erro) {
+                throw impedimento();
+            }
+        });
+    }
+
+    void passo(UUID pedido, int usuario, int de, int para) {
+        if (de < 0 || para < 0 || de >= ETAPAS.size() || para >= ETAPAS.size() || Math.abs(de - para) != 1)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Etapa inválida.");
+        transacao.executeWithoutResult(status -> {
+            var vinculo = banco.query("""
+                SELECT "InstanciaExternaId", "RdnId", "DefinicaoId" FROM "RdnInstancias"
+                WHERE "RdnInstanciaId"=? AND "NegocioId" IS NULL AND "Estado"='INICIADA'
+                    AND "TipoNegocio"='AssineAi' FOR UPDATE
+                """, (r, n) -> new Preparacao(r.getString(1), r.getObject(2, UUID.class), r.getString(3)),
+                    chave(pedido, usuario)).stream().findFirst().orElseThrow(this::impedimento);
+            try {
+                cliente.definicao(origem());
+                cliente.verificar(vinculo.definicao(), "AssineAi", vinculo.publicacao());
+                var tarefa = cliente.atual(vinculo.externa(), null);
+                if (!ETAPAS.get(para).equals(tarefa.etapa())) {
+                    if (!ETAPAS.get(de).equals(tarefa.etapa()))
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Etapa desatualizada.");
+                    cliente.concluir(tarefa.id(), java.util.Map.of("voltar", de > para, "valido", true));
+                }
+                banco.update("""
+                    UPDATE "RdnComandos" SET "Resultado"="Resultado" || jsonb_build_object('etapa', CAST(? AS integer))
+                    WHERE "RdnInstanciaId"=? AND "Tipo"='INICIAR'
+                    """, para, chave(pedido, usuario));
+            } catch (IOException erro) {
+                throw impedimento();
+            }
+        });
+    }
+
+    private record Preparacao(String externa, UUID publicacao, String definicao) {}
 
     private ResponseStatusException impedimento() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -80,7 +139,7 @@ final class ExecucaoOperaton {
         var vinculo = modelos.getFirst();
         try {
             cliente.definicao(origem());
-            cliente.verificar(vinculo.definicao(), "assinatura", vinculo.modelo().id());
+            cliente.verificar(vinculo.definicao(), "AssineAi", vinculo.modelo().id());
         } catch (IOException | RuntimeException falha) {
             monitor.conferir();
             throw impedimento();
@@ -93,9 +152,9 @@ final class ExecucaoOperaton {
 
     private record InicioVinculado(RegrasNegocio.ModeloAssinatura modelo, String definicao) {}
 
-    private void iniciar(Inicio inicio) throws IOException {
-        cliente.verificar(inicio.definicao(), "assinatura", inicio.publicacao());
-        boolean enviar = transacao.execute(status -> reservar(inicio));
+    private void iniciar(Inicio inicio, UUID pedido, int usuario) throws IOException {
+        cliente.verificar(inicio.definicao(), "AssineAi", inicio.publicacao());
+        boolean enviar = transacao.execute(status -> reservar(inicio, pedido, usuario));
         if (!enviar) return;
         String externo;
         try {
@@ -112,7 +171,7 @@ final class ExecucaoOperaton {
         confirmar(inicio, externo, false);
     }
 
-    private boolean reservar(Inicio inicio) {
+    private boolean reservar(Inicio inicio, UUID pedido, int usuario) {
         int novas = banco.update("""
             INSERT INTO "RdnInstancias" ("RdnInstanciaId", "RdnId", "DefinicaoId", "TipoNegocio",
                 "Estado", "CriadaEm", "AtualizadaEm")
@@ -130,8 +189,9 @@ final class ExecucaoOperaton {
         }
         banco.update("""
             INSERT INTO "RdnComandos" ("RdnComandoId", "RdnInstanciaId", "Tipo", "ChaveIdempotencia",
-                "Estado", "CriadoEm") VALUES (?, ?, 'INICIAR', ?, 'ENVIANDO', now())
-            """, UUID.randomUUID(), inicio.requisicao(), inicio.requisicao());
+                "Estado", "CriadoEm", "Resultado") VALUES (?, ?, 'INICIAR', ?, 'ENVIANDO', now(),
+                jsonb_build_object('usuario', CAST(? AS integer), 'pedido', CAST(? AS uuid), 'etapa', 0))
+            """, UUID.randomUUID(), inicio.requisicao(), inicio.requisicao(), usuario, pedido);
         return true;
     }
 
@@ -159,7 +219,7 @@ final class ExecucaoOperaton {
             SELECT "RdnId", "DefinicaoId" FROM "RdnInstancias"
             WHERE "RdnInstanciaId" = ? AND "Estado" = 'PENDENTE'
             """, (r, i) -> new Inicio(requisicao, r.getObject(1, UUID.class), r.getString(2)), requisicao);
-        cliente.verificar(inicio.definicao(), "assinatura", inicio.publicacao());
+        cliente.verificar(inicio.definicao(), "AssineAi", inicio.publicacao());
         confirmar(inicio, cliente.conferir(inicio.definicao(), requisicao.toString()), true);
     }
 
@@ -171,7 +231,7 @@ final class ExecucaoOperaton {
                 """, externo, inicio.requisicao());
             if (alteradas != 1 || banco.update("""
                 UPDATE "RdnComandos" SET "Estado" = 'CONFIRMADO', "Erro" = NULL,
-                    "Resultado" = jsonb_build_object('instancia', CAST(? AS text)),
+                    "Resultado" = coalesce("Resultado", '{}'::jsonb) || jsonb_build_object('instancia', CAST(? AS text)),
                     "ReconciliadoEm" = CASE WHEN ? THEN now() END
                 WHERE "ChaveIdempotencia" = ? AND "Estado" IN ('ENVIANDO', 'INCERTO')
                 """, externo, reconciliado, inicio.requisicao()) != 1)

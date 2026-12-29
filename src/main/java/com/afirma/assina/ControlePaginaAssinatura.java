@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class ControlePaginaAssinatura {
   private final DestinosInstalacao destinos;
 
-  ControlePaginaAssinatura(DestinosInstalacao destinos) {
+  private final AcessoEngenharia engenharia;
+
+  ControlePaginaAssinatura(DestinosInstalacao destinos, AcessoEngenharia engenharia) {
+    this.engenharia = engenharia;
     this.destinos = destinos;
   }
 
@@ -76,6 +79,13 @@ public class ControlePaginaAssinatura {
   @GetMapping("/assinatura")
   public String assinatura() {
     return "paginas/assinaturas/assinatura";
+  }
+
+  @GetMapping(value = "/afirma/regras-de-negocio", params = "codigo")
+  public String codigoBpmn() {
+    if (!engenharia.permitido()) throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.FORBIDDEN);
+    return "paginas/regras-de-negocio/codigo";
   }
 
   @GetMapping("/afirma/regras-de-negocio")

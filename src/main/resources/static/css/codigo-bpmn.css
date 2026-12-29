@@ -1,0 +1,23 @@
+body { margin: 0; background: var(--background); color: var(--foreground); }
+header { text-align: right; padding: 12px 20px; }
+main { margin: 0 2vw; }
+nav, #area, #abas { display: flex; gap: 8px; }
+nav { justify-content: space-between; align-items: center; margin-bottom: 12px; }
+#area > aside { width: clamp(195px, 19vw, 320px); background: var(--card); overflow: auto; max-height: 78dvh; padding: 14px; }
+#area > section { min-width: 0; flex: 1; }
+#abas { overflow-x: auto; padding-bottom: 6px; }
+#abas button { white-space: nowrap; }
+#area .acao { text-align: left; margin-bottom: 6px; }
+#area button[aria-pressed=true] { background: var(--primary); color: var(--background); }
+#area h2 { font-size: 1.15rem; }
+#area h3 { font-size: .95rem; margin-top: 24px; }
+#area a, #area h2 { color: var(--primary); }
+#estado, #origem, aside { overflow-wrap: anywhere; }
+#codigo { height: 69dvh; }
+.monaco-editor .linha-origem { background-color: rgba(180,255,75,.16); }
+@media (max-width: 850px) {
+  nav { flex-wrap: wrap; }
+  #area { flex-direction: column; }
+  #area > aside { width: auto; max-height: 25dvh; }
+  #codigo { height: 56dvh; }
+}

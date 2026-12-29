@@ -35,7 +35,9 @@ final class MonitorOperaton {
             if (alerta.get()) return;
             try {
                 execucao.getObject().conferirPendentes();
-            } catch (RuntimeException falha) {
+                transicoes.conferirPrazos();
+                transicoes.conferirEntregas();
+            } catch (IOException | RuntimeException falha) {
                 LoggerFactory.getLogger(getClass()).warn("Conferência de instâncias interrompida.");
             }
         }, 30, 60, TimeUnit.SECONDS);
