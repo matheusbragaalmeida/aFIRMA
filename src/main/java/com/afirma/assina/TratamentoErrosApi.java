@@ -91,6 +91,11 @@ public class TratamentoErrosApi {
 		return resposta(HttpStatus.BAD_REQUEST, "PDF ou imagem inválidos");
 	}
 
+	@ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+	ResponseEntity<ErroApi> recursoAusente() {
+		return resposta(HttpStatus.NOT_FOUND, "Recurso não encontrado");
+	}
+
 	@ExceptionHandler(Exception.class)
 	ResponseEntity<ErroApi> falhaInterna(Exception erro) {
 		registroLog.error("Falha interna na API", erro);
