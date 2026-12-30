@@ -122,6 +122,14 @@ def main():
         if a.name not in data['cited']: data['cited'].append(a.name)
     elif a.cmd == 'close':
         if data['tasks']:
+            from ciclo import controle, auditar, exigir, git
+            with controle() as (base, _):
+                git('fetch', 'origin', 'refs/heads/main:refs/remotes/origin/main')
+                auditar(base)
+                for n, tarefa in data['tasks'].items():
+                    registro = base['tarefas'].get(n, {})
+                    exigir(registro.get('fim') and registro.get('wt') == tarefa.get('worktree'),
+                           f'Encerramento local pendente #{n}')
             if not a.semana: raise SystemExit('Fechamento exige --semana com relato narrativo')
             import subprocess
             subprocess.run([sys.executable,str(Path(__file__).with_name('semana.py')),'check','--lote',str(p),'--file',a.semana],check=True)
