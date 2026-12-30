@@ -10,7 +10,7 @@ Antes de iniciar, siga [MANUTENCAO.md](../../../../MANUTENCAO.md). Use os mesmos
 | `$iniciar-tarefas #72` | Sem preferência e fora do Git | Pergunta onde fica o clone ou onde criá-lo antes de consultar a fila |
 | `$iniciar-tarefas #72` | Clone salvo diferente do atual | Mostra opções e aguarda. Não altera o padrão |
 | Retome a #72 | Worktree do clone escolhido, lote aberto | Identifica as duas pastas, mantém o lote e retoma a etapa confirmada |
-| Aprovei o texto da #72 | Teste aceito, integração automática disponível | Só abre rascunho. Aguarda autorização de merge mesmo com CI verde |
+| Ok #72, não #73, título ruim | Duas receitas completas | Publica só a #72 e corrige o título da #73 |
 | Retome a #72 | `EM TESTES`, sem parecer | Preserva ambiente e branch, sem novo claim ou PR |
 | Testei a #72, ok | Sem prévia aprovada | Mostra título, descrição e quatro campos. Não faz push |
 | Corrija a #72 | QA invalidado, issue fechada | Confere histórico e retoma a issue. Não duplica a tarefa |

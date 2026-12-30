@@ -24,7 +24,7 @@ Sem tarefa definida, envie apenas `$iniciar-tarefas`. A skill consulta a fila do
 
 ## Onde a tarefa fica
 
-Na versão 7.5, a skill informa o clone principal, a branch e a pasta de edição. Abra o clone principal para escolher uma tarefa. Para conferir ou editar o código de uma issue, abra o worktree indicado na conversa. Ao retomar, confira a pasta com `git worktree list`.
+Na versão 8, a skill informa o clone principal, a branch e a pasta de edição. Abra o clone principal para escolher uma tarefa. Para conferir ou editar o código de uma issue, abra o worktree indicado na conversa. Ao retomar, confira a pasta com `git worktree list`.
 
 Se ainda não houver um clone confirmado, informe o caminho existente ou onde criar o novo. Pode responder “Documentos”. No Windows, a pasta pode estar no OneDrive. Para guardar a escolha, diga “Use este clone como padrão”. Uma escolha só para a sessão preserva a preferência anterior.
 
@@ -207,7 +207,7 @@ Definir quem pode ver nomes. Não mudar o envio de convites.
 
 **Conduza a implementação.** Use o segundo prompt com o link real. A [skill](.agents/skills/iniciar-tarefas/SKILL.md) confere o quadro, responsável e trabalho anterior, prepara um diretório isolado por issue e acompanha implementação, revisão e teste. A [grill-me](.agents/skills/grill-me/SKILL.md) ajuda a esclarecer decisões abertas. Peça “Mostre qual mudança atende a cada critério e o que ficou sem testar”. Confira o diff com `git diff` e veja arquivos novos com `git status --short`.
 
-**Faça o teste você mesmo.** Repita o exemplo com dados fictícios. Se falhar, responda “Após Ana assinar, recarreguei e os dois nomes continuaram pendentes. Esperava só Beto”. A correção continua na mesma issue. Se funcionar, aprove o teste. Revise depois o texto do PR, que é o pedido de integração na main. Autorize separadamente o envio e abertura do PR e, depois da CI, o merge. A aprovação do teste não autoriza publicar.
+**Faça o teste você mesmo.** Confira o produto, os commits e o texto do PR da receita. Responda `Ok #444` para aprovar só essa entrega ou `Ok` para todas as pendentes apresentadas juntas. Para corrigir o produto ou o texto, responda `Não #444` e explique o que deve mudar.
 
 ## Como registrar o trabalho
 
@@ -226,7 +226,7 @@ Esforço: <nível usado>
 Refs: #353
 ```
 
-**PR.** Após o teste manual e a aprovação da prévia, abra o PR em rascunho. Marcar como pronto pode disparar a integração automática, o fechamento da issue e a publicação da imagem. Aguarde a CI verde e a autorização de merge para a revisão conferida. Copie o [modelo completo](.agents/skills/iniciar-tarefas/references/template-pr.md). Use título no padrão do commit e abra o corpo com `Refs #<número>`. Preencha O que, Por que, Como, Mudanças principais, Como testar, Arquivos auxiliares e banco, Testes executados e Riscos. Informe o resultado esperado em cada passo, limites e comandos realmente executados. Confira responsáveis, labels, Project e milestone na prévia. Deixe explícito o que depende do mantenedor.
+**PR.** O aceite único autoriza o push e o PR definitivo, a integração por Merge Commit após a CI, o fechamento e a publicação da imagem. Confira o [modelo](.agents/skills/iniciar-tarefas/references/template-pr.md). A próxima tarefa começa pela [auditoria dos ambientes](.agents/skills/iniciar-tarefas/references/worktrees.md#entrada-e-encerramento). Reserve o clone principal para main. Edite sempre em um worktree.
 
 ## Operaton no guia de instalação
 
