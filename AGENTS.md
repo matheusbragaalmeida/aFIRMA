@@ -30,7 +30,7 @@ Ative [iniciar-tarefas](.agents/skills/iniciar-tarefas/SKILL.md) só pelo comand
 - **Testes** · Use [localhost:8081](http://localhost:8081) para o produto. Preserve registros e volumes. Outro ambiente só quando indispensável. Registre o motivo e o que falta validar em 8081. Testes que limpam dados ou exigem banco vazio usam base descartável.
 - **README.md da raiz** · Obtenha autorização explícita do mantenedor para a alteração específica, inclusive indireta ou automatizada.
 - **Tabelas** · Antes de implementar cada nova tabela, inclusive técnica ou gerada por ferramenta ou migração, apresente o nome físico e um quadro com **Grupo** e **Colunas propostas**. Inclua todas as colunas, chaves, tipos e restrições relevantes. Exija aceite explícito do mantenedor e registre-o no [DATABASE.md](DATABASE.md) com o SHA-256 do DDL. Se a proposta mudar, renove o aceite.
-- **PR** · Identifique a issue vinculada, quando houver. Confira e liste responsáveis, labels, Project e milestone no rascunho, destacando decisões pendentes do mantenedor. Após autorização, aplique os valores aprovados e confirme no GitHub.
+- **PR** · Identifique a issue vinculada, quando houver. Confira e liste responsáveis, labels, Project e milestone na receita junto dos commits e do PR, destacando decisões pendentes do mantenedor. Após autorização, aplique os valores aprovados e confirme no GitHub.
 
 ## Serviços que exigem cadastro
 

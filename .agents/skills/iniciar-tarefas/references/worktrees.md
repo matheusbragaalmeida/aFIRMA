@@ -10,7 +10,7 @@ Registre em `Modelo:` o identificador completo do executor daquele commit. Use a
 
 - Para GPT, use família, versão com número menor e variante, como `gpt-6.3-Astra` ou `gpt-6.2-sol`. Identificadores como `gpt-6` e `gpt-6.3` são incompletos.
 - Para outros modelos, mantenha a nomenclatura do provedor com nome e versão. O lote e o hook conferem o formato. Só o executor pode conferir se a identificação corresponde à sessão.
-- Antes do push, confira todas as mensagens com `git log --format=%B origin/main..HEAD`. Se houver mais de um executor, preserve os dados de cada um também no squash.
+- Antes do push, confira todas as mensagens com `git log --format=%B origin/main..HEAD`. Se houver mais de um executor, preserve os dados de cada um em cada commit original.
 
 Deixe uma linha em branco antes do bloco final de coautoria para que o Git reconheça o trailer. Exemplo de mensagem:
 
@@ -27,10 +27,18 @@ Refs: #123
 Co-authored-by: Codex <codex@openai.com>
 ```
 
-O squash deve preservar as descrições e os metadados dos commits, com os coautores reunidos no bloco final de trailers. Confira a autoria no commit publicado.
+O Merge Commit preserva cada commit e sua autoria. Confira os SHAs originais na main.
 
 ## Ambiente local
 
-O repositório atual tem Java/Maven wrapper e `compose.dev.yaml`. Use o preflight para confirmar ferramentas e comandos atuais. Para QA do produto, use `http://localhost:8081` e preserve o banco e os volumes existentes. Atualize somente os componentes necessários para servir a revisão testada. Quando um ambiente separado for indispensável, documente o motivo. Nesse caso, `bash "$S/up-worktree-env.sh" <wt> <slot>` usa projeto Compose e portas próprias para cada slot, recusa slot ocupado e exige resposta HTTP sem erro. `bash "$S/down-worktree-env.sh" <wt> <slot>` desliga o projeto sem apagar volumes. Confira saúde dos serviços, login e fluxo de teste da issue antes de prometer uma URL; resposta da raiz não prova o caminho completo. Segredos reais não entram na receita. Quando houver canal externo ainda sem configuração, informe a limitação.
+O ambiente principal é `http://localhost:8081`. Confira saúde, login e cada caminho do teste. Nunca inclua segredos na receita.
 
-O usuário valida manualmente o produto. O agente informa a cobertura disponível e as pendências. Antes de criar ou executar testes, siga [MANUTENCAO.md](../../../../MANUTENCAO.md). Somente o usuário declara o aceite manual. Para assinatura, respeite o PRD atual: cada opção liberada requer execução real em ambiente de teste, regressão automatizada e validação pessoal do responsável. Desligue ambiente só quando ele terminar; remova worktree apenas depois de conferir alterações e commits locais.
+## Entrada e encerramento
+
+Use o Git que registrou os worktrees, de preferência WSL no Windows. Um caminho `/mnt/c` ausente no Git do Windows não comprova abandono. Nunca faça limpeza global. Execute todos os comandos abaixo na raiz confirmada, com `C="$S/ciclo.py"`. Avise antes dos arquivos de controle em `~/.local/state/afirma/<id-do-clone>/` (registro privado e bloqueio entre sessões). Não salve segredos.
+
+1. Rode `python3 "$C" entrada` no início de cada tarefa. Com a issue conhecida, acrescente `--issue <n>` para consultar bloqueios no GitHub e `--depende <n>` para cada pré-requisito adicional. Na primeira vez, apresente o inventário do Git e Docker, os vínculos e o plano por classe. Recursos antigos sem prova de origem, compartilhados, permanentes ou de terceiros ficam preservados. Aguarde o aceite específico do plano. Use `python3 "$C" aprovar <hash>` acrescentando `--remover <branch>` somente para cada proposta Git explicitamente aceita. Só inclua `--remover-projeto <nome>` se a proposta relacionar os recursos exatos do projeto parado, a issue integrada e a pessoa autorizar expressamente a remoção desses dados antigos. Projetos com várias origens, uso externo ou porta 8081 ficam preservados. Execute a entrada de novo. Se mudar o inventário, reapresente. Não interprete a aprovação como autorização geral.
+2. A entrada guarda alterações comprovadamente integradas e sincroniza main por avanço simples. Diante de incerteza, preserve e informe. Sem reset, clean ou descarte de inéditos. Inspecione falhas de CI pelo link e comunique o motivo. Mantenha o ambiente e prossiga com as independentes. Se a escolhida depender de falha, avise e aguarde decisão. Para cada integrada, anuncie a limpeza antes de `python3 "$C" encerrar <n>`. Confira o relatório e rode `python3 "$C" auditar`. Falha deixa encerramento pendente. Retome sem repetir exclusões concluídas.
+3. Crie ou retome o worktree e rode `python3 "$C" registrar <n> <wt>` antes de editar. Sem ambiente para documentação e mudanças internas. Para QA reutilize 8081 com `python3 "$C" principal <n> java` ou só os serviços necessários. Não substitua uma receita em teste. O encerramento recompõe os serviços reservados a partir da main.
+4. Somente por necessidade técnica, por exemplo instalação limpa, migração destrutiva ou conflito de QA, explique o motivo antes de `python3 "$C" isolado <n> <slot> --motivo '<razão>' --avisado`. Slots 2 a 9. Para combinar arquivos repita `--compose compose.dev.yaml --compose compose.gateway.yaml`. Não crie recursos por comandos avulsos. Use dados fictícios ou cópias descartáveis. Dados reais exigem autorização específica e não podem entrar no descarte automático.
+5. Após merge, descarte sem backup somente recursos temporários exclusivos registrados. Preserve imagens compartilhadas, volumes permanentes, arquivos ignorados, trabalho inédito e projetos externos. Confira a ausência dos resíduos, o SHA de main e o Git limpo. Informe contagens reais, recursos mantidos e pendências. Sem tarefas ativas, o objetivo é zero recursos temporários e só as imagens principais e integrações necessárias. Registros desconhecidos exigem investigação e autorização específica.

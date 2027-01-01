@@ -78,8 +78,8 @@ def sync_pr(a):
     project()
     i=issue(a.issue); pr=pr_info(a.pr)
     conferir_vinculo(a.issue, pr)
-    if i['state'] != 'OPEN' or pr['state'] != 'OPEN' or not pr['isDraft']:
-        raise SystemExit('Exige issue aberta e PR aberto em rascunho. Confira a integração automática.')
+    if i['state'] != 'OPEN' or pr['state'] != 'OPEN' or pr['isDraft']:
+        raise SystemExit('Exige issue aberta e PR aberto e pronto. Confira a integração automática.')
     if any(x['number'] != a.issue or x.get('url', i['url']) != i['url'] for x in pr['closingIssuesReferences']):
         raise SystemExit('Vínculo divergente em Development. Confira antes de escrever.')
     if not i['assignees'] or not i['labels'] or not i.get('milestone'):

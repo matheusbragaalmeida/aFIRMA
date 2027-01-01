@@ -6,4 +6,4 @@ Antes de delegar: triagem, claim, critérios, respostas do grill-me, branch cria
 
 Ao receber: confira HEAD, status e diff do worktree; retorno sem alteração correspondente é suspeito. Se o worker falhar, tente uma retomada uma vez; depois implemente no agente principal ou reporte bloqueio. Registre respawns no lote. Revise o diff independentemente conforme `revisao.md` e consolide uma receita por issue. Decisões de produto não são delegadas.
 
-Preserve 8081. Para teste manual que exige isolamento, use slots de Compose de 2 a 9, reservando 8081 e 8025 para o ambiente principal. Cada slot tem projeto e portas próprios. Registre qual worktree ocupa cada slot. Antes de subir, confira processos e portas para não derrubar ambiente em uso. Não rode stacks pesados em paralelo além da capacidade observada da máquina.
+O agente principal controla toda criação e limpeza pelo [registro obrigatório](worktrees.md#entrada-e-encerramento). Compartilhe 8081 somente quando compatível e disponível. Preserve a revisão que o gestor está testando.
