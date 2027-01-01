@@ -29,6 +29,8 @@ A GLOBAL guarda a instalação e a identidade. A tabela `"AssineAi"` guarda os p
 
 A tabela `"Rdn"` usa versão zero para o rascunho e versões positivas para publicações imutáveis. As novas assinaturas guardam o identificador da publicação em `AssineAiRegraPublicacaoId` e uma cópia do BPMN no histórico. O [SQL do RDN](src/main/resources/db/estrutura-rdn.sql) declara a tabela no bootstrap, sem alterar tabelas ou dados anteriores.
 
+O [SQL do RDN](src/main/resources/db/estrutura-rdn.sql) acrescenta o histórico e a fila da #470 sem preencher eventos retroativos nem alterar os registros existentes. A aplicação somente acrescenta fatos em `RdnEventos`. O vínculo com a publicação vem da instância. A fila usa a mesma base. Confira os itens em `FALHA` antes de reativar uma entrega. Após corrigir a origem, retome o item com a mesma identidade, estado `PENDENTE`, tentativas zeradas e próxima tentativa atual. Preserve as duas tabelas ao retornar o aplicativo à versão anterior. Para desfazer a estrutura, restaure o backup anterior em separado e reconcilie os dados posteriores antes de substituir a base.
+
 Novas tabelas, inclusive técnicas, exigem aceite prévio do mantenedor, conforme o [AGENTS.md](AGENTS.md).
 
 ## Inicialização sem migrações
@@ -82,6 +84,8 @@ Antes de criar uma tabela, apresente seu nome físico e todas as colunas em um q
 | `Agente` | Mantenedor aprovou o quadro de colunas da #385 em 22/12/2026. | `e8789f3f609da7b5a717b4942b44558db42b16598dca871d9edfd6ad8952d129` |
 | `Rdn` | Mantenedor autorizou o quadro de colunas na conversa da issue #325, com rascunho na versão zero e publicações em versões positivas. | `86ed346a765d83c4c764c34b6cd6e46d33758caa1267a54a131251e98e0a0363` |
 | `RdnInstancias` | Mantenedor aprovou as duas tabelas na conversa da issue #466. | `2f2366a257d48c031dc528099b8853196eaa90f5019c30e166b43a4d99670c3c` |
+| `RdnEventos` | Mantenedor aprovou expressamente a estrutura proposta na conversa da #470. | `3bebf8dee8be6b28b857ca6227e9c5b30e4c2b8a8b666091c47d1077325919a4` |
+| `RdnEventosPendentes` | Mantenedor aprovou expressamente a estrutura proposta na conversa da #470. | `8efdaaa884a8b6f2f830622d75c6191c00dd0a50bdb9ff1017e5c38e27ca93fb` |
 | `RdnComandos` | Mantenedor aprovou as duas tabelas na conversa da issue #466. | `3e31901d20b5367f51ee6a6ab0c6799e0437e5771798900648ce1284d1bbfde5` |
 | `act_ge_bytearray` | #466, aceite explícito do mantenedor para o banco exclusivo do Operaton 2.2.3. | `62582b0faeb537561f05c080e30990cdad6b7e56b2ab53ee11958fbc86282708` |
 | `act_ge_property` | #466, aceite explícito do mantenedor para o banco exclusivo do Operaton 2.2.3. | `3eb6f4aa1d78cb615f2fb3c3897e556e196bf940e53409a31795ed15aed25955` |
