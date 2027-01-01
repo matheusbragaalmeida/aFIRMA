@@ -16,7 +16,10 @@ class TransicoesOperaton {
     private final ClienteOperaton cliente;
     private final DestinosInstalacao destinos;
 
-    TransicoesOperaton(JdbcTemplate banco, ClienteOperaton cliente, DestinosInstalacao destinos) {
+    private final ServicoEventos eventos;
+
+    TransicoesOperaton(JdbcTemplate banco, ClienteOperaton cliente, DestinosInstalacao destinos, ServicoEventos eventos) {
+        this.eventos = eventos;
         this.banco = banco;
         this.cliente = cliente;
         this.destinos = destinos;
@@ -79,14 +82,16 @@ class TransicoesOperaton {
             String tarefa = "CANCELADO".equals(resultado) ? "cancelar:" + v.id() : cliente.tarefa(v.externa(), etapa, pessoa);
             if (resultado == null) return;
             var chave = UUID.nameUUIDFromBytes(("tarefa:" + tarefa).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            UUID comando = UUID.randomUUID();
             int gravados = banco.update("""
                 INSERT INTO "RdnComandos" ("RdnComandoId","RdnInstanciaId","Tipo","ChaveIdempotencia",
                     "Estado","CriadoEm","Resultado")
                 VALUES (?, ?, ?, ?, 'PRONTO', now(), jsonb_build_object('tarefa', CAST(? AS text),
                     'pessoa', CAST(? AS uuid), 'leitura', CAST(? AS boolean)))
                 ON CONFLICT ("ChaveIdempotencia") DO NOTHING
-                """, UUID.randomUUID(), v.id(), resultado, chave, tarefa, pessoa, "Ler".equals(etapa));
+                """, comando, v.id(), resultado, chave, tarefa, pessoa, "Ler".equals(etapa));
             if (gravados != 1) throw new IOException("Tarefa em conferência.");
+            eventos.comando(v.id(), comando, etapa, pessoa, envelope);
         } catch (IOException | RuntimeException falha) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "A tarefa não está disponível. Confira a instância no Operaton.");

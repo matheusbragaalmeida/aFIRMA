@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 final class ExecucaoOperaton {
+    private final ServicoEventos eventos;
     private final JdbcTemplate banco;
     private final ClienteOperaton cliente;
     private final DestinosInstalacao destinos;
@@ -19,7 +20,8 @@ final class ExecucaoOperaton {
     private final TransactionTemplate transacao;
 
     ExecucaoOperaton(JdbcTemplate banco, ClienteOperaton cliente, PlatformTransactionManager gerente, DestinosInstalacao destinos,
-            MonitorOperaton monitor) {
+            MonitorOperaton monitor, ServicoEventos eventos) {
+        this.eventos = eventos;
         this.monitor = monitor;
         this.destinos = destinos;
         this.banco = banco;
@@ -236,6 +238,10 @@ final class ExecucaoOperaton {
                 WHERE "ChaveIdempotencia" = ? AND "Estado" IN ('ENVIANDO', 'INCERTO')
                 """, externo, reconciliado, inicio.requisicao()) != 1)
                 throw new IllegalStateException("Confira o vínculo da instância antes de prosseguir.");
+            UUID comando = banco.queryForObject("""
+                SELECT "RdnComandoId" FROM "RdnComandos" WHERE "ChaveIdempotencia"=?
+                """, UUID.class, inicio.requisicao());
+            eventos.inicio(inicio.requisicao(), comando);
         });
     }
 }

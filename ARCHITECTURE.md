@@ -88,3 +88,9 @@ A operação move o arquivo para `engenharia-excluidos/<id>/arquivo` no diretór
 ### Agentes (#385)
 
 GET e POST /afirma/agentes passam por ControleAgentes. A sessão de passkey deve pertencer ao administrador da instalação. A gravação exige também a origem configurada. ServicoAgentes limita a escrita à tabela Agente, confere versão na atualização e valida a prontidão do n8n no destino salvo antes da ativação. Não chama o motor de bots.
+
+## Histórico de execução da regra
+
+[ServicoEventos](src/main/java/com/afirma/assina/ServicoEventos.java) recebe fatos internos da aplicação. A confirmação do início no Operaton, a preparação de comandos e o histórico da assinatura usam a transação do chamador. O repositório resolve a publicação e valida o vínculo do comando antes de gravar. Uma notificação PostgreSQL em `rdn_eventos` transporta apenas o identificador após o commit. O consumidor precisa consultar o histórico com autorização e reconciliar o estado ao reconectar. O canal não retém notificações.
+
+O [BPMN documental](docs/bpmn/ServicoEventos.bpmn) descreve o serviço. A central não publica eventos sobre seu próprio funcionamento.
