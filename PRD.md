@@ -4,6 +4,8 @@
 
 Cada instalação da FIRMA atende uma única pessoa ou empresa. Pessoas da mesma equipe podem trabalhar com permissões diferentes. Clientes, fornecedores e signatários participam dos processos dessa instalação. Hospedar negócios independentes na mesma instância como um SaaS multiempresa está fora do escopo.
 
+O BPMN é o coração da FIRMA. O mesmo mapa liga a regra desenhada, a execução e o acompanhamento ao vivo. Cada etapa pode abrir uma tela, chamar um serviço, enviar uma mensagem, acionar um fluxo do n8n ou aguardar uma decisão.
+
 Quem conhece o negócio deve poder desenhar como o trabalho acontece, decidir quando cada etapa avança e acompanhar o resultado em uma única interface. A FIRMA reúne ferramentas de gestão e relacionamento com clientes para executar as ações escolhidas.
 
 A [filosofia](FILOSOFIA.md) explica os quatro pilares. Este documento define as entregas e seus critérios de aceite. As [especificações técnicas](TECHSPECS.md) detalham como os sistemas se integram.
@@ -23,6 +25,66 @@ Uma regra reúne um objetivo, etapas, condições para avançar e um resultado q
 
 No **Trator de Regras de Negócio**, a pessoa cria e publica a regra. No **Trator de Assinatura**, prepara e acompanha cada pedido de assinatura, chamado de **envelope**.
 
+### BPMN ao vivo no Trator
+
+Quem executa o trabalho usa o Trator, os formulários e os assistentes habituais. Quem supervisiona abre a regra e acompanha, no mesmo desenho, as pessoas, os dados, as decisões e as automações. O primeiro percurso é **+ Assinatura**, de **Nova Assinatura** até o PDF final ou outro desfecho. A homologação do [épico #465](https://github.com/matheusbragaalmeida/aFIRMA/issues/465) exige demonstrar uma segunda regra com os mesmos componentes.
+
+#### O que o gestor vê ao abrir uma regra
+
+Na primeira versão, só o administrador da instalação acessa o painel. O servidor verifica separadamente a autorização para acompanhar a regra, consultar conteúdo e executar comandos. Criadores e signatários mantêm seus acessos normais às telas de negócio. A consulta abrange a regra aberta e respeita as restrições de cada recurso.
+
+Ao expandir a linha de uma regra publicada, apresentar três vistas simultâneas e coordenadas.
+
+| Vista | Ao abrir | Ao interagir |
+| --- | --- | --- |
+| Indicadores | Mostrar os números de hoje com período visível. Distinguir instâncias únicas de passagens. | Permitir outros períodos e comparar versões sem duplicar instâncias. |
+| BPMN ao vivo | Mostrar o fluxo inteiro com o número de instâncias em cada atividade, inclusive as iniciadas antes de hoje. | Selecionar um elemento filtra a lista. Permitir camadas pessoais de presença, tempos, esperas, intensidade de uso, retrabalho e abandono. |
+| Trator de instâncias | Listar todas as instâncias ativas com filtros, ordenação e paginação. | Selecionar uma linha abre a versão daquela instância e destaca o percurso. Limpar a seleção recompõe a visão do conjunto. |
+
+Quando um evento chega, atualizar os totais e o desenho sem deslocar a seleção, o zoom, a rolagem ou a ordem das linhas. Sinalizar novas linhas disponíveis. Se uma instância sair do filtro, descontá-la imediatamente dos totais e manter a linha sinalizada até o gestor atualizar a lista ou mudar o filtro. Permitir consultar atividades, gateways, linhas, eventos e objetos de dados. Em uma regra sem publicação, identificar o rascunho e não exibir execução fictícia.
+
+**Exemplo de aceite.** Uma assinatura de ontem aguarda Ana e Beto. Hoje, outra pessoa começa uma assinatura na versão nova. O painel deve mostrar duas instâncias e distinguir as duas esperas da primeira. Ao selecionar a assinatura de ontem, o gestor vê o desenho original. Quando Ana assina, o painel indica que falta Beto, sem tirar o gestor da seleção. Observar não ocupa campos, soma tempo de trabalho ou impede o reconhecimento de abandono.
+
+#### De onde vem cada informação
+
+A [Central de Eventos da #470](docs/bpmn/ServicoEventos.bpmn) recebe fatos de componentes, telas, serviços, persistência, presença e Operaton. Cada fato identifica ator, origem, regra e versão, instância, elemento, ocorrência, comando e causa quando conhecida. O identificador da instância existe antes do envelope. Correlacionar o histórico do AssineAi com o mesmo fato para evitar contá-lo duas vezes. Uma retransmissão técnica conserva a ocorrência. Uma nova ação intencional gera outra ocorrência na mesma instância.
+
+Mostrar por padrão a hora informada pela atividade. Preservar também a hora e a ordem de recebimento no servidor. O Trator de objetos de dados agrega os objetos das instâncias filtradas em leitura, com pessoa, versão e ocorrência de origem. Distinguir memória, rascunho sincronizado, registro definitivo e reconstrução histórica. Indicar a última sincronização e diferenciar atraso, falta de registro e acesso restrito. Comparar valores em dois instantes apenas quando houver captura e autorização. Ausência de evidência não comprova exclusão.
+
+Aplicar a política por campo antes da transmissão. Permitir valor integral, máscara, resumo de integridade, somente ocorrência ou captura desativada. Senhas, códigos temporários, credenciais e tokens ficam sempre de fora. O histórico operacional usa PostgreSQL com controle de acesso. A central não monitora a si mesma. Seu desenho é documental, sem execução, reprodução ou painel próprio.
+
+| Se a central estiver indisponível | Resultado exigido |
+| --- | --- |
+| A operação admite perda do registro | Prosseguir e sinalizar a lacuna ao gestor. |
+| A operação admite registro posterior | Prosseguir somente após confirmação da fila durável. Ao recuperar, conferir e gravar uma única vez. |
+| A evidência é obrigatória no ato | Bloquear antes do efeito de negócio e explicar a pendência. |
+
+Se o motor estiver indisponível, prevalece o bloqueio das operações que dependem dele. A falta de confirmação nunca aparece como sucesso.
+
+#### Presença, trabalho simultâneo e retomada
+
+Antes da gravação, só o criador altera o rascunho. Depois, participantes autorizados podem trabalhar em campos independentes. O serviço de presença identifica quem executa, observa e mantém a reserva de cada campo ou objeto. Renovar a reserva enquanto houver atividade. Ao reconectar, confirmar posse, permissões e versão antes de aplicar mudanças. Agrupar divergências para decisão explícita e registrar `CONFLITO_DETECTADO`.
+
+Distinguir inatividade, desconexão, espera prevista e abandono. O prazo da atividade prevalece sobre o da regra e, em seguida, o da instalação. O rascunho segue sua própria política de sincronização e recuperação. Retomar reutiliza a instância original e preserva os períodos anteriores. Se o participante estiver desconectado, mostrar o último dado confirmado e permitir localmente apenas o preenchimento autorizado.
+
+#### Reprodução, medição e intervenção
+
+Alternar explicitamente entre **Ao vivo** e **Reprodução**. A reprodução percorre os fatos armazenados sem disparar serviços ou alterar dados. Oferecer pausa, velocidade, busca por instante, avanço e retrocesso por evento ou atividade, filtros, marcadores e salto de inatividade com duração visível. Durante a pausa, os novos fatos entram na linha do tempo sem mover o cursor. A partir da segunda passagem, mostrar 2×, 3× e assim por diante nos elementos percorridos, até o instante consultado. A reprodução mostra percurso e dados disponíveis, sem gravação de tela ou exportação do monitoramento.
+
+Contar separadamente entradas, retornos, tentativas, erros, correções, exclusões e sucessos. Distinguir trabalho humano estimado, automação, espera externa, inatividade, desconexão e intervalos desconhecidos. Para três participantes que começam juntos e levam 2, 4 e 6 minutos, mostrar 6 minutos decorridos, 12 de soma, mínimo 2, máximo 6 e média 4.
+
+Configurar alertas por elemento com condição, limite, gravidade, responsáveis e canais. Agrupar o mesmo problema, marcar **ATIVO** até cessar a causa e então **RESOLVIDO**. Mostrar o alerta na linha recolhida, no mapa e nas instâncias afetadas sem mudar o percurso da regra.
+
+A intervenção comum abre a tela funcional. Quando a atividade autorizar comandos reais, **Reexecutar ação** mantém a posição e **Retornar à etapa** percorre de novo as dependências necessárias. Antes de confirmar, verificar o resultado anterior, destacar no mapa o que será repetido, preservado ou invalidado e recalcular o impacto se os dados mudarem. Registrar autor, motivo, dados usados e resultado. Preservar conteúdo assinado, entregas bem-sucedidas e aceites ainda válidos. Reenviar um WhatsApp com falha não repete o e-mail entregue.
+
+#### Retenção e liberação
+
+Monitorar somente instâncias iniciadas após a ativação. Manter o histórico anterior sem inventar fatos. Definir os prazos por instalação, regra e categoria antes de ativar em produção. Ao vencer, marcar `PENDENTE_EXCLUSAO` e notificar o responsável. O detalhe continua consultável até uma pessoa autorizada confirmar a exclusão no Trator de Retenção, com filtros, estimativa de espaço e seleção individual ou em lote.
+
+Excluir somente os dados de monitoramento selecionados. Preservar documentos, registros de negócio, evidências da assinatura e definições BPMN. Manter apenas agregados anônimos, suprimir recortes que permitam reidentificação e sinalizar os trechos indisponíveis para reprodução.
+
+A [especificação das 80 decisões](https://github.com/matheusbragaalmeida/aFIRMA/blob/c75158a3ab4b22d736fde6eda9b37d81a75d4507/docs/bpmn/Especificacao.md) orienta a entrega incremental. A primeira demonstração reúne eventos (#470), presença (#471), execução (#472), retomada (#473), painel (#474), inspeção (#475) e reprodução (#476). O fechamento exige ainda autoria por intenção (#469), métricas, alertas e comandos (#477 a #479), atualização segura, retenção e homologação em outra regra (#480 a #482).
+
 ### Criar e publicar
 
 1. A aba **Regra de Negócio**, após **GLOBAL**, abre a lista de processos. O primeiro acesso à lista registra o rascunho de **+ Assinatura**.
@@ -30,21 +92,23 @@ No **Trator de Regras de Negócio**, a pessoa cria e publica a regra. No **Trato
 3. **Salvar rascunho** mantém a edição. Antes de publicar, o editor aponta etapas sem vínculo válido com uma tela, ação ou evento conhecido. Uma etapa válida sem evento no histórico pode ser publicada e aparece como **sem registro**.
 4. **Publicar** registra versão, data e autor. Cada envelope conserva uma cópia do diagrama vigente na criação. A primeira publicação de + Assinatura libera a criação de assinaturas pelo Operaton. Versões posteriores só afetam novos envelopes.
 
-**Visualizar** expande a linha do Trator como no AssineAi e mostra a última versão publicada. Se ainda não houver publicação, identifica o rascunho em leitura. **Editar** abre o rascunho na própria linha. A consulta de uma atividade abre sua tela em outra aba com informações fictícias. A consulta de uma instância específica exige permissão para os dados da execução.
+**Visualizar** abre a última versão publicada em leitura. A expansão ao vivo inclui os indicadores e as instâncias somente para o administrador autorizado. Se ainda não houver publicação, identifica o rascunho em leitura. **Editar** abre o rascunho na própria linha. A consulta de uma atividade abre sua tela em outra aba com informações fictícias. A consulta de uma instância específica exige permissão para os dados da execução.
 
 O duplo clique em um elemento ou **Ver vínculos** abre o painel à direita. Em telas estreitas ele fica abaixo do diagrama. Em **Telas**, a pessoa localiza Signatários, Documentos e Campos. O administrador com Engenharia ativa pode navegar daí até **Dados** e **Código**, conferir sugestões em **Vínculos** e confirmar ou remover associações no rascunho. A consulta mostra referências, sem carregar documentos ou dados pessoais.
 
 Uma sugestão pendente é opcional. Ao confirmar, a pessoa torna o recurso necessário naquela etapa. Renomear a tela preserva a referência. Um recurso confirmado ausente ou incompatível impede publicar e identifica a etapa. Corrija o recurso ou remova a associação no rascunho. A publicação preserva as versões anteriores.
 
-Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode acessar, editar e publicar. A gestão futura de cargos e funcionários definirá as permissões por conta.
+Inicialmente, qualquer pessoa autenticada no espaço de trabalho pode consultar, editar e publicar o modelo. Isso não concede acesso ao painel, aos dados de execução ou aos comandos reais. A gestão futura de cargos e funcionários definirá as permissões por conta.
 
 ### Decisões de produto do épico #465
+
+A pessoa descreve a intenção em português. A IA propõe código e testes para revisão. A execução usa apenas a implementação aprovada. A instalação pode duplicar, estender ou restaurar regras preservando a base original. Antes de atualizar, comparar a base anterior, a nova e as personalizações locais. O responsável resolve conflitos e testa antes da publicação.
 
 O modelo aprovado de + Assinatura evolui na mesma regra. A instalação incorpora a atualização sem perder escolhas locais. A publicação só afeta novas instâncias. Cada instância anterior termina na sua versão. A linha abre diretamente o BPMN da regra. Publicar + Assinatura valida os caminhos e as associações de dados e implanta a definição no Operaton. A edição pode salvar tratamentos novos em rascunho enquanto aguardam implementação.
 
 A regra escolhe métodos de autenticação, combinações e momentos de verificação. O padrão exige código por e-mail antes da leitura e assinatura na tela. Se todos os canais falharem para uma pessoa, a regra padrão sinaliza o impedimento, preserva entregas bem-sucedidas e permite que as demais prossigam. A conclusão aguarda todos os obrigatórios. Reenviar mantém o destinatário original. Conferir o resultado da tentativa anterior antes de repetir.
 
-Depois de gravar, um erro exige cancelar e criar outro envelope, salvo atividade de correção desenhada explicitamente. Ao cancelar, oferecer duplicação em nova instância relacionada. Copiar signatários, PDFs originais, posições e configuração de autenticação. Descartar convites, códigos e assinaturas na cópia. Conferir antes de enviar.
+Depois de gravar, aplicar o tratamento autorizado na atividade. Se a correção exigir alterar o envelope e não houver caminho de correção publicado, cancelar e criar outro envelope. Ao cancelar, oferecer duplicação em nova instância relacionada. Copiar signatários, PDFs originais, posições e configuração de autenticação. Descartar convites, códigos e assinaturas na cópia. Conferir antes de enviar.
 
 A seção Dados deve distinguir entrada, processamento, saída e persistência. Cada variável ou atributo leva à definição, aos pontos de escrita e leitura e aos nós dependentes. O código abre no Monaco em outra aba, com explorador da atividade, trecho destacado, contexto e menu de navegação. Referências a versões históricas precisam de fonte verificada daquela versão. Não atribuir o código instalado a uma versão histórica sem essa evidência.
 

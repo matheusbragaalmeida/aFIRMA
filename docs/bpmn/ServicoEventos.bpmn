@@ -1,0 +1,320 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="DefEventos" targetNamespace="urn:afirma:eventos">
+  <bpmn:process id="ServicoEventos" name="Central de eventos" isExecutable="false">
+    <bpmn:documentation>Modelo documental. Não gerar eventos sobre a própria central. Sem painel ou reprodução próprios. Reentregar itens da fila pela mesma entrada com a chave original. A autorização de negócio depende também do motor.</bpmn:documentation>
+    <bpmn:startEvent id="Inicio" name="Fato observado">
+      <bpmn:outgoing>DeInicioParaProteger</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Proteger" name="Excluir segredos e mascarar dados na origem">
+      <bpmn:incoming>DeInicioParaProteger</bpmn:incoming>
+      <bpmn:outgoing>DeProtegerParaValidar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Validar" name="Validar formato, origem e chave estável">
+      <bpmn:incoming>DeProtegerParaValidar</bpmn:incoming>
+      <bpmn:outgoing>DeValidarParaValido</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Valido" name="Fato válido?">
+      <bpmn:incoming>DeValidarParaValido</bpmn:incoming>
+      <bpmn:outgoing>DeValidoParaVincular</bpmn:outgoing>
+      <bpmn:outgoing>DeValidoParaRejeitar</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Rejeitar" name="Rejeitado sem guardar conteúdo bruto">
+      <bpmn:incoming>DeValidoParaRejeitar</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Vincular" name="Vincular autor, regra, versão, instância, elemento, passagem, comando e causa">
+      <bpmn:incoming>DeValidoParaVincular</bpmn:incoming>
+      <bpmn:outgoing>DeVincularParaDisponivel</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Disponivel" name="Gravação disponível?">
+      <bpmn:incoming>DeVincularParaDisponivel</bpmn:incoming>
+      <bpmn:outgoing>DeDisponivelParaGravar</bpmn:outgoing>
+      <bpmn:outgoing>DeDisponivelParaPolitica</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Gravar" name="Gravar uma vez no PostgreSQL com dois horários e sequência do servidor">
+      <bpmn:incoming>DeDisponivelParaGravar</bpmn:incoming>
+      <bpmn:outgoing>DeGravarParaNovo</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Novo" name="Fato novo?">
+      <bpmn:incoming>DeGravarParaNovo</bpmn:incoming>
+      <bpmn:outgoing>DeNovoParaPublicar</bpmn:outgoing>
+      <bpmn:outgoing>DeNovoParaDuplicado</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Duplicado" name="Repetição sem novo efeito">
+      <bpmn:incoming>DeNovoParaDuplicado</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Publicar" name="Distribuir atualização aos leitores autorizados">
+      <bpmn:incoming>DeNovoParaPublicar</bpmn:incoming>
+      <bpmn:outgoing>DePublicarParaFim</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="Fim" name="Registrado">
+      <bpmn:incoming>DePublicarParaFim</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Politica" name="Política da operação?">
+      <bpmn:incoming>DeDisponivelParaPolitica</bpmn:incoming>
+      <bpmn:outgoing>DePoliticaParaLacuna</bpmn:outgoing>
+      <bpmn:outgoing>DePoliticaParaFila</bpmn:outgoing>
+      <bpmn:outgoing>DePoliticaParaBloquear</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Lacuna" name="Sinalizar lacuna ao gestor">
+      <bpmn:incoming>DePoliticaParaLacuna</bpmn:incoming>
+      <bpmn:outgoing>DeLacunaParaPerda</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="Perda" name="Prosseguir com lacuna">
+      <bpmn:incoming>DeLacunaParaPerda</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Fila" name="Enviar à fila durável para reentrega após recuperação">
+      <bpmn:incoming>DePoliticaParaFila</bpmn:incoming>
+      <bpmn:outgoing>DeFilaParaConfirmado</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Confirmado" name="Fila confirmou?">
+      <bpmn:incoming>DeFilaParaConfirmado</bpmn:incoming>
+      <bpmn:outgoing>DeConfirmadoParaPendente</bpmn:outgoing>
+      <bpmn:outgoing>DeConfirmadoParaBloquear</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Pendente" name="Prosseguir com registro pendente">
+      <bpmn:incoming>DeConfirmadoParaPendente</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Bloquear" name="Bloquear antes do efeito e explicar pendência">
+      <bpmn:incoming>DePoliticaParaBloquear</bpmn:incoming>
+      <bpmn:incoming>DeConfirmadoParaBloquear</bpmn:incoming>
+      <bpmn:outgoing>DeBloquearParaBloqueado</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="Bloqueado" name="Operação suspensa">
+      <bpmn:incoming>DeBloquearParaBloqueado</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="DeInicioParaProteger" sourceRef="Inicio" targetRef="Proteger" />
+    <bpmn:sequenceFlow id="DeProtegerParaValidar" sourceRef="Proteger" targetRef="Validar" />
+    <bpmn:sequenceFlow id="DeValidarParaValido" sourceRef="Validar" targetRef="Valido" />
+    <bpmn:sequenceFlow id="DeValidoParaVincular" sourceRef="Valido" targetRef="Vincular" name="Sim" />
+    <bpmn:sequenceFlow id="DeValidoParaRejeitar" sourceRef="Valido" targetRef="Rejeitar" name="Não" />
+    <bpmn:sequenceFlow id="DeVincularParaDisponivel" sourceRef="Vincular" targetRef="Disponivel" />
+    <bpmn:sequenceFlow id="DeDisponivelParaGravar" sourceRef="Disponivel" targetRef="Gravar" name="Sim" />
+    <bpmn:sequenceFlow id="DeDisponivelParaPolitica" sourceRef="Disponivel" targetRef="Politica" name="Não" />
+    <bpmn:sequenceFlow id="DeGravarParaNovo" sourceRef="Gravar" targetRef="Novo" />
+    <bpmn:sequenceFlow id="DeNovoParaPublicar" sourceRef="Novo" targetRef="Publicar" name="Sim" />
+    <bpmn:sequenceFlow id="DeNovoParaDuplicado" sourceRef="Novo" targetRef="Duplicado" name="Não" />
+    <bpmn:sequenceFlow id="DePublicarParaFim" sourceRef="Publicar" targetRef="Fim" />
+    <bpmn:sequenceFlow id="DePoliticaParaLacuna" sourceRef="Politica" targetRef="Lacuna" name="Perda admitida" />
+    <bpmn:sequenceFlow id="DeLacunaParaPerda" sourceRef="Lacuna" targetRef="Perda" />
+    <bpmn:sequenceFlow id="DePoliticaParaFila" sourceRef="Politica" targetRef="Fila" name="Registro posterior" />
+    <bpmn:sequenceFlow id="DeFilaParaConfirmado" sourceRef="Fila" targetRef="Confirmado" />
+    <bpmn:sequenceFlow id="DeConfirmadoParaPendente" sourceRef="Confirmado" targetRef="Pendente" name="Sim" />
+    <bpmn:sequenceFlow id="DePoliticaParaBloquear" sourceRef="Politica" targetRef="Bloquear" name="Obrigatória no ato" />
+    <bpmn:sequenceFlow id="DeConfirmadoParaBloquear" sourceRef="Confirmado" targetRef="Bloquear" name="Não" />
+    <bpmn:sequenceFlow id="DeBloquearParaBloqueado" sourceRef="Bloquear" targetRef="Bloqueado" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagrama">
+    <bpmndi:BPMNPlane id="Plano" bpmnElement="ServicoEventos">
+      <bpmndi:BPMNShape id="Inicio_di" bpmnElement="Inicio">
+        <dc:Bounds x="52" y="262" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2" y="220" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Proteger_di" bpmnElement="Proteger">
+        <dc:Bounds x="135" y="240" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Validar_di" bpmnElement="Validar">
+        <dc:Bounds x="325" y="240" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Valido_di" bpmnElement="Valido">
+        <dc:Bounds x="535" y="255" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="492" y="213" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rejeitar_di" bpmnElement="Rejeitar">
+        <dc:Bounds x="542" y="442" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="492" y="400" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Vincular_di" bpmnElement="Vincular">
+        <dc:Bounds x="645" y="240" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Disponivel_di" bpmnElement="Disponivel">
+        <dc:Bounds x="875" y="255" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="832" y="213" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gravar_di" bpmnElement="Gravar">
+        <dc:Bounds x="1025" y="240" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Novo_di" bpmnElement="Novo">
+        <dc:Bounds x="1245" y="255" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1202" y="213" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Duplicado_di" bpmnElement="Duplicado">
+        <dc:Bounds x="1252" y="92" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1202" y="50" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Publicar_di" bpmnElement="Publicar">
+        <dc:Bounds x="1355" y="240" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fim_di" bpmnElement="Fim">
+        <dc:Bounds x="1572" y="262" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1522" y="220" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Politica_di" bpmnElement="Politica">
+        <dc:Bounds x="875" y="515" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="832" y="473" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lacuna_di" bpmnElement="Lacuna">
+        <dc:Bounds x="565" y="500" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Perda_di" bpmnElement="Perda">
+        <dc:Bounds x="432" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="382" y="480" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fila_di" bpmnElement="Fila">
+        <dc:Bounds x="1025" y="500" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Confirmado_di" bpmnElement="Confirmado">
+        <dc:Bounds x="1245" y="515" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1202" y="473" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pendente_di" bpmnElement="Pendente">
+        <dc:Bounds x="1452" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1402" y="480" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Bloquear_di" bpmnElement="Bloquear">
+        <dc:Bounds x="825" y="680" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Bloqueado_di" bpmnElement="Bloqueado">
+        <dc:Bounds x="672" y="702" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="622" y="660" width="136" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DeInicioParaProteger_di" bpmnElement="DeInicioParaProteger">
+        <di:waypoint x="88" y="280" />
+        <di:waypoint x="135" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeProtegerParaValidar_di" bpmnElement="DeProtegerParaValidar">
+        <di:waypoint x="285" y="280" />
+        <di:waypoint x="325" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeValidarParaValido_di" bpmnElement="DeValidarParaValido">
+        <di:waypoint x="475" y="280" />
+        <di:waypoint x="535" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeValidoParaVincular_di" bpmnElement="DeValidoParaVincular">
+        <di:waypoint x="585" y="280" />
+        <di:waypoint x="645" y="280" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="585" y="250" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeValidoParaRejeitar_di" bpmnElement="DeValidoParaRejeitar">
+        <di:waypoint x="560" y="305" />
+        <di:waypoint x="560" y="442" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="566" y="358" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeVincularParaDisponivel_di" bpmnElement="DeVincularParaDisponivel">
+        <di:waypoint x="795" y="280" />
+        <di:waypoint x="875" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeDisponivelParaGravar_di" bpmnElement="DeDisponivelParaGravar">
+        <di:waypoint x="925" y="280" />
+        <di:waypoint x="1025" y="280" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="945" y="250" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeDisponivelParaPolitica_di" bpmnElement="DeDisponivelParaPolitica">
+        <di:waypoint x="900" y="305" />
+        <di:waypoint x="900" y="515" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="906" y="398" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeGravarParaNovo_di" bpmnElement="DeGravarParaNovo">
+        <di:waypoint x="1175" y="280" />
+        <di:waypoint x="1245" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeNovoParaPublicar_di" bpmnElement="DeNovoParaPublicar">
+        <di:waypoint x="1295" y="280" />
+        <di:waypoint x="1355" y="280" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1295" y="250" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeNovoParaDuplicado_di" bpmnElement="DeNovoParaDuplicado">
+        <di:waypoint x="1270" y="255" />
+        <di:waypoint x="1270" y="128" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1276" y="183" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DePublicarParaFim_di" bpmnElement="DePublicarParaFim">
+        <di:waypoint x="1505" y="280" />
+        <di:waypoint x="1572" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DePoliticaParaLacuna_di" bpmnElement="DePoliticaParaLacuna">
+        <di:waypoint x="875" y="540" />
+        <di:waypoint x="715" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="715" y="510" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeLacunaParaPerda_di" bpmnElement="DeLacunaParaPerda">
+        <di:waypoint x="565" y="540" />
+        <di:waypoint x="468" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DePoliticaParaFila_di" bpmnElement="DePoliticaParaFila">
+        <di:waypoint x="925" y="540" />
+        <di:waypoint x="1025" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="945" y="510" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeFilaParaConfirmado_di" bpmnElement="DeFilaParaConfirmado">
+        <di:waypoint x="1175" y="540" />
+        <di:waypoint x="1245" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeConfirmadoParaPendente_di" bpmnElement="DeConfirmadoParaPendente">
+        <di:waypoint x="1295" y="540" />
+        <di:waypoint x="1452" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1315" y="510" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DePoliticaParaBloquear_di" bpmnElement="DePoliticaParaBloquear">
+        <di:waypoint x="900" y="565" />
+        <di:waypoint x="900" y="680" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="906" y="618" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeConfirmadoParaBloquear_di" bpmnElement="DeConfirmadoParaBloquear">
+        <di:waypoint x="1270" y="565" />
+        <di:waypoint x="1270" y="720" />
+        <di:waypoint x="975" y="720" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1276" y="618" width="110" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DeBloquearParaBloqueado_di" bpmnElement="DeBloquearParaBloqueado">
+        <di:waypoint x="825" y="720" />
+        <di:waypoint x="708" y="720" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
